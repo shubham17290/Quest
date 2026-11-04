@@ -2,56 +2,7 @@
 
 Welcome to **StudySync**! StudySync is a productivity and study tool designed to help users stay organized and efficient, built with **Vue and Express**. It includes a variety of features such as Pomodoro timers, music recommendations, weather checks, flashcards, to-do lists, and AI chat assistance. It integrates third-party services like Spotify for music and OpenWeather for weather data.
 
-![Vue.js](https://img.shields.io/badge/Vue.js-35495E?style=for-the-badge&logo=vue.js&logoColor=4FC08D)
-![Vuetify](https://img.shields.io/badge/Vuetify-1867C0?style=for-the-badge&logo=vuetify&logoColor=AEDDFF)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Vuex](https://img.shields.io/badge/Vuex-35495E?style=for-the-badge&logo=vue.js&logoColor=4FC08D)
-![Vue Router](https://img.shields.io/badge/Vue_Router-35495E?style=for-the-badge&logo=vue.js&logoColor=4FC08D)
-![Axios](https://img.shields.io/badge/Axios-5A29E4?style=for-the-badge&logo=axios&logoColor=white)
-![Marked](https://img.shields.io/badge/Marked-000000?style=for-the-badge&logo=markdown&logoColor=white)
-![Material Design Icons](https://img.shields.io/badge/MDI-2196F3?style=for-the-badge&logo=material-design&logoColor=white)
-![Roboto Font](https://img.shields.io/badge/Roboto-FF6F00?style=for-the-badge&logo=google-fonts&logoColor=white)
-![Webfont Loader](https://img.shields.io/badge/Webfont_Loader-4285F4?style=for-the-badge&logo=google&logoColor=white)
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)
-![Express.js](https://img.shields.io/badge/Express.js-404D59?style=for-the-badge&logo=express&logoColor=white)
-![MongoDB](https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white)
-![Mongoose](https://img.shields.io/badge/Mongoose-880000?style=for-the-badge&logo=mongoose&logoColor=white)
-![JWT](https://img.shields.io/badge/JWT-black?style=for-the-badge&logo=JSON%20web%20tokens)
-![bcrypt](https://img.shields.io/badge/bcrypt-338833?style=for-the-badge&logo=letsencrypt&logoColor=white)
-![Body Parser](https://img.shields.io/badge/Body_Parser-000000?style=for-the-badge&logo=node.js&logoColor=white)
-![CORS](https://img.shields.io/badge/CORS-FF6C37?style=for-the-badge&logo=cors&logoColor=white)
-![dotenv](https://img.shields.io/badge/dotenv-ECD53F?style=for-the-badge&logo=.env&logoColor=black)
-![Nodemon](https://img.shields.io/badge/Nodemon-76D04B?style=for-the-badge&logo=nodemon&logoColor=white)
-![Webpack](https://img.shields.io/badge/Webpack-8DD6F9?style=for-the-badge&logo=webpack&logoColor=black)
-![Babel](https://img.shields.io/badge/Babel-F9DC3E?style=for-the-badge&logo=babel&logoColor=black)
-![ESLint](https://img.shields.io/badge/ESLint-4B32C3?style=for-the-badge&logo=eslint&logoColor=white)
-![Prettier](https://img.shields.io/badge/Prettier-F7B93E?style=for-the-badge&logo=prettier&logoColor=black)
-![Vue CLI](https://img.shields.io/badge/Vue_CLI-35495E?style=for-the-badge&logo=vue.js&logoColor=4FC08D)
-![npm](https://img.shields.io/badge/npm-CB3837?style=for-the-badge&logo=npm&logoColor=white)
-![Core-js](https://img.shields.io/badge/Core--js-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Swagger](https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
-![OpenAPI](https://img.shields.io/badge/OpenAPI-6BA539?style=for-the-badge&logo=openapi-initiative&logoColor=white)
-![Swagger UI](https://img.shields.io/badge/Swagger_UI-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
-![JSDoc](https://img.shields.io/badge/JSDoc-6BA539?style=for-the-badge&logo=javascript&logoColor=white)
-![Spotify API](https://img.shields.io/badge/Spotify_API-1ED760?style=for-the-badge&logo=spotify&logoColor=white)
-![OpenWeather API](https://img.shields.io/badge/OpenWeather_API-E96E50?style=for-the-badge&logo=weatherapi&logoColor=white)
-![Google Gemini AI](https://img.shields.io/badge/Google_Gemini_AI-8E75B2?style=for-the-badge&logo=google&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
-![Nginx](https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white)
-![Jenkins](https://img.shields.io/badge/Jenkins-D24939?style=for-the-badge&logo=jenkins&logoColor=white)
-![CI/CD](https://img.shields.io/badge/CI/CD-00ADD8?style=for-the-badge&logo=gitlab&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
-![Render](https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)
-![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
-![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
-![Bash](https://img.shields.io/badge/Bash-4EAA25?style=for-the-badge&logo=gnu-bash&logoColor=white)
-![Zsh](https://img.shields.io/badge/Zsh-F15A24?style=for-the-badge&logo=gnu-bash&logoColor=white)
+<br />
 
 ## Table of Contents
 
@@ -59,21 +10,14 @@ Welcome to **StudySync**! StudySync is a productivity and study tool designed to
 - [Live Deployment](#live-deployment)
 - [UI Screenshots](#ui-screenshots)
 - [Tech Stack](#tech-stack)
-  - [Frontend](#frontend)
-  - [Backend](#backend)
-  - [DevOps & Deployment](#devops--deployment)
 - [Getting Started](#getting-started)
 - [File Structure](#file-structure)
 - [API Documentation](#api-documentation)
-  - [Table of API Endpoints](#table-of-api-endpoints)
-  - [Backend Swagger Documentation](#backend-swagger-documentation)
-  - [OpenAPI Specification](#openapi-specification)
-  - [Example of calling the Music Recommendation API](#example-of-calling-the-music-recommendation-api)
-  - [Authentication](#authentication)
 - [NGINX Configuration](#nginx-configuration)
 - [Docker Configuration](#docker-configuration)
-  - [Building the Docker Containers](#building-the-docker-containers)
 - [The Creator](#the-creator)
+
+---
 
 ## Features
 
@@ -99,6 +43,8 @@ All the features of the StudySync app include:
 - **Fully Responsive**: Works on all devices and screen sizes.
 - **And More!**: Explore the app for additional features and tools.
 
+---
+
 ## Live Deployment
 
 The app is currently live at [https://study-sync-app.vercel.app/](https://study-sync-app.vercel.app/). You can explore the various features and functionalities of the app, including the Pomodoro timer, music recommendations, weather checks, and AI chat assistance.
@@ -107,6 +53,8 @@ The backend API is hosted on Render at [https://studysync-study-buddy-app.onrend
 
 > [!IMPORTANT]
 > **Note**: The app may take a while to spin up, which means it may take 2-3 minutes (max) to load the backend logic. This is due to Render's free tier resource limit, where we are only allocated 0.1 CPU and 512MB RAM. Thank you for your understanding!
+
+---
 
 ## UI Screenshots
 
@@ -178,6 +126,8 @@ Here are some UI screenshots for the app:
     <img src="img/register_ui.png" alt="Weather Check UI" width="100%">
 </p>
 
+---
+
 ## Tech Stack
 
 ### Frontend
@@ -215,6 +165,8 @@ Here are some UI screenshots for the app:
 - **Jenkins** (for CI/CD)
 - **Vercel and Render** for deployment
 
+---
+
 ## Getting Started
 
 To get started with **StudySync**, you can follow the setup instructions below. The project is divided into two main parts: the frontend and the backend. The frontend is built using Vue.js and Vuetify, while the backend is built using Node.js and Express.js. The backend uses MongoDB as the database.
@@ -224,6 +176,7 @@ To get started with **StudySync**, you can follow the setup instructions below. 
    git clone https://github.com/hoangsonww/StudySync-Study-Buddy-App.git
    cd StudySync-Study-Buddy-App
    ```
+
 2. **Set up the backend**:
    - Navigate to the `backend` directory:
      ```bash
@@ -249,6 +202,7 @@ To get started with **StudySync**, you can follow the setup instructions below. 
      npm start
      ```
    - The backend server will start on `http://localhost:5000`.
+
 3. **Set up the frontend**:
 
    - Navigate to the `frontend` directory:
@@ -276,6 +230,8 @@ To get started with **StudySync**, you can follow the setup instructions below. 
 5. **Contribute**:
 
    If you would like to contribute to the project, feel free to fork the repository and submit a pull request with your changes. We welcome contributions from the community!
+
+---
 
 ## File Structure
 
@@ -306,7 +262,7 @@ StudySync-Study-Buddy-App/
 ├── frontend/                           # Frontend (Vue.js + Vuetify)
 │   ├── public/                         # Static files (favicon, index.html)
 │   │   ├── favicon.ico                 # App favicon
-│   │   ├── index.html                  # HTML template
+│   │   └── index.html                  # HTML template
 │   ├── src/                            # Source code for frontend
 │   │   ├── assets/                     # Static assets (images, logos, etc.)
 │   │   │   ├── logo.png                # App logo
@@ -346,6 +302,8 @@ StudySync-Study-Buddy-App/
 ├── README.md                           # This README file
 └── package.json                        # Root package.json file for the entire project
 ```
+
+---
 
 ## API Documentation
 
@@ -429,6 +387,8 @@ The backend API documentation is available at `http://localhost:5000/api-docs` a
 
 This guide enables you to view, test, and utilize the API. You can generate client libraries, server stubs, and run mock servers using the OpenAPI specification.
 
+---
+
 ### Authentication
 
 All API endpoints require JWT authentication. Include the token in the `Authorization` header as follows:
@@ -436,6 +396,8 @@ All API endpoints require JWT authentication. Include the token in the `Authoriz
 ```plaintext
 Authorization: Bearer <your-jwt-token>
 ```
+
+---
 
 ## NGINX Configuration
 
@@ -459,6 +421,8 @@ server {
 
 The NGINX configuration file sets up a reverse proxy to the backend server running on `http://localhost:5000`. It listens on port 80 and forwards all requests to the backend server.
 
+---
+
 ## Docker Configuration
 
 The Docker configuration files for the backend and frontend are available in the `docker` directory. The `Dockerfile` and `docker-compose.yml` files can be used to build and run the Docker containers for the app.
@@ -473,6 +437,8 @@ docker compose up --build
 
 This command will build the Docker images for the backend and frontend and run the containers. You can access the app at `http://localhost:8081` after the containers are up and running.
 
+---
+
 ## The Creator
 
 - [Son Nguyen](https://github.com/hoangsonww)
@@ -486,5 +452,3 @@ We hope you enjoy using **StudySync**! For any issues or feature requests, feel 
 ---
 
 [Back to top](#studysync---a-productivity-and-study-companion-app)
-#   S t u d y S y n c  
- 
