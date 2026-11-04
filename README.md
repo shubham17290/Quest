@@ -447,7 +447,27 @@ This command will build the Docker images for the backend and frontend and run t
 
 ---
 
-We hope you enjoy using **StudySync**! For any issues or feature requests, feel free to open an issue on the repository. Happy studying! 📚🚀
+## The Team
+
+StudySync is built and maintained by:
+
+| Name | Role |
+| --- | --- |
+| **Shubham Maurya** | Project Lead & Full-Stack Developer |
+| **Sunny Singh** | Backend Developer |
+| **Kavita Sahu** | Frontend Developer |
+| **Yuvraj Rao** | DevOps & Deployment |
+
+### Connect
+
+- **Shubham Maurya** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
+- **Sunny Singh** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
+- **Kavita Sahu** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
+- **Yuvraj Rao** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
+
+> Replace the placeholder GitHub/LinkedIn links with your team's real profiles.
+
+We hope you enjoy using **StudySync**! For issues or feature requests, open an issue on the repository. Happy studying! 📚🚀
 
 ---
 
