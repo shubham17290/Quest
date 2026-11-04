@@ -9,52 +9,31 @@ Welcome to **StudySync**! StudySync is a productivity and study tool designed to
 ![Vue Router](https://img.shields.io/badge/Vue_Router-35495E?style=for-the-badge&logo=vue.js&logoColor=4FC08D)
 ![Axios](https://img.shields.io/badge/Axios-5A29E4?style=for-the-badge&logo=axios&logoColor=white)
 ![Marked](https://img.shields.io/badge/Marked-000000?style=for-the-badge&logo=markdown&logoColor=white)
-![Material Design Icons](https://img.shields.io/badge/MDI-2196F3?style=for-the-badge&logo=material-design&logoColor=white)
-![Roboto Font](https://img.shields.io/badge/Roboto-FF6F00?style=for-the-badge&logo=google-fonts&logoColor=white)
-![Webfont Loader](https://img.shields.io/badge/Webfont_Loader-4285F4?style=for-the-badge&logo=google&logoColor=white)
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
-![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-43853D?style=for-the-badge&logo=node.js&logoColor=white)
 ![Express.js](https://img.shields.io/badge/Express.js-404D59?style=for-the-badge&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white)
 ![Mongoose](https://img.shields.io/badge/Mongoose-880000?style=for-the-badge&logo=mongoose&logoColor=white)
 ![JWT](https://img.shields.io/badge/JWT-black?style=for-the-badge&logo=JSON%20web%20tokens)
 ![bcrypt](https://img.shields.io/badge/bcrypt-338833?style=for-the-badge&logo=letsencrypt&logoColor=white)
-![Body Parser](https://img.shields.io/badge/Body_Parser-000000?style=for-the-badge&logo=node.js&logoColor=white)
-![CORS](https://img.shields.io/badge/CORS-FF6C37?style=for-the-badge&logo=cors&logoColor=white)
-![dotenv](https://img.shields.io/badge/dotenv-ECD53F?style=for-the-badge&logo=.env&logoColor=black)
-![Nodemon](https://img.shields.io/badge/Nodemon-76D04B?style=for-the-badge&logo=nodemon&logoColor=white)
-![Webpack](https://img.shields.io/badge/Webpack-8DD6F9?style=for-the-badge&logo=webpack&logoColor=black)
-![Babel](https://img.shields.io/badge/Babel-F9DC3E?style=for-the-badge&logo=babel&logoColor=black)
-![ESLint](https://img.shields.io/badge/ESLint-4B32C3?style=for-the-badge&logo=eslint&logoColor=white)
-![Prettier](https://img.shields.io/badge/Prettier-F7B93E?style=for-the-badge&logo=prettier&logoColor=black)
-![Vue CLI](https://img.shields.io/badge/Vue_CLI-35495E?style=for-the-badge&logo=vue.js&logoColor=4FC08D)
-![npm](https://img.shields.io/badge/npm-CB3837?style=for-the-badge&logo=npm&logoColor=white)
-![Core-js](https://img.shields.io/badge/Core--js-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Swagger](https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
-![OpenAPI](https://img.shields.io/badge/OpenAPI-6BA539?style=for-the-badge&logo=openapi-initiative&logoColor=white)
-![Swagger UI](https://img.shields.io/badge/Swagger_UI-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
-![JSDoc](https://img.shields.io/badge/JSDoc-6BA539?style=for-the-badge&logo=javascript&logoColor=white)
 ![Spotify API](https://img.shields.io/badge/Spotify_API-1ED760?style=for-the-badge&logo=spotify&logoColor=white)
 ![OpenWeather API](https://img.shields.io/badge/OpenWeather_API-E96E50?style=for-the-badge&logo=weatherapi&logoColor=white)
 ![Google Gemini AI](https://img.shields.io/badge/Google_Gemini_AI-8E75B2?style=for-the-badge&logo=google&logoColor=white)
+![Swagger](https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
+![OpenAPI](https://img.shields.io/badge/OpenAPI-6BA539?style=for-the-badge&logo=openapi-initiative&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker_Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
 ![Nginx](https://img.shields.io/badge/Nginx-009639?style=for-the-badge&logo=nginx&logoColor=white)
 ![Jenkins](https://img.shields.io/badge/Jenkins-D24939?style=for-the-badge&logo=jenkins&logoColor=white)
-![CI/CD](https://img.shields.io/badge/CI/CD-00ADD8?style=for-the-badge&logo=gitlab&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
 ![Render](https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)
-![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
-![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)
-![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
-![Bash](https://img.shields.io/badge/Bash-4EAA25?style=for-the-badge&logo=gnu-bash&logoColor=white)
-![Zsh](https://img.shields.io/badge/Zsh-F15A24?style=for-the-badge&logo=gnu-bash&logoColor=white)
+![ESLint](https://img.shields.io/badge/ESLint-4B32C3?style=for-the-badge&logo=eslint&logoColor=white)
+![Prettier](https://img.shields.io/badge/Prettier-F7B93E?style=for-the-badge&logo=prettier&logoColor=black)
 
 ## Table of Contents
 
+- [Project Overview](#project-overview)
 - [Features](#features)
 - [Live Deployment](#live-deployment)
 - [UI Screenshots](#ui-screenshots)
@@ -62,22 +41,35 @@ Welcome to **StudySync**! StudySync is a productivity and study tool designed to
   - [Frontend](#frontend)
   - [Backend](#backend)
   - [DevOps & Deployment](#devops--deployment)
+- [Architecture](#architecture)
 - [Getting Started](#getting-started)
 - [File Structure](#file-structure)
 - [API Documentation](#api-documentation)
   - [Table of API Endpoints](#table-of-api-endpoints)
   - [Backend Swagger Documentation](#backend-swagger-documentation)
   - [OpenAPI Specification](#openapi-specification)
-  - [Example of calling the Music Recommendation API](#example-of-calling-the-music-recommendation-api)
+  - [Example of Calling the Music Recommendation API](#example-of-calling-the-music-recommendation-api)
   - [Authentication](#authentication)
 - [NGINX Configuration](#nginx-configuration)
 - [Docker Configuration](#docker-configuration)
   - [Building the Docker Containers](#building-the-docker-containers)
-- [The Creator](#the-creator)
+- [Contributing](#contributing)
+- [License](#license)
+- [The Team](#the-team)
+
+## Project Overview
+
+StudySync combines everything a student needs into a single dashboard: focus timers, task tracking, revision tools, and an AI study assistant. The frontend (Vue + Vuetify) consumes a REST API (Express + MongoDB) and enriches it with third-party services:
+
+| Service | Purpose |
+| --- | --- |
+| **Spotify API** | Mood-based music recommendations |
+| **OpenWeather API** | City weather checks |
+| **Google Gemini API** | AI chat assistant |
+| **MongoDB** | Users, profiles, groups, sessions |
+| **JWT** | Stateless authentication |
 
 ## Features
-
-All the features of the StudySync app include:
 
 - **Pomodoro Timer**: A built-in timer for Pomodoro study sessions.
 - **Music Recommendations**: Get music suggestions based on mood using Spotify.
@@ -94,23 +86,23 @@ All the features of the StudySync app include:
 - **Quick Notes**: Take and store quick notes for your studies.
 - **Daily Motivation**: Receive motivational quotes to keep you going.
 - **Study Tips**: Get study tips and advice for effective learning.
+- **Study Groups**: Create groups and schedule shared study sessions.
 - **User Authentication**: Register and login to access personalized features.
 - **User Profile**: Craft your profile with study interests and goals.
 - **Fully Responsive**: Works on all devices and screen sizes.
-- **And More!**: Explore the app for additional features and tools.
 
 ## Live Deployment
 
-The app is currently live at [https://study-sync-app.vercel.app/](https://study-sync-app.vercel.app/). You can explore the various features and functionalities of the app, including the Pomodoro timer, music recommendations, weather checks, and AI chat assistance.
-
-The backend API is hosted on Render at [https://studysync-study-buddy-app.onrender.com](https://studysync-study-buddy-app.onrender.com/). The frontend is hosted on Vercel and communicates with the backend API for data retrieval and storage.
+| Layer | URL |
+| --- | --- |
+| Frontend (Vercel) | [https://study-sync-app.vercel.app/](https://study-sync-app.vercel.app/) |
+| Backend (Render) | [https://studysync-study-buddy-app.onrender.com](https://studysync-study-buddy-app.onrender.com/) |
+| API Docs (Swagger) | `https://studysync-study-buddy-app.onrender.com/api-docs` |
 
 > [!IMPORTANT]
-> **Note**: The app may take a while to spin up, which means it may take 2-3 minutes (max) to load the backend logic. This is due to Render's free tier resource limit, where we are only allocated 0.1 CPU and 512MB RAM. Thank you for your understanding!
+> **Note**: The backend may take 2–3 minutes to spin up on first request. This is due to Render's free tier limits (0.1 CPU, 512MB RAM). Thank you for your patience!
 
 ## UI Screenshots
-
-Here are some UI screenshots for the app:
 
 ### Landing Page
 
@@ -121,13 +113,13 @@ Here are some UI screenshots for the app:
 ### Home Page (Dashboard)
 
 <p align="center">
- <img src="img/home_ui.png" alt="Home Page UI" width="100%">
+    <img src="img/home_ui.png" alt="Home Page UI" width="100%">
 </p>
 
 ### Tools List
 
 <p align="center">
-    <img src="img/tools_ui.png" alt="Pomodoro Timer UI" width="100%">
+    <img src="img/tools_ui.png" alt="Tools List UI" width="100%">
 </p>
 
 ### Study Resources Page
@@ -169,113 +161,142 @@ Here are some UI screenshots for the app:
 ### Login Page
 
 <p align="center">
-    <img src="img/login_ui.png" alt="Music Recommendations UI" width="100%">
+    <img src="img/login_ui.png" alt="Login Page UI" width="100%">
 </p>
 
 ### Register Page
 
 <p align="center">
-    <img src="img/register_ui.png" alt="Weather Check UI" width="100%">
+    <img src="img/register_ui.png" alt="Register Page UI" width="100%">
 </p>
 
 ## Tech Stack
 
 ### Frontend
 
-- **Vue.js** (JavaScript Framework)
-- **Vuetify** (Material Design Components)
-- **Axios** (HTTP Requests)
-- **Vuex** (State Management)
-- Markdown Rendering with `marked` (for AI-generated responses)
-- **Webpack** (Module Bundler)
-- **Babel** (JavaScript Compiler)
-- **ESLint** (Code Linter)
-- **Prettier** (Code Formatter)
-- **Vue Router** (Page Navigation)
-- **Vue CLI** (Vue Command Line Interface)
+| Technology | Role |
+| --- | --- |
+| **Vue.js** | JavaScript framework |
+| **Vuetify** | Material Design component library |
+| **Vue Router** | Client-side page navigation |
+| **Vuex** | Global state management |
+| **Axios** | HTTP requests to the REST API |
+| **marked** | Markdown rendering for AI responses |
+| **Webpack + Vue CLI** | Bundling and dev server |
+| **Babel** | JavaScript compiler |
+| **ESLint + Prettier** | Linting and formatting |
+| **MDI + Roboto + Webfont Loader** | Icons and typography |
 
 ### Backend
 
-- **Node.js with Express.js**
-- **MongoDB** (Database)
-- **JWT** (Authentication)
-- **Spotify API** (for music recommendations)
-- **OpenWeather API** (for weather data)
-- **Gemini API** (for AI chat functionality)
-- **Swagger** (API Documentation)
-- **OpenAPI** (API Specification)
-- **Nginx** (Reverse Proxy & Load Balancer)
+| Technology | Role |
+| --- | --- |
+| **Node.js + Express.js** | REST API server |
+| **MongoDB + Mongoose** | Database and ODM |
+| **JWT** | Authentication tokens |
+| **bcrypt** | Password hashing |
+| **Spotify API** | Music recommendations |
+| **OpenWeather API** | Weather data |
+| **Google Gemini API** | AI chat |
+| **Swagger + OpenAPI + JSDoc** | API documentation |
 
 ### DevOps & Deployment
 
-- **Git and GitHub** for version control
-- **Google Gemini** (for AI chat functionality)
-- **OpenWeather API** (for weather data)
-- **Docker** (for containerization)
-- **Jenkins** (for CI/CD)
-- **Vercel and Render** for deployment
+| Technology | Role |
+| --- | --- |
+| **Git & GitHub** | Version control |
+| **GitHub Actions / Jenkins** | CI/CD pipelines |
+| **Docker & Docker Compose** | Containerization |
+| **Kubernetes** | Container orchestration |
+| **Nginx** | Reverse proxy & load balancer |
+| **Vercel** | Frontend hosting |
+| **Render** | Backend hosting |
 
+## Architecture
+
+```plaintext
+┌──────────────────┐      HTTPS       ┌──────────────────┐
+│  Vue + Vuetify   │ ───────────────► │  Nginx (proxy)   │
+│  (Vercel)        │                  │  /  Express API  │
+└──────────────────┘                  │  (Render/Docker) │
+                                      └────────┬─────────┘
+                                               │
+                        ┌──────────────────────┼──────────────────────┐
+                        │                      │                      │
+                  ┌─────▼─────┐        ┌───────▼──────┐       ┌───────▼───────┐
+                  │  MongoDB  │        │ Spotify API  │       │ OpenWeather / │
+                  │           │        │              │       │ Gemini API    │
+                  └───────────┘        └──────────────┘       └───────────────┘
+```
 ## Getting Started
 
-To get started with **StudySync**, you can follow the setup instructions below. The project is divided into two main parts: the frontend and the backend. The frontend is built using Vue.js and Vuetify, while the backend is built using Node.js and Express.js. The backend uses MongoDB as the database.
+The project has two parts: a **frontend** (Vue + Vuetify) and a **backend** (Node + Express + MongoDB).
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/hoangsonww/StudySync-Study-Buddy-App.git
-   cd StudySync-Study-Buddy-App
-   ```
-2. **Set up the backend**:
-   - Navigate to the `backend` directory:
-     ```bash
-     cd backend
-     ```
-   - Install backend dependencies:
-     ```bash
-     npm install
-     ```
-   - Set up environment variables by creating a `.env` file:
-     ```
-     SPOTIFY_CLIENT_ID=<your-spotify-client-id>
-     SPOTIFY_CLIENT_SECRET=<your-spotify-client-secret>
-     OPENWEATHER_API_KEY=<your-openweather-api-key>
-     JWT_SECRET=<your-jwt-secret>
-     GEMINI_API_TOKEN=<your-gemini-api-token>
-     PORT=5000
-     MONGO_URI=<your-mongo-uri>
-     AI_INSTRUCTION=<your-ai-instruction>
-     ```
-   - Start the backend server:
-     ```bash
-     npm start
-     ```
-   - The backend server will start on `http://localhost:5000`.
-3. **Set up the frontend**:
+### Prerequisites
 
-   - Navigate to the `frontend` directory:
-     ```bash
-     cd frontend/study-sync-app
-     ```
-   - Install frontend dependencies:
-     ```bash
-     npm install
-     ```
-   - Set up the frontend `.env` file with the API base URL:
-     ```
-     VUE_APP_API_URL=http://localhost:5000/api
-     ```
-   - Start the frontend development server:
-     ```bash
-     npm run serve
-     ```
-   - Open your browser and go to `http://localhost:8081` to view the app. (The URL may vary based on the port used by Vue CLI - check the terminal output for the correct URL.)
+- Node.js **v16+** and npm
+- MongoDB (local instance or MongoDB Atlas URI)
+- API keys: Spotify, OpenWeather, Google Gemini
 
-4. **Explore the app**:
+### 1. Clone the repository
 
-   You can now explore the **StudySync** app by navigating through the various features and functionalities. You can use the Pomodoro timer, check the weather, get music recommendations, chat with the AI, and more.
+```bash
+git clone https://github.com/your-username/StudySync-Study-Buddy-App.git
+cd StudySync-Study-Buddy-App
+```
 
-5. **Contribute**:
+### 2. Set up the backend
 
-   If you would like to contribute to the project, feel free to fork the repository and submit a pull request with your changes. We welcome contributions from the community!
+```bash
+cd backend
+npm install
+```
+
+Create `backend/.env`:
+
+```env
+SPOTIFY_CLIENT_ID=<your-spotify-client-id>
+SPOTIFY_CLIENT_SECRET=<your-spotify-client-secret>
+OPENWEATHER_API_KEY=<your-openweather-api-key>
+JWT_SECRET=<your-jwt-secret>
+GEMINI_API_TOKEN=<your-gemini-api-token>
+AI_INSTRUCTION=<your-ai-instruction>
+MONGO_URI=<your-mongo-uri>
+PORT=5000
+```
+
+Start the server:
+
+```bash
+npm start        # or: npm run dev  (nodemon)
+```
+
+The backend runs at `http://localhost:5000` and Swagger docs at `http://localhost:5000/api-docs`.
+
+### 3. Set up the frontend
+
+```bash
+cd ../frontend
+npm install
+```
+
+Create `frontend/.env`:
+
+```env
+VUE_APP_API_URL=http://localhost:5000/api
+```
+
+Start the dev server:
+
+```bash
+npm run serve
+```
+
+Open `http://localhost:8080` (Vue CLI may pick `8081` if `8080` is busy — check the terminal output).
+
+### 4. Explore the app
+
+Use the Pomodoro timer, check the weather, get music recommendations, chat with the AI, create flashcards, and track your progress.
 
 ## File Structure
 
@@ -283,163 +304,81 @@ To get started with **StudySync**, you can follow the setup instructions below. 
 StudySync-Study-Buddy-App/
 │
 ├── backend/                            # Backend (Node.js + Express)
-│   ├── config/                         # Database and configuration files
+│   ├── config/
 │   │   └── db.js                       # Database connection
-│   ├── swagger/                        # Swagger API documentation
+│   ├── swagger/
 │   │   └── swagger.js                  # Swagger setup
-│   ├── controllers/                    # Controllers handling requests
-│   │   └── controllers.js              # Main controller file
-│   ├── middleware/                     # Middleware for authentication
-│   │   └── middleware.js               # Auth middleware to protect routes
-│   ├── models/                         # Mongoose models (User, Group)
-│   │   └── models.js                   # Mongoose models
-│   ├── routes/                         # API Routes for endpoints
-│   │   └── routes.js                   # Route definitions
-│   ├── services/                       # External services (AI, Weather, Spotify)
-│   │   └── services.js                 # Helper functions for services
-│   ├── views/                          # Views (if using any templating engines)
-│   ├── .env                            # Environment variables for sensitive data
+│   ├── controllers/
+│   │   └── controllers.js              # Request handlers
+│   ├── middleware/
+│   │   └── middleware.js               # JWT auth middleware
+│   ├── models/
+│   │   └── models.js                   # Mongoose models (User, Group, Session)
+│   ├── routes/
+│   │   └── routes.js                   # API route definitions
+│   ├── services/
+│   │   └── services.js                 # Spotify / Weather / Gemini helpers
+│   ├── .env                            # Environment variables (not committed)
 │   ├── app.js                          # Main backend application file
-│   ├── package.json                    # Backend dependencies
-│   └── package-lock.json               # Lock file for backend dependencies
+│   ├── package.json
+│   └── package-lock.json
 │
 ├── frontend/                           # Frontend (Vue.js + Vuetify)
-│   ├── public/                         # Static files (favicon, index.html)
-│   │   ├── favicon.ico                 # App favicon
-│   │   ├── index.html                  # HTML template
-│   ├── src/                            # Source code for frontend
-│   │   ├── assets/                     # Static assets (images, logos, etc.)
-│   │   │   ├── logo.png                # App logo
-│   │   │   └── logo.svg                # SVG logo
-│   │   ├── components/                 # Reusable Vue components
+│   ├── public/
+│   │   ├── favicon.ico
+│   │   └── index.html                  # HTML template
+│   ├── src/
+│   │   ├── assets/
+│   │   │   ├── logo.png
+│   │   │   └── logo.svg
+│   │   ├── components/
 │   │   │   ├── ChatAI.vue              # AI Chat component
-│   │   │   ├── FooterComponent.vue     # Footer component
-│   │   │   ├── MusicRecommendation.vue # Music recommendation component
-│   │   │   ├── NavbarComponent.vue     # Navbar component
-│   │   │   ├── SearchProfiles.vue      # Search profiles component
-│   │   │   ├── UserLogin.vue           # User login component
-│   │   │   ├── UserRegister.vue        # User registration component
-│   │   │   ├── UserProfile.vue         # User profiles component
-│   │   │   └── StudyGroup.vue          # Study group component
-│   │   ├── plugins/                    # Vue plugins (Vuetify, Axios)
-│   │   │   ├── webfonloader.js         # Webfont loader
-│   │   │   ├── axios.js                # Axios setup
+│   │   │   ├── FooterComponent.vue     # Footer
+│   │   │   ├── MusicRecommendation.vue # Music recommendations
+│   │   │   ├── NavbarComponent.vue     # Navbar
+│   │   │   ├── SearchProfiles.vue      # Profile search
+│   │   │   ├── UserLogin.vue           # Login form
+│   │   │   ├── UserRegister.vue        # Registration form
+│   │   │   ├── UserProfile.vue         # Profile page
+│   │   │   └── StudyGroup.vue          # Study groups
+│   │   ├── plugins/
+│   │   │   ├── webfontloader.js        # Webfont loader
+│   │   │   ├── axios.js                # Axios instance
 │   │   │   └── vuetify.js              # Vuetify setup
-│   │   ├── store/                      # Vuex store for global state management
-│   │   │   └── index.js                # Vuex store setup
-│   │   ├── router/                     # Vue Router for page navigation
-│   │   │   └── index.js                # Router setup
-│   │   ├── views/                      # Vue views for different pages
-│   │   │   ├── HomePage.vue            # Home page view
-│   │   │   └── DashboardPage.vue       # Dashboard view
-│   │   ├── api.js                      # API service for making HTTP requests
-│   │   ├── main.js                     # Main Vue application file
-│   │   └── App.vue                     # Main Vue component
-│   ├── .env                            # Environment variables for API URL
-│   ├── babel.config.js                 # Babel configuration
-│   ├── jsconfig.json                   # JavaScript configuration
-│   ├── vue.config.js                   # Vue configuration
-│   ├── package.json                    # Frontend dependencies
-│   └── package-lock.json               # Lock file for frontend dependencies
+│   │   ├── store/
+│   │   │   └── index.js                # Vuex store
+│   │   ├── router/
+│   │   │   └── index.js                # Vue Router
+│   │   ├── views/
+│   │   │   ├── HomePage.vue            # Home page
+│   │   │   └── DashboardPage.vue       # Dashboard
+│   │   ├── api.js                      # API service wrapper
+│   │   ├── main.js                     # Vue entry point
+│   │   └── App.vue                     # Root component
+│   ├── .env                            # VUE_APP_API_URL
+│   ├── babel.config.js
+│   ├── jsconfig.json
+│   ├── vue.config.js
+│   ├── package.json
+│   └── package-lock.json
 │
-├── .env                                # Environment variables for API keys and secrets
-├── README.md                           # This README file
-└── package.json                        # Root package.json file for the entire project
-```
-
-## API Documentation
-
-### Table of API Endpoints
-
-| **API Endpoint**            | **Method** | **Description**                                            |
-| --------------------------- | ---------- | ---------------------------------------------------------- |
-| `/auth/register`            | POST       | Registers a new user with name, email, and password.       |
-| `/auth/login`               | POST       | Authenticates the user and returns a JWT token.            |
-| `/profile/:userId?`         | GET        | Retrieves the profile data of the authenticated user.      |
-| `/profile`                  | PUT        | Updates the profile information of the authenticated user. |
-| `/search`                   | GET        | Searches for user profiles based on the query.             |
-| `/weather`                  | GET        | Fetches weather data for a given city.                     |
-| `/groups`                   | POST       | Creates a new study group.                                 |
-| `/groups/:groupId/sessions` | POST       | Creates a new study session for the group.                 |
-| `/cities`                   | GET        | Provides city suggestions based on a query.                |
-| `/music`                    | GET        | Fetches music recommendations based on a mood.             |
-| `/ai-chat`                  | POST       | Allows users to chat with the AI for study assistance.     |
-
-### Backend Swagger Documentation
-
-The backend API documentation is available at `http://localhost:5000/api-docs` after starting the backend server. The Swagger UI provides a detailed overview of the API endpoints, request parameters, and response data.
-
-<p align="center">
-  <img src="img/swagger_ui.png" alt="Swagger UI" width="100%">
-</p>
-
-### OpenAPI Specification
-
-#### Using the `openapi.yaml` File
-
-1. **View the API Documentation**
-
-- Open [Swagger Editor](https://editor.swagger.io/).
-- Upload the `openapi.yaml` file or paste its content.
-- Visualize and interact with the API documentation.
-
-2. **Test the API**
-
-- Import `openapi.yaml` into [Postman](https://www.postman.com/):
-  - Open Postman → Import → Select `openapi.yaml`.
-  - Test the API endpoints directly from Postman.
-- Or use [Swagger UI](https://swagger.io/tools/swagger-ui/):
-  - Provide the file URL or upload it to view and test endpoints.
-
-3. **Generate Client Libraries**
-
-- Install OpenAPI Generator:
-  ```bash
-  npm install @openapitools/openapi-generator-cli -g
-  ```
-- Generate a client library:
-  ```bash
-  openapi-generator-cli generate -i openapi.yaml -g <language> -o ./client
-  ```
-- Replace `<language>` with the desired programming language.
-
-4. **Generate Server Stubs**
-
-- Generate a server stub:
-  ```bash
-  openapi-generator-cli generate -i openapi.yaml -g <framework> -o ./server
-  ```
-- Replace `<framework>` with the desired framework.
-
-5. **Run a Mock Server**
-
-- Install Prism:
-  ```bash
-  npm install -g @stoplight/prism-cli
-  ```
-- Start the mock server:
-  ```bash
-  prism mock openapi.yaml
-  ```
-
-6. **Validate the OpenAPI File**
-
-- Use [Swagger Validator](https://validator.swagger.io/):
-  - Upload `openapi.yaml` or paste its content to check for errors.
-
-This guide enables you to view, test, and utilize the API. You can generate client libraries, server stubs, and run mock servers using the OpenAPI specification.
-
-### Authentication
-
-All API endpoints require JWT authentication. Include the token in the `Authorization` header as follows:
-
-```plaintext
-Authorization: Bearer <your-jwt-token>
+├── docker/
+│   ├── Dockerfile                      # Multi-stage image build
+│   └── docker-compose.yml              # Frontend + backend + mongo services
+│
+├── nginx/
+│   └── nginx.conf                      # Reverse proxy / load balancer config
+│
+├── img/                                # README screenshots
+├── openapi.yaml                        # OpenAPI 3 specification
+├── .env                                # Root env vars (Docker Compose)
+├── README.md
+└── package.json
 ```
 
 ## NGINX Configuration
 
-The NGINX configuration file for the reverse proxy and load balancer is available in the `nginx` directory. The configuration file is named `nginx.conf` and can be used to set up NGINX for the backend server.
+The NGINX config lives in `nginx/nginx.conf` and reverse-proxies requests to the Express server:
 
 ```nginx
 server {
@@ -457,34 +396,163 @@ server {
 }
 ```
 
-The NGINX configuration file sets up a reverse proxy to the backend server running on `http://localhost:5000`. It listens on port 80 and forwards all requests to the backend server.
-
 ## Docker Configuration
 
-The Docker configuration files for the backend and frontend are available in the `docker` directory. The `Dockerfile` and `docker-compose.yml` files can be used to build and run the Docker containers for the app.
-
-### Building the Docker Containers
-
-To build the Docker containers for the backend and frontend, you can use the following command:
+Docker files live in the `docker/` directory. Build and run everything (frontend, backend, MongoDB) with:
 
 ```bash
 docker compose up --build
 ```
 
-This command will build the Docker images for the backend and frontend and run the containers. You can access the app at `http://localhost:8081` after the containers are up and running.
+| Service | Port |
+| --- | --- |
+| Frontend | `http://localhost:8081` |
+| Backend | `http://localhost:5000` |
+| MongoDB | `27017` |
 
-## The Creator
+Stop the stack:
 
-- [Son Nguyen](https://github.com/hoangsonww)
-- [Email](mailto:hoangson091104@gmail.com)
-- [LinkedIn](https://www.linkedin.com/in/hoangsonw/)
+```bash
+docker compose down
+```
+## API Documentation
+
+All endpoints are served under the `/api` prefix.
+
+### Table of API Endpoints
+
+| Endpoint | Method | Auth | Description |
+| --- | --- | --- | --- |
+| `/api/auth/register` | POST | Public | Registers a new user with name, email, and password. |
+| `/api/auth/login` | POST | Public | Authenticates the user and returns a JWT token. |
+| `/api/profile/:userId?` | GET | JWT | Retrieves the profile data of the authenticated user. |
+| `/api/profile` | PUT | JWT | Updates the profile information of the authenticated user. |
+| `/api/search` | GET | JWT | Searches for user profiles based on the query. |
+| `/api/weather` | GET | Public | Fetches weather data for a given city. |
+| `/api/cities` | GET | Public | Provides city suggestions based on a query. |
+| `/api/music` | GET | Public | Fetches music recommendations based on a mood. |
+| `/api/groups` | POST | JWT | Creates a new study group. |
+| `/api/groups/:groupId/sessions` | POST | JWT | Creates a new study session for the group. |
+| `/api/ai-chat` | POST | JWT | Sends a message to the AI study assistant. |
+
+### Backend Swagger Documentation
+
+Swagger UI is available at `http://localhost:5000/api-docs` after starting the backend. It lists every endpoint, its parameters, and sample responses.
+
+<p align="center">
+  <img src="img/swagger_ui.png" alt="Swagger UI" width="100%">
+</p>
+
+### OpenAPI Specification
+
+The spec is stored in `openapi.yaml` at the project root.
+
+1. **View the docs** — Open [Swagger Editor](https://editor.swagger.io/) and upload/paste `openapi.yaml`.
+2. **Test the API** — Import `openapi.yaml` into [Postman](https://www.postman.com/) (Import → Select file), or load it in [Swagger UI](https://swagger.io/tools/swagger-ui/).
+3. **Generate a client library**
+
+   ```bash
+   npm install @openapitools/openapi-generator-cli -g
+   openapi-generator-cli generate -i openapi.yaml -g <language> -o ./client
+   ```
+
+4. **Generate a server stub**
+
+   ```bash
+   openapi-generator-cli generate -i openapi.yaml -g <framework> -o ./server
+   ```
+
+5. **Run a mock server**
+
+   ```bash
+   npm install -g @stoplight/prism-cli
+   prism mock openapi.yaml
+   ```
+
+6. **Validate the file** — Upload `openapi.yaml` to the [Swagger Validator](https://validator.swagger.io/).
+
+### Example of Calling the Music Recommendation API
+
+```bash
+curl -X GET "http://localhost:5000/api/music?mood=happy" \
+  -H "Accept: application/json"
+```
+
+Sample response:
+
+```json
+{
+  "mood": "happy",
+  "tracks": [
+    {
+      "name": "Happy",
+      "artist": "Pharrell Williams",
+      "url": "https://open.spotify.com/track/..."
+    }
+  ]
+}
+```
+
+Supported `mood` values include `happy`, `calm`, `focused`, and `energetic`.
+
+### Authentication
+
+Public endpoints: `/api/auth/register`, `/api/auth/login`, `/api/weather`, `/api/cities`, `/api/music`.
+All user-specific endpoints require a JWT returned by `/api/auth/login`:
+
+```plaintext
+Authorization: Bearer <your-jwt-token>
+```
+
+Example login request:
+
+```bash
+curl -X POST "http://localhost:5000/api/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"you@example.com","password":"yourpassword"}'
+```
+
+## Contributing
+
+Contributions are welcome!
+
+1. Fork the repository.
+2. Create a feature branch: `git checkout -b feature/your-feature`.
+3. Commit your changes: `git commit -m "feat: add your feature"`.
+4. Push the branch: `git push origin feature/your-feature`.
+5. Open a Pull Request describing your changes.
+
+Please run `npm run lint` before submitting and keep PRs focused on a single change.
+
+## License
+
+This project is released under the **MIT License**. See the `LICENSE` file for details.
+
+## The Team
+
+StudySync is built and maintained by:
+
+| Name | Role |
+| --- | --- |
+| **Shubham Maurya** | Project Lead & Full-Stack Developer |
+| **Sunny Singh** | Backend Developer |
+| **Kavita Sahu** | Frontend Developer |
+| **Yuvraj Rao** | DevOps & Deployment |
+
+### Connect
+
+- **Shubham Maurya** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
+- **Sunny Singh** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
+- **Kavita Sahu** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
+- **Yuvraj Rao** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
+
+> Replace the placeholder GitHub/LinkedIn links with your team's real profiles.
 
 ---
 
-We hope you enjoy using **StudySync**! For any issues or feature requests, feel free to open an issue on the repository. Happy studying! 📚🚀
+We hope you enjoy using **StudySync**! For issues or feature requests, open an issue on the repository. Happy studying! 📚🚀
 
 ---
 
 [Back to top](#studysync---a-productivity-and-study-companion-app)
-#   S t u d y S y n c  
- 
+
