@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+app_dir=frontend/study-sync-app
+build_dir="$app_dir/dist"
+npm --prefix "$app_dir" run build
+[[ -f "$build_dir/index.html" ]] || {
+  echo "Expected Vue build output at $build_dir/index.html" >&2
+  exit 1
+}
+figma make deploy --build-dir "$build_dir"

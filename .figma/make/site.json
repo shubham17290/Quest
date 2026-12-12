@@ -1,0 +1,10 @@
+{
+  "description": "Bootstraps imported projects for live preview and deployment, helping developers verify setup and prepare reliable previews.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
