@@ -1,0 +1,6 @@
+{
+  "installOn": [
+    "frontend/study-sync-app/package.json",
+    "frontend/study-sync-app/package-lock.json"
+  ]
+}
