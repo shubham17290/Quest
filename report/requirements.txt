@@ -1,0 +1,3 @@
+fpdf2>=2.7
+Pillow>=10
+pypdfium2>=4      # optional: only used for previewing pages while iterating

@@ -4,3 +4,7 @@
 /frontend/study-sync-app/.env
 .vercel
 .env*.local
+
+# report build artefacts
+report/__pycache__
+report/assets/__pycache__
