@@ -1,7 +1,7 @@
 <template>
-  <v-app class="no-scroll-container">
+  <v-app>
     <Navbar v-if="showNavbar" />
-    <v-main>
+    <v-main class="app-main">
       <div class="main-content">
         <router-view />
       </div>
@@ -66,23 +66,18 @@ samp {
     "Liberation Mono", "Courier New", monospace !important;
 }
 
-.no-scroll-container .v-application__wrap,
-.no-scroll-container .v-main,
-.no-scroll-container .v-main__wrap {
-  height: auto !important;
-  max-height: none !important;
-  overflow: visible !important;
-}
-
-.v-main {
-  padding: 0 !important;
-}
+/*
+ * Vuetify's layout system offsets .v-main below the fixed app bar
+ * (and beside any permanent drawer). Do not zero its padding here,
+ * or page content slides underneath the navigation.
+ */
 
 .main-content {
   padding: 0;
   background: var(--ss-bg);
-  min-height: calc(100vh - 64px);
+  min-height: calc(100vh - 72px);
   width: 100%;
+  overflow-x: clip;
 }
 
 ::-webkit-scrollbar {

@@ -1,6 +1,6 @@
 <template>
-  <v-footer color="indigo darken-4" dark>
-    <v-container>
+  <v-footer class="app-footer">
+    <v-container class="shell-container">
       <v-row justify="center" align="center" class="footer-content">
         <!-- Footer Text -->
         <v-col cols="12" md="6" class="text-center mb-2 footer-text">
@@ -11,33 +11,41 @@
           <a
             href="https://github.com/hoangsonww"
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub"
             class="footer-icon-link"
           >
-            <v-icon small class="footer-icon">mdi-github</v-icon>
+            <v-icon size="22" class="footer-icon">mdi-github</v-icon>
             <!-- GitHub Icon -->
           </a>
           <a
             href="https://sonnguyenhoang.com"
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Website"
             class="footer-icon-link"
           >
-            <v-icon small class="footer-icon">mdi-web</v-icon>
+            <v-icon size="22" class="footer-icon">mdi-web</v-icon>
             <!-- Website Icon -->
           </a>
           <a
             href="mailto:hoangson091104@gmail.com"
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Email"
             class="footer-icon-link"
           >
-            <v-icon small class="footer-icon">mdi-email</v-icon>
+            <v-icon size="22" class="footer-icon">mdi-email</v-icon>
             <!-- Email Icon -->
           </a>
           <a
             href="https://www.linkedin.com/in/hoangsonw"
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="LinkedIn"
             class="footer-icon-link"
           >
-            <v-icon small class="footer-icon">mdi-linkedin</v-icon>
+            <v-icon size="22" class="footer-icon">mdi-linkedin</v-icon>
             <!-- LinkedIn Icon -->
           </a>
         </v-col>
@@ -58,79 +66,78 @@ export default {
 </script>
 
 <style scoped>
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap");
+/* Shell styles use the Luxury Emerald tokens from src/assets/styles.css. */
+.app-footer {
+  padding: var(--ss-space-6) 0;
+  background: var(--ss-bg-elevated);
+  border-top: 1px solid var(--ss-border);
+  color: var(--ss-text-muted);
+}
 
-.v-footer {
-  padding: 1.5em 0;
-  border-top: 2px solid rgba(255, 255, 255, 0.1);
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+.shell-container {
+  max-width: var(--ss-container-max);
+  padding-inline: var(--ss-space-6);
 }
 
 .footer-content {
   max-width: 100%;
   margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 
 .footer-text p {
   margin: 0;
-  font-size: 1em;
-  font-family: "Poppins", sans-serif;
-  color: #ffffff;
-  font-weight: 500;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-medium);
+  color: var(--ss-text-muted);
 }
 
 .footer-icons {
   display: flex;
   justify-content: center;
-  gap: 20px;
+  gap: var(--ss-space-3);
   flex-wrap: wrap;
-  padding-top: 8px;
+}
+
+.footer-icon-link {
+  display: inline-flex;
+  border-radius: var(--ss-radius-pill);
+}
+
+.footer-icon-link:focus-visible {
+  box-shadow: var(--ss-shadow-focus);
 }
 
 .footer-icon {
-  color: #ffffff;
-  transition: all 0.3s ease;
-  font-size: 1.5em;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.1);
-  padding: 10px;
-  border-radius: 50%;
+  color: var(--ss-text-muted);
+  background: var(--ss-surface-variant);
+  border: 1px solid var(--ss-border);
+  padding: var(--ss-space-3);
+  border-radius: var(--ss-radius-pill);
+  transition:
+    background-color var(--ss-transition-base),
+    color var(--ss-transition-base),
+    transform var(--ss-transition-base);
 }
 
 .footer-icon:hover {
-  color: #ffffff;
-  transform: translateY(-5px) scale(1.15);
-  background: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 5px 15px rgba(255, 255, 255, 0.3);
+  color: var(--ss-mint);
+  background: rgba(52, 211, 153, 0.14);
+  transform: translateY(-2px);
 }
 
-/* Responsive Adjustments */
 @media (max-width: 600px) {
-  .footer-text p {
-    font-size: 0.9em; /* Make text smaller on small screens */
-  }
-
-  .footer-icons {
-    gap: 15px; /* Reduce icon gap on smaller screens */
-    margin-top: 10px;
-  }
-
-  .footer-icon {
-    font-size: 1.3em; /* Adjust icon size on mobile */
+  .shell-container {
+    padding-inline: var(--ss-space-4);
   }
 }
 
-@media (min-width: 601px) {
-  .footer-text p {
-    font-size: 1em; /* Maintain standard size for larger screens */
+@media (prefers-reduced-motion: reduce) {
+  .footer-icon {
+    transition: none;
   }
 
-  .footer-icon {
-    font-size: 1.5em; /* Regular icon size */
+  .footer-icon:hover {
+    transform: none;
   }
 }
 </style>
