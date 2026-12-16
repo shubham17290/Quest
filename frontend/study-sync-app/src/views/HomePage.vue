@@ -1,103 +1,96 @@
 <template>
   <div class="home">
     <!-- Hero Section -->
-    <div class="hero-section">
+    <header class="hero-section">
+      <p class="hero-eyebrow">Dashboard</p>
       <h1 class="hero-title">Welcome back, {{ username }}! 👋</h1>
+      <p class="hero-description">
+        Pick up where you left off — jump into your materials, run a focus
+        session, or check what needs attention today.
+      </p>
       <p class="hero-subtitle">{{ currentDateTime }}</p>
-    </div>
+    </header>
 
     <!-- Quick Access Cards -->
-    <div class="quick-access-section">
-      <h2 class="section-header">Quick Access</h2>
+    <section class="quick-access-section" aria-labelledby="quick-access-title">
+      <div class="section-heading">
+        <h2 id="quick-access-title" class="section-header">Quick Access</h2>
+        <p class="section-description">
+          Your core study areas, one tap away.
+        </p>
+      </div>
       <div class="quick-access-grid">
-        <div class="access-card" @click="navigateTo('/materials')">
-          <div
-            class="access-icon"
-            style="
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            "
-          >
-            <v-icon size="32" color="white">mdi-book-open-variant</v-icon>
+        <button type="button" class="access-card" @click="navigateTo('/materials')">
+          <div class="access-icon">
+            <v-icon size="30">mdi-book-open-variant</v-icon>
           </div>
           <h3>Study Materials</h3>
           <p>Manage your files & notes</p>
-        </div>
-        <div class="access-card" @click="navigateTo('/quizzes')">
-          <div
-            class="access-icon"
-            style="
-              background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            "
-          >
-            <v-icon size="32" color="white">mdi-file-question</v-icon>
+          <span class="access-arrow" aria-hidden="true"><v-icon size="18">mdi-arrow-right</v-icon></span>
+        </button>
+        <button type="button" class="access-card" @click="navigateTo('/quizzes')">
+          <div class="access-icon">
+            <v-icon size="30">mdi-file-question</v-icon>
           </div>
           <h3>Quizzes</h3>
           <p>Test your knowledge</p>
-        </div>
-        <div class="access-card" @click="navigateTo('/progress')">
-          <div
-            class="access-icon"
-            style="
-              background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            "
-          >
-            <v-icon size="32" color="white">mdi-chart-line</v-icon>
+          <span class="access-arrow" aria-hidden="true"><v-icon size="18">mdi-arrow-right</v-icon></span>
+        </button>
+        <button type="button" class="access-card" @click="navigateTo('/progress')">
+          <div class="access-icon">
+            <v-icon size="30">mdi-chart-line</v-icon>
           </div>
           <h3>Progress</h3>
           <p>Track your sessions</p>
-        </div>
-        <div class="access-card" @click="navigateTo('/goals')">
-          <div
-            class="access-icon"
-            style="
-              background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-            "
-          >
-            <v-icon size="32" color="white">mdi-target</v-icon>
+          <span class="access-arrow" aria-hidden="true"><v-icon size="18">mdi-arrow-right</v-icon></span>
+        </button>
+        <button type="button" class="access-card" @click="navigateTo('/goals')">
+          <div class="access-icon">
+            <v-icon size="30">mdi-target</v-icon>
           </div>
           <h3>Goals</h3>
           <p>Set & achieve goals</p>
-        </div>
-        <div class="access-card" @click="navigateTo('/planner')">
-          <div
-            class="access-icon"
-            style="
-              background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-            "
-          >
-            <v-icon size="32" color="white">mdi-calendar</v-icon>
+          <span class="access-arrow" aria-hidden="true"><v-icon size="18">mdi-arrow-right</v-icon></span>
+        </button>
+        <button type="button" class="access-card" @click="navigateTo('/planner')">
+          <div class="access-icon">
+            <v-icon size="30">mdi-calendar</v-icon>
           </div>
           <h3>Planner</h3>
           <p>Schedule your studies</p>
-        </div>
-        <div class="access-card" @click="navigateTo('/resources')">
-          <div
-            class="access-icon"
-            style="
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            "
-          >
-            <v-icon size="32" color="white">mdi-link-variant</v-icon>
+          <span class="access-arrow" aria-hidden="true"><v-icon size="18">mdi-arrow-right</v-icon></span>
+        </button>
+        <button type="button" class="access-card" @click="navigateTo('/resources')">
+          <div class="access-icon">
+            <v-icon size="30">mdi-link-variant</v-icon>
           </div>
           <h3>Resources</h3>
           <p>Learning materials</p>
-        </div>
+          <span class="access-arrow" aria-hidden="true"><v-icon size="18">mdi-arrow-right</v-icon></span>
+        </button>
       </div>
-    </div>
+    </section>
 
-    <h2 class="section-header">Study Tools</h2>
+    <section class="tools-section" aria-labelledby="study-tools-title">
+      <div class="section-heading">
+        <h2 id="study-tools-title" class="section-header">Study Tools</h2>
+        <p class="section-description">
+          Focus timers, practice aids, and everyday helpers — all in one place.
+        </p>
+      </div>
 
-    <div class="tools-grid">
+      <div class="tools-grid">
       <!-- Music Recommendation Tool -->
       <div class="tool-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-music</v-icon>
+          <v-icon color="primary">mdi-music</v-icon>
           <h3>Music Recommendations</h3>
         </div>
+        <p class="tool-description">Find tracks that match your study mood.</p>
         <input
           v-model="mood"
           type="text"
-          placeholder="Enter mood or search a song..."
+          placeholder="Enter mood or search a song..." aria-label="Enter mood or search a song"
           @keyup.enter="getMusicRecommendations"
         />
         <button @click="getMusicRecommendations" class="action-button">
@@ -138,9 +131,10 @@
       <!-- Pomodoro Timer -->
       <div class="tool-card pomodoro-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-timer</v-icon>
+          <v-icon color="primary">mdi-timer</v-icon>
           <h3>Pomodoro Timer</h3>
         </div>
+        <p class="tool-description">Focus in 25-minute sprints with breaks.</p>
         <div class="pomodoro">
           <div class="timer-circle">
             <!-- SVG Progress Circle -->
@@ -171,14 +165,15 @@
       <!-- To-Do List -->
       <div class="tool-card todo-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-format-list-checks</v-icon>
+          <v-icon color="primary">mdi-format-list-checks</v-icon>
           <h3>To-Do List</h3>
         </div>
+        <p class="tool-description">Capture and clear today’s study tasks.</p>
         <input
           @keyup.enter="addTask"
           v-model="newTask"
           type="text"
-          placeholder="Enter task"
+          placeholder="Enter task" aria-label="Enter task"
         />
         <button @click="addTask" class="action-button">Add Task</button>
         <ul>
@@ -192,14 +187,19 @@
       <!-- Flashcards -->
       <div class="tool-card flashcard-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-cards</v-icon>
+          <v-icon color="primary">mdi-cards</v-icon>
           <h3>Flashcards</h3>
         </div>
+        <p class="tool-description">Create cards and tap to reveal answers.</p>
         <div
           v-for="(flashcard, index) in flashcards"
           :key="index"
           class="flashcard"
+          role="button"
+          tabindex="0"
+          aria-label="Flashcard — activate to reveal the answer"
           @click="toggleFlashcard(index)"
+          @keyup.enter="toggleFlashcard(index)"
         >
           <div
             :class="['flashcard-inner', flashcard.revealed ? 'revealed' : '']"
@@ -214,13 +214,13 @@
         </div>
         <input
           v-model="flashcardQuestion"
-          placeholder="Enter question"
+          placeholder="Enter question" aria-label="Enter question"
           @keyup.enter="addFlashcard"
           required
         />
         <input
           v-model="flashcardAnswer"
-          placeholder="Enter answer"
+          placeholder="Enter answer" aria-label="Enter answer"
           @keyup.enter="addFlashcard"
           required
         />
@@ -232,9 +232,10 @@
       <!-- Full Calculator UI -->
       <div class="tool-card calculator-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-calculator</v-icon>
+          <v-icon color="primary">mdi-calculator</v-icon>
           <h3>Calculator</h3>
         </div>
+        <p class="tool-description">Quick calculations without leaving the page.</p>
         <div class="calculator">
           <div class="display">
             <p>{{ calcDisplay }}</p>
@@ -267,13 +268,14 @@
       <!-- Random Study Tip Generator -->
       <div class="tool-card tip-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-lightbulb</v-icon>
+          <v-icon color="primary">mdi-lightbulb</v-icon>
           <h3>Study Tips</h3>
         </div>
+        <p class="tool-description">A practical tip whenever you need one.</p>
         <button @click="generateStudyTip" class="action-button">
           Get Study Tip
         </button>
-        <p v-if="studyTip" style="margin-top: 10px; font-size: 18px">
+        <p v-if="studyTip" class="tool-output">
           {{ studyTip }}
         </p>
       </div>
@@ -281,9 +283,10 @@
       <!-- Chat with AI Tool -->
       <div class="tool-card chat-ai-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-robot</v-icon>
+          <v-icon color="primary">mdi-robot</v-icon>
           <h3>AI Assistant</h3>
         </div>
+        <p class="tool-description">Ask questions and get study help.</p>
         <div class="card-content">
           <div class="chat-box">
             <div
@@ -307,25 +310,25 @@
         <input
           @keyup.enter="sendMessage"
           v-model="userMessage"
-          placeholder="Type your message..."
+          placeholder="Type your message..." aria-label="Type your message"
         />
         <button @click="sendMessage" class="action-button">Send</button>
       </div>
 
       <div class="tool-card weather-card">
         <div class="tool-header">
-          <v-icon color="white">mdi-weather-partly-cloudy</v-icon>
-          <h3 style="color: white">Weather</h3>
+          <v-icon color="primary">mdi-weather-partly-cloudy</v-icon>
+          <h3>Weather</h3>
         </div>
+        <p class="tool-description">Check conditions before you head out.</p>
         <div class="input-suggestions-container">
           <!-- Input Field for City -->
           <input
             v-model="city"
             type="text"
-            placeholder="Enter city"
+            placeholder="Enter city" aria-label="Enter city"
             @input="fetchCitySuggestions"
             @keyup.enter="getWeather"
-            style="color: white !important"
             required
           />
 
@@ -369,12 +372,13 @@
 
       <div class="tool-card notes-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-note-text</v-icon>
+          <v-icon color="primary">mdi-note-text</v-icon>
           <h3>Quick Notes</h3>
         </div>
+        <p class="tool-description">Jot down thoughts and save them here.</p>
         <textarea
           v-model="noteContent"
-          placeholder="Type your note here..."
+          placeholder="Type your note here..." aria-label="Type your note here"
           @keyup.enter="saveNote"
         ></textarea>
         <button @click="saveNote" class="action-button">Save Note</button>
@@ -395,10 +399,11 @@
 
       <div class="tool-card motivation-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-heart</v-icon>
+          <v-icon color="primary">mdi-heart</v-icon>
           <h3>Daily Motivation</h3>
         </div>
-        <p style="margin-top: 10px" v-if="motivationalQuote">
+        <p class="tool-description">A short quote to keep momentum going.</p>
+        <p class="tool-output" v-if="motivationalQuote">
           {{ motivationalQuote }}
         </p>
         <button @click="getMotivation" class="action-button">New Quote</button>
@@ -407,11 +412,12 @@
       <!-- Time Tracker -->
       <div class="tool-card time-tracker-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-clock-time-four</v-icon>
-          <h3 style="color: white">Study Time Tracker</h3>
+          <v-icon color="primary">mdi-clock-time-four</v-icon>
+          <h3>Study Time Tracker</h3>
         </div>
+        <p class="tool-description">Measure how long you study today.</p>
         <div class="card-content">
-          <p style="margin-bottom: 15px; color: white">
+          <p class="tool-output">
             Track your study time today
           </p>
           <div v-if="!isTrackingTime">
@@ -420,33 +426,18 @@
             </button>
           </div>
           <div v-else>
-            <div
-              style="
-                font-size: 32px;
-                font-weight: bold;
-                margin: 20px 0;
-                color: white;
-              "
-            >
+            <div class="tracked-time">
               {{ trackedTime }}
             </div>
             <button
               @click="stopTimeTracking"
-              class="action-button"
-              style="background-color: #ef4444"
+              class="action-button stop-button"
             >
               Stop Tracking
             </button>
           </div>
-          <div
-            v-if="totalStudyTimeToday"
-            style="
-              margin-top: 15px;
-              padding-top: 15px;
-              border-top: 1px solid rgba(255, 255, 255, 0.2);
-            "
-          >
-            <p style="color: white">
+          <div v-if="totalStudyTimeToday" class="total-time">
+            <p>
               <strong>Total today:</strong> {{ totalStudyTimeToday }}
             </p>
           </div>
@@ -456,19 +447,20 @@
       <!-- Quick Link Bookmarks -->
       <div class="tool-card bookmarks-card">
         <div class="tool-header">
-          <v-icon color="#6366f1">mdi-bookmark-multiple</v-icon>
+          <v-icon color="primary">mdi-bookmark-multiple</v-icon>
           <h3>Quick Bookmarks</h3>
         </div>
+        <p class="tool-description">Save links you return to often.</p>
         <div class="card-content">
           <div class="bookmark-input">
             <input
               v-model="newBookmarkName"
-              placeholder="Bookmark name"
+              placeholder="Bookmark name" aria-label="Bookmark name"
               @keyup.enter="addBookmark"
             />
             <input
               v-model="newBookmarkUrl"
-              placeholder="URL"
+              placeholder="URL" aria-label="URL"
               @keyup.enter="addBookmark"
             />
             <button @click="addBookmark" class="action-button">
@@ -482,10 +474,10 @@
               class="bookmark-item"
             >
               <a :href="bookmark.url" target="_blank" rel="noopener noreferrer">
-                <v-icon size="small" color="#6366f1">mdi-link</v-icon>
+                <v-icon size="small" color="primary">mdi-link</v-icon>
                 {{ bookmark.name }}
               </a>
-              <button @click="deleteBookmark(index)" class="delete-btn">
+              <button @click="deleteBookmark(index)" class="delete-btn" aria-label="Delete bookmark">
                 <v-icon size="small">mdi-close</v-icon>
               </button>
             </li>
@@ -493,10 +485,9 @@
         </div>
       </div>
     </div>
+    </section>
   </div>
-</template>
-
-<script>
+</template><script>
 import axios from "axios";
 import api from "../api";
 import { mapState } from "vuex";
@@ -1152,417 +1143,536 @@ export default {
 </script>
 
 <style scoped>
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+/*
+ * Dashboard styles — Luxury Emerald tokens from src/assets/styles.css.
+ * Poppins is loaded once via src/plugins/webfontloader.js.
+ */
 
 .home {
-  padding: 0;
-  font-family: "Inter", sans-serif;
-  background: #f8fafc;
   width: 100%;
-  min-height: 100vh;
+  min-height: 100%;
+  background:
+    radial-gradient(
+      circle at 8% 0%,
+      rgba(52, 211, 153, 0.1) 0%,
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 95% 4%,
+      rgba(214, 178, 94, 0.07) 0%,
+      transparent 30%
+    ),
+    var(--ss-bg);
+  color: var(--ss-text);
 }
 
+/* ---- Header ---- */
 .hero-section {
-  background: linear-gradient(135deg, #f5f7fa 0%, #e3e9f0 100%);
-  padding: 60px 32px;
-  text-align: center;
-  color: #2c3e50;
+  max-width: var(--ss-container-max);
+  margin: 0 auto;
+  padding: var(--ss-space-12) var(--ss-space-8) var(--ss-space-8);
+}
+
+.hero-eyebrow {
+  margin: 0 0 var(--ss-space-3);
+  color: var(--ss-primary);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .hero-title {
-  font-size: 2.5em;
-  font-weight: 800;
-  margin: 0 0 12px 0;
+  margin: 0 0 var(--ss-space-3);
+  font-size: clamp(var(--ss-font-size-3xl), 4vw, var(--ss-font-size-4xl));
+  font-weight: var(--ss-font-weight-extrabold);
+  color: var(--ss-text);
+}
+
+.hero-description {
+  max-width: 62ch;
+  margin: 0 0 var(--ss-space-5);
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-lg);
 }
 
 .hero-subtitle {
-  font-size: 1.1em;
-  opacity: 0.95;
+  display: inline-block;
   margin: 0;
-  font-weight: 500;
+  padding: var(--ss-space-2) var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-pill);
+  background: var(--ss-surface-variant);
+  color: var(--ss-mint);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-medium);
+}
+
+/* ---- Sections ---- */
+.quick-access-section,
+.tools-section {
+  max-width: var(--ss-container-max);
+  margin: 0 auto;
+  padding: var(--ss-space-6) var(--ss-space-8) var(--ss-space-8);
+}
+
+.tools-section {
+  padding-bottom: var(--ss-space-16);
+}
+
+.section-heading {
+  margin-bottom: var(--ss-space-6);
 }
 
 .section-header {
-  font-size: 1.75em;
-  font-weight: 700;
-  color: #1e293b;
-  margin: 48px 32px 24px;
+  margin: 0 0 var(--ss-space-2);
+  font-size: var(--ss-font-size-2xl);
+  font-weight: var(--ss-font-weight-bold);
+  color: var(--ss-text);
 }
 
+.section-description {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-base);
+}
+
+/* ---- Quick access ---- */
+.quick-access-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--ss-space-5);
+}
+
+.access-card {
+  position: relative;
+  padding: var(--ss-space-6);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-xl);
+  background: var(--ss-surface);
+  color: var(--ss-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--ss-transition-base),
+    border-color var(--ss-transition-base),
+    background-color var(--ss-transition-base),
+    box-shadow var(--ss-transition-base);
+}
+
+.access-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--ss-border-strong);
+  background: var(--ss-surface-hover);
+  box-shadow: var(--ss-shadow-md);
+}
+
+.access-card:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+}
+
+.access-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: rgba(52, 211, 153, 0.12);
+  color: var(--ss-primary);
+}
+
+.access-card h3 {
+  margin: 0 0 var(--ss-space-2);
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-font-weight-bold);
+  color: var(--ss-text);
+}
+
+.access-card p {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: var(--ss-line-height-base);
+}
+
+.access-arrow {
+  position: absolute;
+  top: var(--ss-space-5);
+  right: var(--ss-space-5);
+  color: var(--ss-text-subtle);
+  transition:
+    color var(--ss-transition-base),
+    transform var(--ss-transition-base);
+}
+
+.access-card:hover .access-arrow {
+  color: var(--ss-primary);
+  transform: translateX(3px);
+}
+
+/* ---- Tool cards (shared) ---- */
 .tools-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-  gap: 24px;
-  padding: 0 32px 48px;
-  max-width: 1600px;
-  margin: 0 auto;
-}
-
-@media (max-width: 768px) {
-  .hero-section {
-    padding: 40px 20px;
-  }
-
-  .hero-title {
-    font-size: 1.75em;
-  }
-
-  .section-header {
-    font-size: 1.5em;
-    margin: 32px 20px 20px;
-  }
-
-  .quick-access-section {
-    padding: 32px 20px;
-  }
-
-  .quick-access-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-  }
-
-  .tools-grid {
-    grid-template-columns: 1fr;
-    padding: 0 20px 32px;
-    gap: 20px;
-  }
-
-  .tool-card {
-    padding: 24px;
-  }
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: var(--ss-space-6);
+  align-items: start;
 }
 
 .tool-card {
-  background: white;
-  border-radius: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  padding: 28px;
-  transition: all 0.3s ease;
   display: flex;
   flex-direction: column;
-  border: 1px solid #e5e7eb;
+  padding: var(--ss-space-6);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-xl);
+  background: var(--ss-surface);
+  color: var(--ss-text);
+  box-shadow: var(--ss-shadow-sm);
+  animation: fadeInUp 0.6s ease-out both;
+  transition:
+    border-color var(--ss-transition-base),
+    box-shadow var(--ss-transition-base);
 }
 
 .tool-card:hover {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-  transform: translateY(-4px);
+  border-color: var(--ss-border-strong);
+  box-shadow: var(--ss-shadow-md);
 }
 
 .tool-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 0;
+  gap: var(--ss-space-3);
 }
 
 .tool-header h3 {
-  font-size: 1.35em;
-  font-weight: 700;
   margin: 0;
-  color: #1e293b;
+  font-size: var(--ss-font-size-xl);
+  font-weight: var(--ss-font-weight-bold);
+  color: var(--ss-text);
 }
 
-.tool-card input,
-.tool-card textarea {
-  border: 2px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 12px 16px;
-  font-size: 0.95em;
-  transition: all 0.2s ease;
-  font-family: "Inter", sans-serif;
-  width: 100%;
-  box-sizing: border-box;
+.tool-description {
+  margin: var(--ss-space-2) 0 var(--ss-space-5);
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
 }
 
-.tool-card input:focus,
-.tool-card textarea:focus {
-  outline: none;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+.tool-output {
+  margin: var(--ss-space-4) 0 0;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-base);
+  overflow-wrap: break-word;
 }
 
 .card-content {
   flex: 1;
   overflow-y: auto;
-  padding: 0.5em 0;
+}
+
+.tool-card input,
+.tool-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: var(--ss-space-3);
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text);
+  font-family: inherit;
+  font-size: var(--ss-font-size-sm);
+  transition:
+    border-color var(--ss-transition-fast),
+    box-shadow var(--ss-transition-fast);
+}
+
+.tool-card input::placeholder,
+.tool-card textarea::placeholder {
+  color: var(--ss-text-subtle);
+}
+
+.tool-card input:focus,
+.tool-card textarea:focus {
+  outline: none;
+  border-color: var(--ss-primary);
+  box-shadow: var(--ss-shadow-focus);
 }
 
 .action-button {
-  background: #6366f1;
-  color: white;
-  padding: 13px 24px;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
   width: 100%;
-  margin-top: 16px;
-  font-weight: 600;
-  font-size: 0.95em;
-  font-family: "Inter", sans-serif;
+  margin-top: var(--ss-space-4);
+  padding: var(--ss-space-3) var(--ss-space-6);
+  border: none;
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-primary);
+  color: var(--ss-text-on-primary);
+  font-family: inherit;
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--ss-transition-base),
+    transform var(--ss-transition-base),
+    box-shadow var(--ss-transition-base);
 }
 
 .action-button:hover {
-  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+  background: var(--ss-primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 4px 16px rgba(52, 211, 153, 0.3);
 }
 
-/* Music Card */
-.music-card {
-  background: linear-gradient(
-    135deg,
-    #ff7e5f,
-    #feb47b
-  ); /* Gradient background */
-  color: #fff;
-  border-radius: 15px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); /* Soft shadow for 3D effect */
-  padding: 1.5em;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
-  min-height: 400px; /* Minimum height to ensure space for content */
-  overflow: hidden; /* Prevent content overflow outside the card */
+.action-button:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
 }
 
-.music-card h3 {
-  margin-bottom: 1em;
+.stop-button {
+  background: var(--ss-error);
+  color: var(--ss-bg);
 }
 
-.music-card input {
-  width: 100%;
-  padding: 10px;
-  border-radius: 5px;
-  border: 1px solid #fff;
-  color: #333;
-  background: rgba(255, 255, 255, 0.6);
-  font-size: 1.1em;
-  transition: background-color 0.3s ease;
-}
-
-.music-card input:focus {
-  background-color: #ffffff; /* Lighter background on focus */
-}
-
-.music-list {
-  width: 100%;
-  margin-top: 2em;
-  max-height: 400px; /* Set a max height to allow for scrolling */
-  overflow-y: auto; /* Enable scrolling if content exceeds max-height */
-  animation: slideIn 1s ease-out; /* Smooth slide-in effect */
-}
-
-.music-track {
-  display: flex;
-  align-items: center;
-  margin-bottom: 1em;
-  background: rgba(255, 255, 255, 0.1);
-  padding: 1em;
-  border-radius: 8px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.music-track:hover {
-  transform: translateY(-5px); /* Slight elevation on hover */
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); /* Darker shadow on hover */
-}
-
-.music-image {
-  width: 80px;
-  height: 80px;
-  border-radius: 8px;
-  margin-right: 1em;
-  transition: transform 0.3s ease; /* Smooth animation on image hover */
-}
-
-.music-image:hover {
-  transform: scale(1.1); /* Slight zoom on hover */
-}
-
-.track-info h4 {
-  font-size: 1.1em;
-  margin: 0.5em 0;
-  animation: fadeIn 0.8s ease-out; /* Fade-in animation for track title */
-}
-
-.track-info p {
-  color: #aaa;
-  font-size: 0.9em;
+.stop-button:hover {
+  background: var(--ss-error);
+  box-shadow: 0 4px 16px rgba(248, 113, 113, 0.3);
 }
 
 .loading-container {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 20px;
+  gap: var(--ss-space-3);
+  margin-top: var(--ss-space-5);
+  color: var(--ss-text-muted);
 }
 
 .loading-spinner {
-  border: 4px solid rgba(0, 0, 0, 0.1);
-  border-left-color: #3498db;
-  border-radius: 50%;
+  display: inline-block;
   width: 16px;
   height: 16px;
-  display: inline-block;
+  border: 3px solid var(--ss-border-strong);
+  border-left-color: var(--ss-primary);
+  border-radius: 50%;
   animation: spin 1s linear infinite;
 }
 
 @keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
   to {
     transform: rotate(360deg);
   }
 }
 
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- Music ---- */
+.music-list {
+  width: 100%;
+  max-height: 400px;
+  margin-top: var(--ss-space-5);
+  overflow-y: auto;
+  animation: fadeIn 0.5s ease-out;
+}
+
+.music-track {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-4);
+  margin-bottom: var(--ss-space-3);
+  padding: var(--ss-space-3);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface-variant);
+  transition: border-color var(--ss-transition-base);
+}
+
+.music-track:hover {
+  border-color: var(--ss-border-strong);
+}
+
+.music-image {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--ss-radius-md);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.track-info h4 {
+  margin: 0 0 var(--ss-space-1);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-base);
+  overflow-wrap: break-word;
+}
+
+.track-info p {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+}
+
 .spotify-button {
   display: inline-block;
-  background: #1db954;
-  color: #fff;
-  padding: 8px 12px;
-  border-radius: 20px;
+  margin-top: var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-4);
+  border-radius: var(--ss-radius-pill);
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ss-mint);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-medium);
   text-decoration: none;
-  font-size: 0.9em;
-  margin-top: 1em;
-  transition:
-    background 0.3s ease,
-    transform 0.3s ease;
+  transition: background-color var(--ss-transition-base);
 }
 
 .spotify-button:hover {
-  background: #1ed760; /* Darker green on hover */
-  transform: scale(1.05); /* Slight zoom effect */
+  background: rgba(52, 211, 153, 0.24);
 }
 
-/* Pomodoro Timer */
-.pomodoro-card {
-  background: #ffeb3b;
-  color: #333;
+/* ---- Pomodoro ---- */
+.pomodoro {
   text-align: center;
 }
 
 .timer-circle {
-  width: 100px;
-  height: 100px;
-  border-radius: 50%;
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 1em auto;
-  font-size: 1.5em;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
-}
-
-.pomodoro button {
-  background: #f44336;
-  color: #fff;
-  padding: 10px 20px;
-  border-radius: 5px;
-  margin: 5px;
-}
-
-.timer-circle {
   position: relative;
-  width: 120px;
-  height: 120px;
-  margin: 1em auto;
+  width: 140px;
+  height: 140px;
+  margin: var(--ss-space-2) auto var(--ss-space-5);
 }
 
 .timer-circle svg {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   transform: rotate(-90deg);
 }
 
 .background-circle {
   fill: none;
-  stroke: #ddd;
+  stroke: var(--ss-surface-variant);
   stroke-width: 12;
 }
 
 .progress-bar {
   fill: none;
-  stroke: #f44336;
+  stroke: var(--ss-primary);
   stroke-width: 12;
   stroke-linecap: round;
-  stroke-dasharray: 339.292; /* Circumference of the circle (2 * π * 54) */
-  transition: stroke-dashoffset 0.3s ease;
+  stroke-dasharray: 339.292;
+  transition: stroke-dashoffset var(--ss-transition-slow);
 }
 
 .timer-circle p {
   position: relative;
   z-index: 1;
-  font-size: 1.5em;
-  color: #333;
-  line-height: 120px;
+  margin: 0;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-3xl);
+  font-weight: var(--ss-font-weight-bold);
+  line-height: 140px;
 }
 
-/* To-Do List */
-.todo-card {
-  background: #2ecc71;
-  color: #fff;
-  text-align: center;
+.pomodoro button {
+  margin: 0 var(--ss-space-1);
+  padding: var(--ss-space-3) var(--ss-space-6);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+  color: var(--ss-text);
+  font-family: inherit;
+  font-weight: var(--ss-font-weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--ss-transition-base),
+    border-color var(--ss-transition-base);
 }
 
-.todo-card input {
-  width: 100%;
-  padding: 10px;
-  margin-top: 1em;
-  border: 0.5px solid #333;
-  border-radius: 5px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  background: rgba(255, 255, 255, 0.6);
+.pomodoro button:first-of-type {
+  border-color: transparent;
+  background: var(--ss-primary);
+  color: var(--ss-text-on-primary);
+}
+
+.pomodoro button:hover {
+  border-color: var(--ss-primary);
+}
+
+.pomodoro button:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+}
+
+/* ---- To-do ---- */
+.todo-card ul {
+  margin: var(--ss-space-4) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .task-item {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.1);
-  padding: 0.5em;
-  border-radius: 5px;
-  margin-top: 0.5em;
+  gap: var(--ss-space-3);
+  margin-top: var(--ss-space-2);
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+  overflow-wrap: break-word;
 }
 
 .task-item button {
-  background: #e74c3c;
-  color: #fff;
-  border-radius: 3px;
-  padding: 3px 8px;
+  flex-shrink: 0;
+  padding: var(--ss-space-1) var(--ss-space-3);
+  border: none;
+  border-radius: var(--ss-radius-sm);
+  background: rgba(248, 113, 113, 0.14);
+  color: var(--ss-error);
+  font-family: inherit;
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-semibold);
+  cursor: pointer;
 }
 
-/* Flashcards */
-.flashcard-card {
-  background: #f1c40f;
-  color: #333;
-  text-align: center;
+.task-item button:hover {
+  background: rgba(248, 113, 113, 0.24);
 }
 
-.flashcard-card input {
-  width: 100%;
-  padding: 10px;
-  margin-top: 1em;
-  border: 0.5px solid #333;
-  border-radius: 5px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  background: rgba(255, 255, 255, 0.6);
-}
-
+/* ---- Flashcards ---- */
 .flashcard {
+  margin-top: var(--ss-space-4);
   perspective: 1000px;
   cursor: pointer;
-  margin-top: 1em;
+}
+
+.flashcard:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+  border-radius: var(--ss-radius-lg);
 }
 
 .flashcard-inner {
@@ -1570,7 +1680,7 @@ export default {
   width: 100%;
   height: 120px;
   text-align: center;
-  transition: transform 0.6s;
+  transition: transform 0.6s ease;
   transform-style: preserve-3d;
 }
 
@@ -1581,125 +1691,107 @@ export default {
 .flashcard-front,
 .flashcard-back {
   position: absolute;
-  width: 100%;
-  height: 100%;
-  backface-visibility: hidden;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  font-size: 1.1em;
+  padding: var(--ss-space-4);
+  border-radius: var(--ss-radius-lg);
+  backface-visibility: hidden;
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-font-weight-medium);
+  overflow-wrap: break-word;
 }
 
 .flashcard-front {
-  background-color: #3498db;
-  color: #2c3e50;
+  border: 1px solid var(--ss-border-strong);
+  background: var(--ss-surface-variant);
+  color: var(--ss-text);
 }
 
 .flashcard-back {
-  background-color: #27ae60;
-  color: #2c3e50;
+  background: linear-gradient(
+    135deg,
+    var(--ss-primary-strong),
+    var(--ss-primary)
+  );
+  color: var(--ss-text-on-primary);
   transform: rotateY(180deg);
 }
 
-/* Calculator */
-.calculator-card {
-  background: linear-gradient(135deg, #e8eef5, #d5dce6);
-  color: #2c3e50;
-  text-align: center;
+/* ---- Calculator ---- */
+.calculator .display {
+  min-height: 64px;
+  margin-bottom: var(--ss-space-4);
+  padding: var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-mint);
+  font-size: var(--ss-font-size-2xl);
+  font-weight: var(--ss-font-weight-semibold);
+  text-align: right;
+  overflow-wrap: break-word;
 }
 
-.calculator .display {
-  background: white;
-  padding: 1em;
-  font-size: 1.5em;
-  text-align: right;
-  border-radius: 8px;
-  margin-bottom: 1em;
-  margin-top: 0.5em;
-  color: #2c3e50;
-  border: 2px solid #bdc3c7;
+.calculator .display p {
+  margin: 0;
 }
 
 .calculator .buttons {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: var(--ss-space-2);
 }
 
 .calculator .buttons button {
-  background: white;
-  color: #2c3e50;
-  font-size: 1.2em;
-  padding: 15px;
-  border-radius: 8px;
-  transition: all 0.3s ease;
-  border: 1px solid #ddd;
-  font-weight: 600;
+  padding: var(--ss-space-4) var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+  color: var(--ss-text);
+  font-family: inherit;
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-font-weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--ss-transition-fast),
+    color var(--ss-transition-fast),
+    transform var(--ss-transition-fast);
 }
 
 .calculator .buttons button:hover {
-  background: #6366f1;
-  color: white;
+  background: var(--ss-primary);
+  color: var(--ss-text-on-primary);
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(99, 102, 241, 0.3);
 }
 
-/* Study Tip Card */
-.tip-card {
-  background: #ff6f61;
-  color: #fff;
-  text-align: center;
+.calculator .buttons button:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
 }
 
-.tip-card button {
-  background: #e74c3c;
-  color: #fff;
-  padding: 10px 20px;
-  border-radius: 5px;
-  margin-top: 1em;
-}
-
-/* Chat AI Card */
-.chat-ai-card {
-  background: linear-gradient(135deg, #e3f2fd, #bbdefb);
-  color: #2c3e50;
-  padding: 1em;
-  text-align: center;
-}
-
+/* ---- AI chat ---- */
 .chat-box {
-  background: white;
-  min-height: 300px;
-  max-height: 600px;
-  padding: 10px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  border-radius: 8px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  word-wrap: break-word;
-  border: 2px solid #e3f2fd;
-}
-
-.chat-ai-card input {
-  width: 100%;
-  padding: 10px;
-  margin-top: 1em;
-  border: 2px solid #90caf9;
-  border-radius: 5px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  gap: var(--ss-space-3);
+  min-height: 260px;
+  max-height: 480px;
+  padding: var(--ss-space-4);
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
 }
 
 .chat-message {
-  max-width: 100%;
+  max-width: 92%;
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border-radius: var(--ss-radius-lg);
   overflow-wrap: break-word;
-  word-break: break-word;
   white-space: pre-wrap;
-  padding: 8px 12px;
-  border-radius: 8px;
 }
 
 .chat-message p {
@@ -1709,446 +1801,190 @@ export default {
 
 .user-message {
   align-self: flex-end;
-  background-color: #6366f1;
-  color: white;
-  max-width: 100%;
+  background: var(--ss-primary);
+  color: var(--ss-text-on-primary);
 }
 
 .ai-message {
   align-self: flex-start;
-  background-color: #e3f2fd;
-  color: #2c3e50;
-  max-width: 100%;
+  border: 1px solid var(--ss-border);
+  background: var(--ss-surface-variant);
+  color: var(--ss-text);
   text-align: start;
 }
 
-.chat-message,
-.task-item,
-.music-track,
-.flashcard,
-.saved-note,
-.motivational-quote {
-  overflow-wrap: break-word;
-  word-break: break-word;
-  padding: 8px;
-  border-radius: 8px;
-}
-
-.chat-message p,
-.task-item span,
-.flashcard-front p,
-.flashcard-back p,
-.saved-note p {
-  white-space: normal;
-}
-
-.weather-card {
-  background: linear-gradient(135deg, #e1f5fe, #b3e5fc);
-  color: #01579b;
-  padding: 1.5em;
-  text-align: center;
-  border-radius: 15px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-  transition: box-shadow 0.3s ease;
-}
-
-.weather-card h3 {
-  color: #01579b;
-}
-
-.weather-card input {
-  width: 100%;
-  padding: 10px;
-  margin-top: 1em;
-  border: 2px solid #4fc3f7;
-  border-radius: 5px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  color: #2c3e50;
-}
-
-.weather-card:hover {
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-}
-
-.weather-info {
-  margin-top: 1.5em;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  gap: 15px;
-  animation: fadeIn 0.5s ease-in-out;
-}
-
-.weather-icon svg {
-  fill: #fbbf24;
-  animation: pulse 1.5s infinite;
-}
-
-.weather-details {
-  text-align: left;
-}
-
-.weather-city {
-  font-size: 1.2em;
-  font-weight: 600;
-}
-
-.weather-temp {
-  font-size: 2em;
-  font-weight: bold;
-  margin: 0.2em 0;
-}
-
-.weather-condition {
-  font-size: 1em;
-  font-style: italic;
-  color: #a0c4ff;
-}
-
-.weather-card {
-  background: linear-gradient(135deg, #1e3a8a, #3b82f6);
-  color: #fff;
-  padding: 1.5em;
-  text-align: center;
-  border-radius: 15px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-  position: relative; /* For positioning suggestions */
-}
-
-.weather-card input {
-  width: 100%;
-  padding: 10px;
-  margin-top: 1em;
-  border-radius: 5px;
-  border: 0.5px solid #333;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  color: #2c3e50;
-}
-
+/* ---- Weather ---- */
 .input-suggestions-container {
   position: relative;
 }
 
 .suggestions-list {
-  background: rgba(255, 255, 255, 0.9);
-  color: #333;
   position: absolute;
-  width: 100%;
-  top: 100%; /* Positions the list directly below the input */
+  top: calc(100% + var(--ss-space-1));
   left: 0;
-  list-style-type: none;
-  padding: 0;
+  z-index: 10;
+  width: 100%;
+  max-height: 180px;
   margin: 0;
-  border-radius: 5px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-  max-height: 150px;
+  padding: var(--ss-space-1);
   overflow-y: auto;
-  z-index: 10; /* Ensures dropdown appears above other elements */
+  list-style: none;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-md);
 }
 
 .suggestions-list li {
-  padding: 10px;
+  padding: var(--ss-space-3);
+  border-radius: var(--ss-radius-sm);
+  color: var(--ss-text);
   cursor: pointer;
 }
 
 .suggestions-list li:hover {
-  background-color: #3949ab;
-  color: #fff;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ss-mint);
 }
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.weather-info {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-5);
+  margin-top: var(--ss-space-6);
+  animation: fadeIn 0.5s ease-in-out;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.1);
-  }
+.weather-icon svg {
+  fill: var(--ss-gold);
 }
 
-.notes-card {
-  background: linear-gradient(135deg, #f39c12, #f1c40f);
-  color: #fff;
-  padding: 1em;
-  text-align: center;
+.weather-city {
+  margin: 0;
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-font-weight-semibold);
+  color: var(--ss-text);
 }
 
+.weather-temp {
+  margin: var(--ss-space-1) 0;
+  font-size: var(--ss-font-size-4xl);
+  font-weight: var(--ss-font-weight-extrabold);
+  line-height: var(--ss-line-height-tight);
+  color: var(--ss-text);
+}
+
+.weather-condition {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-style: italic;
+}
+
+/* ---- Notes ---- */
 .notes-card textarea {
-  width: 100%;
-  height: 80px;
-  padding: 10px;
-  border-radius: 5px;
-  margin-top: 10px;
-  resize: none;
-  border: 0.5px solid #333;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  height: 88px;
+  resize: vertical;
 }
 
 .saved-notes {
-  margin-top: 15px;
-  background: rgba(255, 255, 255, 0.1);
-  padding: 10px;
-  border-radius: 5px;
+  margin-top: var(--ss-space-5);
+}
+
+.saved-notes h4 {
+  margin: 0 0 var(--ss-space-3);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-base);
 }
 
 .note-item {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 5px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 5px;
-  margin-bottom: 8px;
+  justify-content: space-between;
+  gap: var(--ss-space-3);
+  margin-bottom: var(--ss-space-2);
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+}
+
+.note-item p {
+  margin: 0;
+  overflow-wrap: break-word;
 }
 
 .delete-note-button {
-  background: #e74c3c;
-  color: #fff;
+  flex-shrink: 0;
+  padding: var(--ss-space-1) var(--ss-space-3);
   border: none;
-  padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--ss-radius-sm);
+  background: rgba(248, 113, 113, 0.14);
+  color: var(--ss-error);
+  font-family: inherit;
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-semibold);
   cursor: pointer;
 }
 
 .delete-note-button:hover {
-  background: #c0392b;
+  background: rgba(248, 113, 113, 0.24);
 }
 
-.notes-card textarea {
-  width: 100%;
-  height: 80px;
-  padding: 10px;
-  border-radius: 5px;
-  margin-top: 10px;
-  resize: none;
-  border: 0.5px solid #333;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.saved-note {
-  margin-top: 15px;
-  background: rgba(255, 255, 255, 0.2);
-  padding: 10px;
-  border-radius: 5px;
-}
-
-/* New Card: Daily Motivation */
-.motivation-card {
-  background: linear-gradient(135deg, #fff3e0, #ffe0b2);
-  color: #2c3e50;
+/* ---- Time tracker ---- */
+.tracked-time {
+  margin: var(--ss-space-5) 0;
+  color: var(--ss-mint);
+  font-size: var(--ss-font-size-4xl);
+  font-weight: var(--ss-font-weight-extrabold);
   text-align: center;
 }
 
-.motivation-card p {
-  font-size: 1.1em;
-  margin-bottom: 15px;
-  font-weight: 500;
+.total-time {
+  margin-top: var(--ss-space-5);
+  padding-top: var(--ss-space-4);
+  border-top: 1px solid var(--ss-border);
+  color: var(--ss-text-muted);
 }
 
-.thank-you {
-  text-align: center;
-  padding: 48px 32px;
-  background: white;
-  margin-top: 0;
-}
-
-.thank-you p {
-  color: #64748b;
-  font-size: 1em;
-  font-weight: 500;
+.total-time p {
   margin: 0;
 }
 
-.quick-access-section {
-  padding: 48px 32px;
-  background: white;
-}
-
-.quick-access-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
-}
-
-@media (max-width: 768px) {
-  .quick-access-cards {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 1em;
-  }
-
-  .quick-card {
-    padding: 1.5em 1em;
-  }
-
-  .quick-card h4 {
-    font-size: 1.1em;
-  }
-
-  .quick-card p {
-    font-size: 0.85em;
-  }
-}
-
-@media (max-width: 480px) {
-  .quick-access-cards {
-    grid-template-columns: 1fr;
-  }
-}
-
-.access-card {
-  background: #f8fafc;
-  border-radius: 16px;
-  padding: 24px;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  border: 2px solid transparent;
-}
-
-.access-card:hover {
-  transform: translateY(-4px);
-  border-color: #6366f1;
-  background: white;
-}
-
-.access-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 16px;
-}
-
-.access-card h3 {
-  margin: 0 0 8px 0;
-  font-size: 1.15em;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.access-card p {
-  margin: 0;
-  font-size: 0.9em;
-  color: #64748b;
-  line-height: 1.4;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.quick-card {
-  animation: fadeInUp 0.6s ease-out;
-  animation-fill-mode: both;
-}
-
-.quick-card:nth-child(1) {
-  animation-delay: 0.1s;
-}
-.quick-card:nth-child(2) {
-  animation-delay: 0.2s;
-}
-.quick-card:nth-child(3) {
-  animation-delay: 0.3s;
-}
-.quick-card:nth-child(4) {
-  animation-delay: 0.4s;
-}
-.quick-card:nth-child(5) {
-  animation-delay: 0.5s;
-}
-.quick-card:nth-child(6) {
-  animation-delay: 0.6s;
-}
-
-.tool-card {
-  animation: fadeInUp 0.6s ease-out;
-  animation-fill-mode: both;
-}
-
-.date-time-card {
-  animation: fadeInUp 0.5s ease-out;
-}
-
-/* Time Tracker Card */
-.time-tracker-card {
-  background: linear-gradient(135deg, #4f46e5, #7c3aed);
-  color: white;
-}
-
-.time-tracker-card .card-content {
-  padding: 10px 0;
-}
-
-/* Bookmarks Card */
-.bookmarks-card {
-  background: linear-gradient(135deg, #0891b2, #06b6d4);
-  color: white;
-}
-
+/* ---- Bookmarks ---- */
 .bookmark-input {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-bottom: 15px;
-}
-
-.bookmark-input input {
-  width: 100%;
-  padding: 10px;
-  border-radius: 5px;
-  border: none;
-  background: rgba(255, 255, 255, 0.9);
-  color: #333;
 }
 
 .bookmarks-list {
-  list-style: none;
+  max-height: 220px;
+  margin: var(--ss-space-4) 0 0;
   padding: 0;
-  margin: 0;
-  max-height: 200px;
   overflow-y: auto;
+  list-style: none;
 }
 
 .bookmark-item {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 10px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  margin-bottom: 8px;
+  justify-content: space-between;
+  gap: var(--ss-space-3);
+  margin-bottom: var(--ss-space-2);
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
 }
 
 .bookmark-item a {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  color: white;
-  text-decoration: none;
   flex: 1;
+  align-items: center;
+  gap: var(--ss-space-2);
+  min-width: 0;
+  color: var(--ss-mint);
+  text-decoration: none;
+  overflow-wrap: break-word;
 }
 
 .bookmark-item a:hover {
@@ -2156,20 +1992,105 @@ export default {
 }
 
 .bookmark-item .delete-btn {
-  background: rgba(239, 68, 68, 0.8);
-  border: none;
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--ss-radius-pill);
+  background: rgba(248, 113, 113, 0.14);
+  color: var(--ss-error);
   cursor: pointer;
-  transition: all 0.3s;
+  transition: background-color var(--ss-transition-base);
 }
 
 .bookmark-item .delete-btn:hover {
-  background: #ef4444;
-  transform: scale(1.1);
+  background: rgba(248, 113, 113, 0.28);
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 960px) {
+  .hero-section,
+  .quick-access-section,
+  .tools-section {
+    padding-inline: var(--ss-space-6);
+  }
+
+  .quick-access-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-section {
+    padding: var(--ss-space-8) var(--ss-space-4) var(--ss-space-6);
+  }
+
+  .quick-access-section,
+  .tools-section {
+    padding: var(--ss-space-5) var(--ss-space-4) var(--ss-space-6);
+  }
+
+  .tools-section {
+    padding-bottom: var(--ss-space-12);
+  }
+
+  .quick-access-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--ss-space-3);
+  }
+
+  .access-card {
+    padding: var(--ss-space-4);
+  }
+
+  .access-icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  .tools-grid {
+    grid-template-columns: 1fr;
+    gap: var(--ss-space-4);
+  }
+
+  .tool-card {
+    padding: var(--ss-space-5);
+  }
+
+  .hero-description {
+    font-size: var(--ss-font-size-base);
+  }
+}
+
+@media (max-width: 400px) {
+  .quick-access-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-card,
+  .loading-spinner,
+  .weather-info {
+    animation: none;
+  }
+
+  .access-card,
+  .access-arrow,
+  .action-button,
+  .calculator .buttons button,
+  .flashcard-inner,
+  .progress-bar {
+    transition: none;
+  }
+
+  .access-card:hover,
+  .action-button:hover,
+  .calculator .buttons button:hover {
+    transform: none;
+  }
 }
 </style>
