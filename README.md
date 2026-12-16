@@ -6,7 +6,11 @@
 
 A full-stack productivity and study companion built with **Vue.js** and **Express.js**, featuring Pomodoro timers, flashcards, study planning, AI chat assistance, music recommendations, weather checks, and much more.
 
-![Vue.js](https://img.shields.io/badge/Vue.js-3.x-4FC08D?logo=vue.js&logoColor=white)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-study--sync--app.vercel.app-34D399?logo=vercel&logoColor=white)](https://study-sync-app.vercel.app/)
+![Version](https://img.shields.io/badge/version-1.1.0-34D399)
+[![License: MIT](https://img.shields.io/badge/License-MIT-D6B25E.svg)](LICENSE)
+![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?logo=vue.js&logoColor=white)
+![Vuetify](https://img.shields.io/badge/Vuetify-3.7-1867C0?logo=vuetify&logoColor=white)
 ![Express](https://img.shields.io/badge/Express.js-Backend-000000?logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)
@@ -31,6 +35,8 @@ A full-stack productivity and study companion built with **Vue.js** and **Expres
 - [NGINX Configuration](#-nginx-configuration)
 - [Docker Configuration](#-docker-configuration)
 - [The Team](#-the-team)
+- [Contributing](#-contributing)
+- [License](#-license)
 
 ---
 
@@ -163,10 +169,10 @@ The frontend is hosted on **Vercel** and communicates with the **Render**-hosted
 
 | Technology | Role |
 | --- | --- |
-| **Vue.js** | JavaScript framework |
-| **Vuetify** | Material Design component library |
-| **Vue Router** | Page navigation |
-| **Vuex** | State management |
+| **Vue.js 3.5** | JavaScript framework |
+| **Vuetify 3.7** | Material Design component library (Luxury Emerald theme) |
+| **Vue Router 4** | Page navigation |
+| **Vuex 4** | State management |
 | **Axios** | HTTP requests |
 | **marked** | Markdown rendering (for AI-generated responses) |
 | **Webpack** | Module bundler |
@@ -214,8 +220,8 @@ The project is split into two main parts: the **frontend** (Vue.js + Vuetify) an
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/hoangsonww/StudySync-Study-Buddy-App.git
-cd StudySync-Study-Buddy-App
+git clone https://github.com/shubham17290/StudySync.git
+cd StudySync
 ```
 
 ### 2. Set Up the Backend
@@ -501,12 +507,22 @@ Once the containers are up, the app is available at **`http://localhost:8081`**.
 
 ### Connect
 
-- **Shubham Maurya** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
-- **Sunny Singh** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
-- **Kavita Sahu** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
-- **Yuvraj Rao** — [GitHub](https://github.com/) · [LinkedIn](https://www.linkedin.com/)
+- **Shubham Maurya** — [GitHub](https://github.com/shubham17290) · [LinkedIn](https://www.linkedin.com/in/shubham-maurya-99325b380) · [Portfolio](https://shubham-maurya-seven.vercel.app)
 
-> 🔗 **Note:** Replace the placeholder GitHub/LinkedIn links above with your team's real profiles.
+---
+
+## 🤝 Contributing
+
+Contributions, issues, and feature requests are welcome. Please read the
+[Contributing Guide](.github/CONTRIBUTING.md) and
+[Code of Conduct](.github/CODE_OF_CONDUCT.md) before opening a pull request.
+For security issues, see the [Security Policy](.github/SECURITY.md).
+
+---
+
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).
 
 ---
 

@@ -4,30 +4,41 @@ Thanks for your interest in contributing! Please take a moment to read this guid
 
 ## Getting Started
 
-1. Fork the repository and clone your fork (adjust the URL to your fork as needed):
+1. Fork the repository and clone your fork:
 
    ```bash
-   git clone <url-to-your-fork>
-   cd <your-repository-name>
+   git clone https://github.com/<your-username>/StudySync.git
+   cd StudySync
    ```
 
-2. Install dependencies:
+2. Install dependencies for the part you are working on:
 
    ```bash
-   npm ci
+   # Frontend
+   cd frontend/study-sync-app && npm ci
+
+   # Backend
+   cd backend && npm install
    ```
 
-3. Create a new branch from `develop`:
+3. Create a new branch from `main`:
 
    ```bash
-   git checkout develop
+   git checkout main
    git checkout -b feat/my-improvement
    ```
 
 ## Workflow
 
-- **Code style**: We use ESLint + Prettier. Your editor should auto-format on save.
-- **Testing**: Add/update Jest tests under `__tests__/`.
+- **Code style**: The frontend uses ESLint. Run `npm run lint` in
+  `frontend/study-sync-app` before opening a pull request.
+- **Design system**: Frontend styles use the Luxury Emerald tokens in
+  `frontend/study-sync-app/src/assets/styles.css` and the matching Vuetify
+  theme in `src/plugins/vuetify.js`. Reuse tokens instead of hard-coding
+  colors, spacing, or radii.
+- **Verification**: Run `npm run build` in `frontend/study-sync-app` and
+  confirm it passes. There is no automated test suite yet, so describe any
+  manual verification in your pull request.
 - **Commit messages**: Use [Conventional Commits](https://www.conventionalcommits.org).
 
   ```bash
@@ -44,6 +55,6 @@ Thanks for your interest in contributing! Please take a moment to read this guid
    git push -u origin feat/my-improvement
    ```
 
-2. Open a PR against `develop` and fill out the PR template.
-3. Ensure CI passes (lint, tests, build).
-4. Respond to review feedback—thank you!
+2. Open a PR against `main` and fill out the PR template.
+3. Ensure the frontend build and lint pass.
+4. Respond to review feedback — thank you!
