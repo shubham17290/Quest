@@ -1,133 +1,166 @@
 <template>
   <div class="study-materials-page">
-    <v-container>
-      <h1 class="page-title">📚 Study Materials Library</h1>
-      <p class="page-subtitle">
-        Organize and manage all your study materials in one place
-      </p>
+    <v-container class="materials-container">
+      <header class="page-header">
+        <p class="page-eyebrow">Library</p>
+        <h1 class="page-title">Study Materials</h1>
+        <p class="page-subtitle">
+          Organize and manage all your study materials in one place.
+        </p>
+      </header>
 
-      <v-row class="mb-4">
-        <v-col cols="12" md="6">
-          <v-text-field
-            v-model="searchQuery"
-            label="Search materials..."
-            prepend-inner-icon="mdi-magnify"
-            variant="outlined"
-            density="compact"
-            clearable
-          />
-        </v-col>
-        <v-col cols="12" md="4">
-          <v-select
-            v-model="selectedCategory"
-            :items="categories"
-            label="Filter by Category"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-        <v-col cols="12" md="2">
-          <v-btn
-            color="primary"
-            block
-            size="large"
-            @click="openCreateDialog"
-            prepend-icon="mdi-plus"
+      <section class="toolbar" aria-label="Search and filter materials">
+        <v-row align="center" class="toolbar-row">
+          <v-col cols="12" md="6">
+            <v-text-field
+              v-model="searchQuery"
+              label="Search materials..."
+              prepend-inner-icon="mdi-magnify"
+              variant="outlined"
+              density="comfortable"
+              clearable
+              hide-details
+              class="toolbar-field"
+            />
+          </v-col>
+          <v-col cols="12" sm="7" md="4">
+            <v-select
+              v-model="selectedCategory"
+              :items="categories"
+              label="Filter by Category"
+              variant="outlined"
+              density="comfortable"
+              hide-details
+              class="toolbar-field"
+            />
+          </v-col>
+          <v-col cols="12" sm="5" md="2">
+            <v-btn
+              color="primary"
+              block
+              size="large"
+              class="add-button"
+              @click="openCreateDialog"
+              prepend-icon="mdi-plus"
+            >
+              Add New
+            </v-btn>
+          </v-col>
+        </v-row>
+      </section>
+
+      <div v-if="loading" class="state-panel" role="status">
+        <v-progress-circular indeterminate color="primary" size="56" />
+        <p class="state-text">Loading your materials…</p>
+      </div>
+
+      <template v-else>
+        <p class="results-count" aria-live="polite">
+          {{ filteredMaterials.length }}
+          {{ filteredMaterials.length === 1 ? "material" : "materials" }}
+          <template v-if="selectedCategory !== 'All'">
+            in {{ selectedCategory }}
+          </template>
+        </p>
+
+        <v-row v-if="filteredMaterials.length > 0">
+          <v-col
+            v-for="material in filteredMaterials"
+            :key="material._id"
+            cols="12"
+            sm="6"
+            lg="4"
           >
-            Add New
-          </v-btn>
-        </v-col>
-      </v-row>
-
-      <v-row v-if="loading" class="justify-center">
-        <v-progress-circular indeterminate color="primary" size="64" />
-      </v-row>
-
-      <v-row v-else>
-        <v-col
-          v-for="material in filteredMaterials"
-          :key="material._id"
-          cols="12"
-          md="6"
-          lg="4"
-        >
-          <v-card class="material-card" elevation="3">
-            <v-card-title class="text-h6">
-              <v-icon :color="getCategoryColor(material.category)" class="mr-2">
-                mdi-book-open-variant
-              </v-icon>
-              {{ material.title }}
-            </v-card-title>
-            <v-card-subtitle>
-              <v-chip size="small" :color="getCategoryColor(material.category)">
-                {{ material.category }}
-              </v-chip>
-            </v-card-subtitle>
-            <v-card-text>
-              <p class="material-description">{{ material.description }}</p>
-              <div class="tags-container mt-2">
+            <v-card class="material-card" elevation="0">
+              <v-card-title class="material-title">
+                <span class="material-icon">
+                  <v-icon :color="getCategoryColor(material.category)">
+                    mdi-book-open-variant
+                  </v-icon>
+                </span>
+                <span class="material-title-text">{{ material.title }}</span>
+              </v-card-title>
+              <v-card-subtitle class="material-meta">
                 <v-chip
-                  v-for="tag in material.tags"
-                  :key="tag"
-                  size="x-small"
-                  class="mr-1 mb-1"
-                  variant="outlined"
+                  size="small"
+                  variant="tonal"
+                  :color="getCategoryColor(material.category)"
                 >
-                  {{ tag }}
+                  {{ material.category }}
                 </v-chip>
-              </div>
-              <p class="text-caption mt-2">
-                Updated: {{ formatDate(material.updatedAt) }}
-              </p>
-            </v-card-text>
-            <v-card-actions>
-              <v-btn
-                size="small"
-                color="primary"
-                variant="text"
-                @click="viewMaterial(material)"
-              >
-                View
-              </v-btn>
-              <v-btn
-                size="small"
-                color="secondary"
-                variant="text"
-                @click="editMaterial(material)"
-              >
-                Edit
-              </v-btn>
-              <v-spacer />
-              <v-btn
-                size="small"
-                color="error"
-                variant="text"
-                @click="confirmDelete(material)"
-              >
-                Delete
-              </v-btn>
-            </v-card-actions>
-          </v-card>
-        </v-col>
+              </v-card-subtitle>
+              <v-card-text class="material-body">
+                <p class="material-description">{{ material.description }}</p>
+                <div v-if="material.tags && material.tags.length" class="tags-container">
+                  <v-chip
+                    v-for="tag in material.tags"
+                    :key="tag"
+                    size="x-small"
+                    class="tag-chip"
+                    variant="outlined"
+                  >
+                    {{ tag }}
+                  </v-chip>
+                </div>
+                <p class="material-updated">
+                  Updated {{ formatDate(material.updatedAt) }}
+                </p>
+              </v-card-text>
+              <v-card-actions class="material-actions">
+                <v-btn
+                  size="small"
+                  color="primary"
+                  variant="text"
+                  @click="viewMaterial(material)"
+                >
+                  View
+                </v-btn>
+                <v-btn
+                  size="small"
+                  color="secondary"
+                  variant="text"
+                  @click="editMaterial(material)"
+                >
+                  Edit
+                </v-btn>
+                <v-spacer />
+                <v-btn
+                  size="small"
+                  color="error"
+                  variant="text"
+                  @click="confirmDelete(material)"
+                >
+                  Delete
+                </v-btn>
+              </v-card-actions>
+            </v-card>
+          </v-col>
+        </v-row>
 
-        <v-col
-          v-if="filteredMaterials.length === 0"
-          cols="12"
-          class="text-center"
-        >
-          <v-icon size="64" color="grey">mdi-folder-open-outline</v-icon>
-          <p class="text-h6 mt-4">No materials found</p>
-          <p class="text-body-2">Start by adding your first study material!</p>
-        </v-col>
-      </v-row>
+        <div v-else class="state-panel">
+          <span class="state-icon">
+            <v-icon size="36">mdi-folder-open-outline</v-icon>
+          </span>
+          <p class="state-title">No materials found</p>
+          <p class="state-text">
+            <template v-if="searchQuery || selectedCategory !== 'All'">
+              Nothing matches your current search or filter. Try a different
+              search term or category.
+            </template>
+            <template v-else>
+              Start by adding your first study material!
+            </template>
+          </p>
+        </div>
+      </template>
     </v-container>
 
     <v-dialog v-model="createDialog" max-width="800px" persistent>
-      <v-card>
-        <v-card-title class="text-h5" style="padding-top: 24px">
+      <v-card class="dialog-card">
+        <v-card-title class="dialog-title">
           {{ editMode ? "Edit" : "Add New" }} Study Material
         </v-card-title>
-        <v-card-text style="padding-top: 20px">
+        <v-card-text class="dialog-body">
           <v-form ref="materialForm">
             <v-text-field
               v-model="formData.title"
@@ -171,7 +204,7 @@
             />
           </v-form>
         </v-card-text>
-        <v-card-actions>
+        <v-card-actions class="dialog-actions">
           <v-spacer />
           <v-btn color="grey" variant="text" @click="closeDialog">
             Cancel
@@ -184,34 +217,34 @@
     </v-dialog>
 
     <v-dialog v-model="viewDialog" max-width="900px">
-      <v-card v-if="selectedMaterial">
-        <v-card-title class="text-h5">
-          <v-icon
-            :color="getCategoryColor(selectedMaterial.category)"
-            class="mr-2"
-          >
-            mdi-book-open-variant
-          </v-icon>
-          {{ selectedMaterial.title }}
+      <v-card v-if="selectedMaterial" class="dialog-card">
+        <v-card-title class="dialog-title material-title">
+          <span class="material-icon">
+            <v-icon :color="getCategoryColor(selectedMaterial.category)">
+              mdi-book-open-variant
+            </v-icon>
+          </span>
+          <span class="material-title-text">{{ selectedMaterial.title }}</span>
         </v-card-title>
-        <v-card-subtitle>
+        <v-card-subtitle class="material-meta">
           <v-chip
             size="small"
+            variant="tonal"
             :color="getCategoryColor(selectedMaterial.category)"
           >
             {{ selectedMaterial.category }}
           </v-chip>
         </v-card-subtitle>
-        <v-card-text>
-          <p class="mb-4">
+        <v-card-text class="dialog-body">
+          <p class="view-description">
             <strong>Description:</strong> {{ selectedMaterial.description }}
           </p>
-          <v-divider class="my-4" />
+          <v-divider class="dialog-divider" />
           <div class="content-viewer">
             <pre>{{ selectedMaterial.content }}</pre>
           </div>
-          <v-divider class="my-4" />
-          <div v-if="selectedMaterial.fileUrl" class="mb-4">
+          <v-divider class="dialog-divider" />
+          <div v-if="selectedMaterial.fileUrl" class="view-file">
             <strong>Attached File:</strong>
             <v-btn
               :href="selectedMaterial.fileUrl"
@@ -219,7 +252,6 @@
               color="primary"
               variant="text"
               size="small"
-              class="ml-2"
             >
               Open File
             </v-btn>
@@ -229,13 +261,14 @@
               v-for="tag in selectedMaterial.tags"
               :key="tag"
               size="small"
-              class="mr-1"
+              variant="outlined"
+              class="tag-chip"
             >
               {{ tag }}
             </v-chip>
           </div>
         </v-card-text>
-        <v-card-actions>
+        <v-card-actions class="dialog-actions">
           <v-spacer />
           <v-btn color="primary" variant="text" @click="viewDialog = false">
             Close
@@ -245,13 +278,13 @@
     </v-dialog>
 
     <v-dialog v-model="deleteDialog" max-width="400px">
-      <v-card>
-        <v-card-title class="text-h6">Confirm Delete</v-card-title>
-        <v-card-text>
+      <v-card class="dialog-card">
+        <v-card-title class="dialog-title">Confirm Delete</v-card-title>
+        <v-card-text class="dialog-body">
           Are you sure you want to delete this material? This action cannot be
           undone.
         </v-card-text>
-        <v-card-actions>
+        <v-card-actions class="dialog-actions">
           <v-spacer />
           <v-btn color="grey" variant="text" @click="deleteDialog = false">
             Cancel
@@ -446,67 +479,293 @@ export default {
 
 <style scoped>
 .study-materials-page {
-  padding: 2em 1em;
   min-height: 100vh;
   width: 100%;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e3e9f0 100%);
+  padding: var(--ss-space-10) var(--ss-space-4) var(--ss-space-16);
+  background:
+    radial-gradient(720px 360px at 12% -80px, rgba(52, 211, 153, 0.14), transparent 65%),
+    radial-gradient(640px 320px at 92% 0, rgba(214, 178, 94, 0.08), transparent 60%),
+    var(--ss-bg);
+  color: var(--ss-text);
+}
+
+.materials-container {
+  max-width: var(--ss-container-max);
+  padding: 0;
+}
+
+.page-header {
+  margin-bottom: var(--ss-space-8);
+}
+
+.page-eyebrow {
+  margin: 0 0 var(--ss-space-2);
+  color: var(--ss-gold);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .page-title {
-  text-align: center;
-  font-size: 3em;
-  font-weight: 700;
-  color: #2c3e50;
-  margin-bottom: 0.5em;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  margin: 0 0 var(--ss-space-2);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-3xl);
+  font-weight: 800;
+  line-height: 1.15;
 }
 
 .page-subtitle {
-  text-align: center;
-  font-size: 1.3em;
-  color: #34495e;
-  margin-bottom: 2.5em;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-base);
+}
+
+.toolbar {
+  margin-bottom: var(--ss-space-6);
+  padding: var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-sm);
+}
+
+.toolbar-row {
+  row-gap: var(--ss-space-3);
+}
+
+.add-button {
+  min-height: 48px;
+  font-weight: 700;
+}
+
+.results-count {
+  margin: 0 0 var(--ss-space-4);
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-sm);
 }
 
 .material-card {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  border-radius: 15px !important;
-  overflow: hidden;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg) !important;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-sm);
+  transition:
+    transform var(--ss-transition-base),
+    border-color var(--ss-transition-base),
+    box-shadow var(--ss-transition-base);
 }
 
 .material-card:hover {
-  transform: translateY(-10px) scale(1.02);
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25) !important;
+  transform: translateY(-4px);
+  border-color: var(--ss-border-strong);
+  box-shadow: var(--ss-shadow-md);
+}
+
+.material-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-5) var(--ss-space-5) var(--ss-space-2);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-lg);
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.material-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+}
+
+.material-title-text {
+  overflow-wrap: anywhere;
+}
+
+.material-meta {
+  padding: 0 var(--ss-space-5);
+  opacity: 1;
+}
+
+.material-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--ss-space-3) var(--ss-space-5) var(--ss-space-2);
 }
 
 .material-description {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
+  min-height: 3.9em;
+  margin: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  min-height: 60px;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .tags-container {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--ss-space-1);
+  margin-top: var(--ss-space-3);
+}
+
+.tag-chip {
+  border-color: var(--ss-border-strong);
+  color: var(--ss-mint);
+}
+
+.material-updated {
+  margin: auto 0 0;
+  padding-top: var(--ss-space-3);
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+}
+
+.material-actions {
+  padding: var(--ss-space-2) var(--ss-space-3) var(--ss-space-3);
+  border-top: 1px solid var(--ss-border);
+}
+
+.state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-12) var(--ss-space-6);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+  text-align: center;
+}
+
+.state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.state-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-lg);
+  font-weight: 700;
+}
+
+.state-text {
+  max-width: 440px;
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.6;
+}
+
+.dialog-card {
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg) !important;
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text);
+}
+
+.dialog-title {
+  padding: var(--ss-space-6) var(--ss-space-6) var(--ss-space-2);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-xl);
+  font-weight: 700;
+  white-space: normal;
+}
+
+.dialog-body {
+  padding: var(--ss-space-4) var(--ss-space-6);
+  color: var(--ss-text-muted);
+}
+
+.dialog-actions {
+  padding: var(--ss-space-3) var(--ss-space-4) var(--ss-space-4);
+}
+
+.dialog-divider {
+  margin: var(--ss-space-4) 0;
+  border-color: var(--ss-border);
+  opacity: 1;
+}
+
+.view-description,
+.view-file {
+  margin: 0;
+  color: var(--ss-text-muted);
+  line-height: 1.6;
 }
 
 .content-viewer {
-  background: #f5f5f5;
-  padding: 1em;
-  border-radius: 8px;
   max-height: 400px;
+  padding: var(--ss-space-4);
   overflow-y: auto;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-bg);
+  color: var(--ss-text);
 }
 
 .content-viewer pre {
-  white-space: pre-wrap;
-  word-wrap: break-word;
-  font-family: inherit;
   margin: 0;
+  font-family: inherit;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 599px) {
+  .study-materials-page {
+    padding: var(--ss-space-6) var(--ss-space-3) var(--ss-space-12);
+  }
+
+  .page-title {
+    font-size: var(--ss-font-size-2xl);
+  }
+
+  .toolbar {
+    padding: var(--ss-space-3);
+  }
+
+  .material-description {
+    min-height: 0;
+  }
+
+  .dialog-title,
+  .dialog-body {
+    padding-right: var(--ss-space-4);
+    padding-left: var(--ss-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .material-card {
+    transition: none;
+  }
+
+  .material-card:hover {
+    transform: none;
+  }
 }
 </style>
