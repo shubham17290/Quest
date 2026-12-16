@@ -3,15 +3,15 @@
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability within this project, please report it
-by emailing our security team at **hoangson091104@gmail.com**. All security issues
-will be addressed promptly.
+by emailing the maintainer at **smourya1046@gmail.com**. Please do not
+open a public issue for security vulnerabilities.
 
 ## Supported Versions
 
 | Version | Supported |
 | ------- | --------- |
-| 1.x.x   | Yes       |
-| 2.x.x   | Yes       |
+| 1.1.x   | Yes       |
+| < 1.1   | No        |
 
 We recommend upgrading to the latest main branch.
 

@@ -9,7 +9,7 @@
         <!-- Social Media Icons -->
         <v-col cols="12" md="6" class="text-center footer-icons">
           <a
-            href="https://github.com/hoangsonww"
+            href="https://github.com/shubham17290"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub"
@@ -19,7 +19,7 @@
             <!-- GitHub Icon -->
           </a>
           <a
-            href="https://sonnguyenhoang.com"
+            href="https://shubham-maurya-seven.vercel.app"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Website"
@@ -29,7 +29,7 @@
             <!-- Website Icon -->
           </a>
           <a
-            href="mailto:hoangson091104@gmail.com"
+            href="mailto:smourya1046@gmail.com"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Email"
@@ -39,7 +39,7 @@
             <!-- Email Icon -->
           </a>
           <a
-            href="https://www.linkedin.com/in/hoangsonw"
+            href="https://www.linkedin.com/in/shubham-maurya-99325b380"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="LinkedIn"
