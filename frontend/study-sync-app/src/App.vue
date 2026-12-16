@@ -31,11 +31,10 @@ export default {
 </script>
 
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap");
-
-:root {
-  --app-font-family: "Poppins", sans-serif;
-}
+/*
+ * Global shell styles. Design tokens live in src/assets/styles.css
+ * (Poppins is loaded once via src/plugins/webfontloader.js).
+ */
 
 * {
   margin: 0;
@@ -81,7 +80,7 @@ samp {
 
 .main-content {
   padding: 0;
-  background: #f8fafc;
+  background: var(--ss-bg);
   min-height: calc(100vh - 64px);
   width: 100%;
 }
@@ -91,60 +90,68 @@ samp {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.1);
-  border-radius: 10px;
+  background: var(--ss-surface-variant);
+  border-radius: var(--ss-radius-md);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 10px;
-  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(
+    135deg,
+    var(--ss-primary-strong) 0%,
+    var(--ss-primary) 100%
+  );
+  border-radius: var(--ss-radius-md);
+  border: 2px solid var(--ss-bg);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+  background: linear-gradient(
+    135deg,
+    var(--ss-primary) 0%,
+    var(--ss-gold) 100%
+  );
 }
 
 .v-card {
-  border-radius: 20px !important;
+  border-radius: var(--ss-radius-xl) !important;
   overflow: hidden;
 }
 
 .v-btn {
-  border-radius: 12px !important;
+  border-radius: var(--ss-radius-md) !important;
   text-transform: none !important;
-  font-weight: 600 !important;
+  font-weight: var(--ss-font-weight-semibold) !important;
   letter-spacing: 0.5px !important;
 }
 
 .v-text-field .v-field,
 .v-textarea .v-field,
 .v-select .v-field {
-  border-radius: 12px !important;
+  border-radius: var(--ss-radius-md) !important;
 }
 
 .v-dialog > .v-overlay__content > .v-card {
-  border-radius: 20px !important;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3) !important;
+  border-radius: var(--ss-radius-xl) !important;
+  box-shadow: var(--ss-shadow-lg) !important;
 }
 
 .v-snackbar {
-  border-radius: 12px !important;
+  border-radius: var(--ss-radius-md) !important;
 }
 
 .v-chip {
-  border-radius: 8px !important;
-  font-weight: 500 !important;
+  border-radius: var(--ss-radius-sm) !important;
+  font-weight: var(--ss-font-weight-medium) !important;
 }
 
 .v-container {
-  max-width: 1400px !important;
+  max-width: var(--ss-container-max) !important;
 }
 
 @media (max-width: 1264px) {
   .v-container {
     max-width: 100% !important;
-    padding: 12px !important;
+    padding: var(--ss-space-3) !important;
   }
 }
 </style>

@@ -5,6 +5,7 @@ import store from "./store";
 import vuetify from "./plugins/vuetify";
 import { loadFonts } from "./plugins/webfontloader";
 import "@mdi/font/css/materialdesignicons.css";
+import "./assets/styles.css";
 import config from "./config";
 
 loadFonts();
