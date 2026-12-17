@@ -4,6 +4,7 @@
     <input
       v-model="query"
       placeholder="Search by name"
+      aria-label="Search profiles by name"
       @input="searchProfiles"
     />
     <div v-for="profile in profiles" :key="profile._id">

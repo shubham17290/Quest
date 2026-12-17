@@ -567,9 +567,14 @@
             <li
               v-for="(suggestion, index) in citySuggestions"
               :key="index"
-              @click="selectCity(suggestion)"
             >
-              {{ suggestion.displayName }}
+              <button
+                type="button"
+                class="suggestion-option"
+                @click="selectCity(suggestion)"
+              >
+                {{ suggestion.displayName }}
+              </button>
             </li>
           </ul>
         </div>
@@ -2908,7 +2913,30 @@ export default {
 }
 
 .suggestions-list li {
+  padding: 0;
+}
+
+.suggestion-option {
+  display: block;
+  width: 100%;
+  min-height: 44px;
   padding: var(--ss-space-3);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion-option:focus-visible {
+  outline: none;
+  box-shadow: inset var(--ss-shadow-focus);
+}
+
+.suggestions-list li {
+  padding: 0;
   border-radius: var(--ss-radius-sm);
   color: var(--ss-text);
   cursor: pointer;
@@ -3404,8 +3432,8 @@ export default {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 1px solid transparent;
   border-radius: var(--ss-radius-pill);
   background: rgba(248, 113, 113, 0.12);

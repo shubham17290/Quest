@@ -1,8 +1,9 @@
 <template>
   <v-app>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <Navbar v-if="showNavbar" />
     <v-main class="app-main">
-      <div class="main-content">
+      <div class="main-content" id="main-content" tabindex="-1">
         <router-view />
       </div>
     </v-main>

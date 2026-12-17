@@ -1,7 +1,7 @@
 <template>
   <div>
     <h2>AI Chat</h2>
-    <input v-model="message" placeholder="Type your question" />
+    <input v-model="message" placeholder="Type your question" aria-label="Type your question" />
     <button @click="sendMessage">Send</button>
     <div v-if="response">
       <p><strong>Response:</strong> {{ response }}</p>
