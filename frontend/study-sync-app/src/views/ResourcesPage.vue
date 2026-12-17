@@ -168,7 +168,12 @@
               color="primary"
               variant="outlined"
               class="topic-chip"
+              tabindex="0"
+              role="button"
+              :aria-label="`Search resources for ${topic}`"
               @click="searchTopic(topic)"
+              @keydown.enter.prevent="searchTopic(topic)"
+              @keydown.space.prevent="searchTopic(topic)"
             >
               {{ topic }}
             </v-chip>

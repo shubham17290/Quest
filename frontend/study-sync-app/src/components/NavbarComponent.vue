@@ -343,16 +343,9 @@ export default {
 
       this.logout(); // Log out to update the state
 
-      // Check if the user is already on the login page
-      if (this.$route.path !== "/login") {
-        if (this.$route.path === "/home" || this.$route.path === "/profile") {
-          console.log("Redirecting to login...");
-          this.$router.replace("/login"); // Use Vue Router for SPA navigation
-        } else {
-          console.log("User is not on /home or /profile. No redirect.");
-        }
-      } else {
-        console.log("Already on login page.");
+      // Redirect to login only from protected pages
+      if (this.$route.path === "/home" || this.$route.path === "/profile") {
+        this.$router.replace("/login"); // Use Vue Router for SPA navigation
       }
     },
   },
