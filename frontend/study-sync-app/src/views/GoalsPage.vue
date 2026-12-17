@@ -1,176 +1,216 @@
 <template>
   <div class="goals-page">
-    <v-container>
-      <h1 class="page-title">🎯 Goals & Achievements</h1>
-      <p class="page-subtitle">Set and track your study goals</p>
-
-      <v-row class="mb-4">
-        <v-col cols="12" md="4">
-          <v-card class="stat-card" color="success" dark elevation="3">
-            <v-card-text class="text-center">
-              <v-icon size="48" class="mb-2">mdi-trophy</v-icon>
-              <div class="stat-value">{{ completedGoals }}</div>
-              <div class="stat-label">Completed Goals</div>
-            </v-card-text>
-          </v-card>
-        </v-col>
-        <v-col cols="12" md="4">
-          <v-card class="stat-card" color="primary" dark elevation="3">
-            <v-card-text class="text-center">
-              <v-icon size="48" class="mb-2">mdi-target</v-icon>
-              <div class="stat-value">{{ activeGoals }}</div>
-              <div class="stat-label">Active Goals</div>
-            </v-card-text>
-          </v-card>
-        </v-col>
-        <v-col cols="12" md="4">
-          <v-card class="stat-card" color="warning" dark elevation="3">
-            <v-card-text class="text-center">
-              <v-icon size="48" class="mb-2">mdi-chart-line</v-icon>
-              <div class="stat-value">{{ averageProgress }}%</div>
-              <div class="stat-label">Average Progress</div>
-            </v-card-text>
-          </v-card>
-        </v-col>
-      </v-row>
-
-      <v-row class="mb-4">
-        <v-col cols="12">
-          <v-btn
-            color="primary"
-            size="large"
-            prepend-icon="mdi-plus"
-            @click="openCreateDialog"
-          >
-            Create New Goal
-          </v-btn>
-        </v-col>
-      </v-row>
-
-      <v-row>
-        <v-col cols="12">
-          <v-tabs v-model="activeTab" bg-color="primary" class="mb-4">
-            <v-tab value="active">Active Goals</v-tab>
-            <v-tab value="completed">Completed Goals</v-tab>
-            <v-tab value="all">All Goals</v-tab>
-          </v-tabs>
-        </v-col>
-      </v-row>
-
-      <v-row v-if="loading" class="justify-center">
-        <v-progress-circular indeterminate color="primary" size="64" />
-      </v-row>
-
-      <v-row v-else>
-        <v-col
-          v-for="goal in filteredGoals"
-          :key="goal._id"
-          cols="12"
-          md="6"
-          lg="4"
+    <v-container class="goals-container">
+      <header class="page-header">
+        <div class="page-header-text">
+          <p class="page-eyebrow">Achievements</p>
+          <h1 class="page-title">Goals</h1>
+          <p class="page-subtitle">Set and track your study goals.</p>
+        </div>
+        <v-btn
+          color="primary"
+          size="large"
+          class="create-button"
+          prepend-icon="mdi-plus"
+          @click="openCreateDialog"
         >
-          <v-card
-            class="goal-card"
-            elevation="3"
-            :class="{ 'completed-goal': goal.completed }"
-          >
-            <v-card-title>
-              <v-icon
-                :color="
-                  goal.completed ? 'success' : getCategoryColor(goal.category)
-                "
-                class="mr-2"
-              >
-                {{ goal.completed ? "mdi-check-circle" : "mdi-target" }}
-              </v-icon>
-              {{ goal.title }}
-            </v-card-title>
-            <v-card-subtitle>
-              <v-chip size="small" :color="getCategoryColor(goal.category)">
-                {{ goal.category }}
-              </v-chip>
-              <v-chip
-                size="small"
-                class="ml-2"
-                :color="getDeadlineColor(goal.targetDate)"
-              >
-                {{ formatDate(goal.targetDate) }}
-              </v-chip>
-            </v-card-subtitle>
-            <v-card-text>
-              <p class="mb-4">{{ goal.description }}</p>
-              <div class="progress-section">
-                <div class="d-flex justify-space-between mb-2">
-                  <span class="text-body-2">Progress</span>
-                  <span class="text-body-2 font-weight-bold"
-                    >{{ goal.progress }}%</span
-                  >
-                </div>
-                <v-progress-linear
-                  :model-value="goal.progress"
-                  :color="goal.completed ? 'success' : 'primary'"
-                  height="12"
-                  rounded
-                />
+          Create New Goal
+        </v-btn>
+      </header>
+
+      <v-row class="stats-row">
+        <v-col cols="12" sm="4">
+          <v-card class="stat-card" elevation="0">
+            <v-card-text class="stat-body">
+              <span class="stat-icon stat-icon--gold">
+                <v-icon>mdi-trophy</v-icon>
+              </span>
+              <div>
+                <div class="stat-value">{{ completedGoals }}</div>
+                <div class="stat-label">Completed Goals</div>
               </div>
-              <p class="text-caption mt-2">
-                Created: {{ formatDate(goal.createdAt) }}
-              </p>
             </v-card-text>
-            <v-card-actions>
-              <v-btn
-                v-if="!goal.completed"
-                size="small"
-                color="primary"
-                variant="text"
-                @click="updateProgress(goal)"
-              >
-                Update Progress
-              </v-btn>
-              <v-btn
-                v-if="!goal.completed && goal.progress === 100"
-                size="small"
-                color="success"
-                variant="text"
-                @click="markComplete(goal)"
-              >
-                Mark Complete
-              </v-btn>
-              <v-spacer />
-              <v-btn
-                size="small"
-                color="secondary"
-                variant="text"
-                @click="editGoal(goal)"
-              >
-                Edit
-              </v-btn>
-              <v-btn
-                size="small"
-                color="error"
-                variant="text"
-                @click="confirmDelete(goal)"
-              >
-                Delete
-              </v-btn>
-            </v-card-actions>
           </v-card>
         </v-col>
-
-        <v-col v-if="filteredGoals.length === 0" cols="12" class="text-center">
-          <v-icon size="80" color="grey">mdi-target-variant</v-icon>
-          <p class="text-h6 mt-4">No goals found</p>
-          <p class="text-body-2">Create your first goal to get started!</p>
+        <v-col cols="12" sm="4">
+          <v-card class="stat-card" elevation="0">
+            <v-card-text class="stat-body">
+              <span class="stat-icon stat-icon--primary">
+                <v-icon>mdi-target</v-icon>
+              </span>
+              <div>
+                <div class="stat-value">{{ activeGoals }}</div>
+                <div class="stat-label">Active Goals</div>
+              </div>
+            </v-card-text>
+          </v-card>
+        </v-col>
+        <v-col cols="12" sm="4">
+          <v-card class="stat-card" elevation="0">
+            <v-card-text class="stat-body">
+              <span class="stat-icon stat-icon--success">
+                <v-icon>mdi-chart-line</v-icon>
+              </span>
+              <div>
+                <div class="stat-value">{{ averageProgress }}%</div>
+                <div class="stat-label">Average Progress</div>
+              </div>
+            </v-card-text>
+          </v-card>
         </v-col>
       </v-row>
+
+      <v-tabs v-model="activeTab" class="goals-tabs" color="primary">
+        <v-tab value="active">Active Goals</v-tab>
+        <v-tab value="completed">Completed Goals</v-tab>
+        <v-tab value="all">All Goals</v-tab>
+      </v-tabs>
+
+      <div v-if="loading" class="state-panel" role="status">
+        <v-progress-circular indeterminate color="primary" size="56" />
+        <p class="state-text">Loading your goals…</p>
+      </div>
+
+      <template v-else>
+        <v-row v-if="filteredGoals.length > 0">
+          <v-col
+            v-for="goal in filteredGoals"
+            :key="goal._id"
+            cols="12"
+            sm="6"
+            lg="4"
+          >
+            <v-card
+              class="goal-card"
+              elevation="0"
+              :class="{ 'completed-goal': goal.completed }"
+            >
+              <v-card-title class="goal-title">
+                <span class="goal-icon">
+                  <v-icon
+                    :color="
+                      goal.completed
+                        ? 'success'
+                        : getCategoryColor(goal.category)
+                    "
+                  >
+                    {{ goal.completed ? "mdi-check-circle" : "mdi-target" }}
+                  </v-icon>
+                </span>
+                <span class="goal-title-text">{{ goal.title }}</span>
+              </v-card-title>
+              <v-card-subtitle class="goal-meta">
+                <v-chip
+                  size="small"
+                  variant="tonal"
+                  :color="getCategoryColor(goal.category)"
+                >
+                  {{ goal.category }}
+                </v-chip>
+                <v-chip
+                  size="small"
+                  variant="tonal"
+                  :color="getDeadlineColor(goal.targetDate)"
+                  prepend-icon="mdi-calendar-outline"
+                >
+                  {{ formatDate(goal.targetDate) }}
+                </v-chip>
+                <v-chip
+                  v-if="goal.completed"
+                  size="small"
+                  variant="tonal"
+                  color="success"
+                >
+                  Completed
+                </v-chip>
+              </v-card-subtitle>
+              <v-card-text class="goal-body">
+                <p class="goal-description">{{ goal.description }}</p>
+                <div class="progress-section">
+                  <div class="progress-header">
+                    <span class="progress-label">Progress</span>
+                    <span class="progress-value">{{ goal.progress }}%</span>
+                  </div>
+                  <v-progress-linear
+                    :model-value="goal.progress"
+                    :color="goal.completed ? 'success' : 'primary'"
+                    bg-color="surface-variant"
+                    height="10"
+                    rounded
+                  />
+                </div>
+                <p class="goal-created">
+                  Created {{ formatDate(goal.createdAt) }}
+                </p>
+              </v-card-text>
+              <v-card-actions class="goal-actions">
+                <v-btn
+                  v-if="!goal.completed"
+                  size="small"
+                  color="primary"
+                  variant="text"
+                  @click="updateProgress(goal)"
+                >
+                  Update Progress
+                </v-btn>
+                <v-btn
+                  v-if="!goal.completed && goal.progress === 100"
+                  size="small"
+                  color="success"
+                  variant="text"
+                  @click="markComplete(goal)"
+                >
+                  Mark Complete
+                </v-btn>
+                <v-spacer />
+                <v-btn
+                  size="small"
+                  color="secondary"
+                  variant="text"
+                  @click="editGoal(goal)"
+                >
+                  Edit
+                </v-btn>
+                <v-btn
+                  size="small"
+                  color="error"
+                  variant="text"
+                  @click="confirmDelete(goal)"
+                >
+                  Delete
+                </v-btn>
+              </v-card-actions>
+            </v-card>
+          </v-col>
+        </v-row>
+
+        <div v-else class="state-panel">
+          <span class="state-icon">
+            <v-icon size="36">mdi-target-variant</v-icon>
+          </span>
+          <p class="state-title">No goals found</p>
+          <p class="state-text">
+            <template v-if="activeTab === 'completed'">
+              You have not completed any goals yet. Finished goals will appear
+              here.
+            </template>
+            <template v-else-if="activeTab === 'active' && goals.length > 0">
+              No active goals right now — everything here is completed.
+            </template>
+            <template v-else>
+              Create your first goal to get started!
+            </template>
+          </p>
+        </div>
+      </template>
     </v-container>
 
     <v-dialog v-model="createDialog" max-width="600px" persistent>
-      <v-card>
-        <v-card-title class="text-h5" style="padding-top: 24px">
+      <v-card class="dialog-card">
+        <v-card-title class="dialog-title">
           {{ editMode ? "Edit" : "Create New" }} Goal
         </v-card-title>
-        <v-card-text style="padding-top: 20px">
+        <v-card-text class="dialog-body">
           <v-form ref="goalForm">
             <v-text-field
               v-model="formData.title"
@@ -210,7 +250,7 @@
             />
           </v-form>
         </v-card-text>
-        <v-card-actions>
+        <v-card-actions class="dialog-actions">
           <v-spacer />
           <v-btn color="grey" variant="text" @click="closeDialog">
             Cancel
@@ -223,9 +263,9 @@
     </v-dialog>
 
     <v-dialog v-model="progressDialog" max-width="400px">
-      <v-card>
-        <v-card-title class="text-h6">Update Progress</v-card-title>
-        <v-card-text>
+      <v-card class="dialog-card">
+        <v-card-title class="dialog-title">Update Progress</v-card-title>
+        <v-card-text class="dialog-body">
           <v-slider
             v-model="updateProgressValue"
             label="Progress (%)"
@@ -237,7 +277,7 @@
             color="primary"
           />
         </v-card-text>
-        <v-card-actions>
+        <v-card-actions class="dialog-actions">
           <v-spacer />
           <v-btn color="grey" variant="text" @click="progressDialog = false">
             Cancel
@@ -250,13 +290,13 @@
     </v-dialog>
 
     <v-dialog v-model="deleteDialog" max-width="400px">
-      <v-card>
-        <v-card-title class="text-h6">Confirm Delete</v-card-title>
-        <v-card-text>
+      <v-card class="dialog-card">
+        <v-card-title class="dialog-title">Confirm Delete</v-card-title>
+        <v-card-text class="dialog-body">
           Are you sure you want to delete this goal? This action cannot be
           undone.
         </v-card-text>
-        <v-card-actions>
+        <v-card-actions class="dialog-actions">
           <v-spacer />
           <v-btn color="grey" variant="text" @click="deleteDialog = false">
             Cancel
@@ -490,68 +530,344 @@ export default {
 
 <style scoped>
 .goals-page {
-  padding: 2em 1em;
   min-height: 100vh;
   width: 100%;
-  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  padding: var(--ss-space-10) var(--ss-space-4) var(--ss-space-16);
+  background:
+    radial-gradient(720px 360px at 12% -80px, rgba(52, 211, 153, 0.14), transparent 65%),
+    radial-gradient(640px 320px at 92% 0, rgba(214, 178, 94, 0.08), transparent 60%),
+    var(--ss-bg);
+  color: var(--ss-text);
+}
+
+.goals-container {
+  max-width: var(--ss-container-max);
+  padding: 0;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ss-space-4);
+  margin-bottom: var(--ss-space-8);
+}
+
+.page-eyebrow {
+  margin: 0 0 var(--ss-space-2);
+  color: var(--ss-gold);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .page-title {
-  text-align: center;
-  font-size: 3em;
-  font-weight: 700;
-  color: #2c3e50;
-  margin-bottom: 0.5em;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  margin: 0 0 var(--ss-space-2);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-3xl);
+  font-weight: 800;
+  line-height: 1.15;
 }
 
 .page-subtitle {
-  text-align: center;
-  font-size: 1.3em;
-  color: #34495e;
-  margin-bottom: 2.5em;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-base);
+}
+
+.create-button {
+  min-height: 48px;
+  font-weight: 700;
+}
+
+.stats-row {
+  margin-bottom: var(--ss-space-2);
 }
 
 .stat-card {
-  transition: transform 0.3s ease;
+  height: 100%;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg) !important;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-sm);
+  transition:
+    transform var(--ss-transition-base),
+    border-color var(--ss-transition-base);
 }
 
 .stat-card:hover {
-  transform: translateY(-5px);
+  transform: translateY(-3px);
+  border-color: var(--ss-border-strong);
+}
+
+.stat-body {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-4);
+  padding: var(--ss-space-5);
+}
+
+.stat-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+}
+
+.stat-icon--gold {
+  color: var(--ss-gold);
+}
+
+.stat-icon--primary {
+  color: var(--ss-primary);
+}
+
+.stat-icon--success {
+  color: var(--ss-success);
 }
 
 .stat-value {
-  font-size: 2.5em;
-  font-weight: bold;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-2xl);
+  font-weight: 800;
+  line-height: 1.15;
 }
 
 .stat-label {
-  font-size: 1em;
-  opacity: 0.9;
-  margin-top: 0.5em;
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.goals-tabs {
+  margin-bottom: var(--ss-space-6);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
 }
 
 .goal-card {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  border-radius: 15px !important;
-  overflow: hidden;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg) !important;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-sm);
+  transition:
+    transform var(--ss-transition-base),
+    border-color var(--ss-transition-base),
+    box-shadow var(--ss-transition-base);
 }
 
 .goal-card:hover {
-  transform: translateY(-10px) scale(1.02);
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25) !important;
+  transform: translateY(-4px);
+  border-color: var(--ss-border-strong);
+  box-shadow: var(--ss-shadow-md);
 }
 
 .completed-goal {
-  opacity: 0.85;
-  border: 2px solid #4caf50;
+  border-color: var(--ss-success);
+}
+
+.goal-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-5) var(--ss-space-5) var(--ss-space-2);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-lg);
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.goal-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+}
+
+.goal-title-text {
+  overflow-wrap: anywhere;
+}
+
+.goal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
+  padding: 0 var(--ss-space-5);
+  opacity: 1;
+}
+
+.goal-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--ss-space-3) var(--ss-space-5) var(--ss-space-2);
+}
+
+.goal-description {
+  display: -webkit-box;
+  min-height: 3.2em;
+  margin: 0 0 var(--ss-space-4);
+  overflow: hidden;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .progress-section {
-  background: #f5f5f5;
-  padding: 1em;
-  border-radius: 8px;
+  margin-top: auto;
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-bg-elevated);
+}
+
+.progress-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--ss-space-2);
+}
+
+.progress-label {
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.progress-value {
+  color: var(--ss-mint);
+  font-size: var(--ss-font-size-base);
+  font-weight: 800;
+}
+
+.goal-created {
+  margin: var(--ss-space-3) 0 0;
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+}
+
+.goal-actions {
+  flex-wrap: wrap;
+  padding: var(--ss-space-2) var(--ss-space-3) var(--ss-space-3);
+  border-top: 1px solid var(--ss-border);
+}
+
+.state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-12) var(--ss-space-6);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+  text-align: center;
+}
+
+.state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.state-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-lg);
+  font-weight: 700;
+}
+
+.state-text {
+  max-width: 440px;
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.6;
+}
+
+.dialog-card {
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg) !important;
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text);
+}
+
+.dialog-title {
+  padding: var(--ss-space-6) var(--ss-space-6) var(--ss-space-2);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-xl);
+  font-weight: 700;
+}
+
+.dialog-body {
+  padding: var(--ss-space-4) var(--ss-space-6);
+  color: var(--ss-text-muted);
+}
+
+.dialog-actions {
+  padding: var(--ss-space-3) var(--ss-space-4) var(--ss-space-4);
+}
+
+@media (max-width: 599px) {
+  .goals-page {
+    padding: var(--ss-space-6) var(--ss-space-3) var(--ss-space-12);
+  }
+
+  .page-title {
+    font-size: var(--ss-font-size-2xl);
+  }
+
+  .create-button {
+    width: 100%;
+  }
+
+  .goal-description {
+    min-height: 0;
+  }
+
+  .dialog-title,
+  .dialog-body {
+    padding-right: var(--ss-space-4);
+    padding-left: var(--ss-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-card,
+  .goal-card {
+    transition: none;
+  }
+
+  .stat-card:hover,
+  .goal-card:hover {
+    transform: none;
+  }
 }
 </style>
