@@ -447,31 +447,68 @@
         </div>
         <p class="tool-description">Ask questions and get study help.</p>
         <div class="card-content">
-          <div class="chat-box">
+          <div class="chat-box" aria-live="polite">
+            <div
+              v-if="chatMessages.length === 0 && !isLoadingAI"
+              class="chat-empty"
+            >
+              <span class="chat-empty-icon">
+                <v-icon size="28">mdi-robot-outline</v-icon>
+              </span>
+              <p class="chat-empty-title">Ask anything</p>
+              <p class="chat-empty-text">
+                Type a question below and the assistant will reply here.
+              </p>
+            </div>
             <div
               v-for="(message, index) in chatMessages"
               :key="index"
-              :class="[
-                'chat-message',
-                message.isUser ? 'user-message' : 'ai-message',
-              ]"
+              class="chat-row"
+              :class="message.isUser ? 'chat-row--user' : 'chat-row--ai'"
             >
-              <p v-if="message.isUser">{{ message.text }}</p>
-              <p v-else v-html="message.htmlText"></p>
+              <span
+                v-if="!message.isUser"
+                class="chat-avatar"
+                aria-hidden="true"
+              >
+                <v-icon size="16">mdi-robot</v-icon>
+              </span>
+              <div
+                :class="[
+                  'chat-message',
+                  message.isUser ? 'user-message' : 'ai-message',
+                ]"
+              >
+                <p v-if="message.isUser">{{ message.text }}</p>
+                <div v-else class="ai-markdown" v-html="message.htmlText"></div>
+              </div>
             </div>
 
             <!-- Show a loading spinner if the AI is processing -->
-            <div v-if="isLoadingAI" class="chat-message ai-message">
-              <p><span class="loading-spinner"></span> AI is thinking...</p>
+            <div v-if="isLoadingAI" class="chat-row chat-row--ai">
+              <span class="chat-avatar" aria-hidden="true">
+                <v-icon size="16">mdi-robot</v-icon>
+              </span>
+              <div class="chat-message ai-message chat-thinking">
+                <span class="loading-spinner" aria-hidden="true"></span>
+                <span>AI is thinking…</span>
+              </div>
             </div>
           </div>
         </div>
-        <input
-          @keyup.enter="sendMessage"
-          v-model="userMessage"
-          placeholder="Type your message..." aria-label="Type your message"
-        />
-        <button @click="sendMessage" class="action-button">Send</button>
+        <div class="chat-composer">
+          <input
+            @keyup.enter="sendMessage"
+            v-model="userMessage"
+            placeholder="Type your message..."
+            aria-label="Type your message"
+            class="chat-input"
+          />
+          <button @click="sendMessage" class="action-button chat-send">
+            <v-icon size="18">mdi-send</v-icon>
+            Send
+          </button>
+        </div>
       </div>
 
       <div class="tool-card weather-card">
@@ -2453,15 +2490,83 @@ export default {
   overflow-x: hidden;
   border: 1px solid var(--ss-border);
   border-radius: var(--ss-radius-lg);
-  background: var(--ss-bg-elevated);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.08), transparent 60%),
+    var(--ss-bg-elevated);
+}
+
+.chat-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-1);
+  padding: var(--ss-space-6) var(--ss-space-4);
+  text-align: center;
+}
+
+.chat-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.chat-empty-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-weight: var(--ss-font-weight-bold);
+}
+
+.chat-empty-text {
+  max-width: 300px;
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.55;
+}
+
+.chat-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ss-space-2);
+}
+
+.chat-row--user {
+  justify-content: flex-end;
+}
+
+.chat-row--ai {
+  justify-content: flex-start;
+}
+
+.chat-avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ss-primary);
 }
 
 .chat-message {
-  max-width: 92%;
+  max-width: 86%;
   padding: var(--ss-space-3) var(--ss-space-4);
   border-radius: var(--ss-radius-lg);
-  overflow-wrap: break-word;
-  white-space: pre-wrap;
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .chat-message p {
@@ -2470,17 +2575,143 @@ export default {
 }
 
 .user-message {
-  align-self: flex-end;
+  border-bottom-right-radius: var(--ss-radius-sm);
   background: var(--ss-primary);
   color: var(--ss-text-on-primary);
+  font-weight: var(--ss-font-weight-medium);
 }
 
 .ai-message {
-  align-self: flex-start;
   border: 1px solid var(--ss-border);
+  border-bottom-left-radius: var(--ss-radius-sm);
   background: var(--ss-surface-variant);
   color: var(--ss-text);
   text-align: start;
+}
+
+.chat-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ss-space-2);
+  color: var(--ss-text-muted);
+}
+
+/* Rendered markdown inside AI replies */
+.ai-markdown > *:first-child {
+  margin-top: 0;
+}
+
+.ai-markdown > *:last-child {
+  margin-bottom: 0;
+}
+
+.ai-markdown p {
+  margin: 0 0 var(--ss-space-2);
+  white-space: normal;
+}
+
+.ai-markdown h1,
+.ai-markdown h2,
+.ai-markdown h3,
+.ai-markdown h4 {
+  margin: var(--ss-space-3) 0 var(--ss-space-2);
+  color: var(--ss-mint);
+  font-size: var(--ss-font-size-base);
+  line-height: 1.35;
+}
+
+.ai-markdown ul,
+.ai-markdown ol {
+  margin: 0 0 var(--ss-space-2);
+  padding-left: var(--ss-space-5);
+}
+
+.ai-markdown li {
+  margin-bottom: var(--ss-space-1);
+}
+
+.ai-markdown a {
+  color: var(--ss-primary);
+  overflow-wrap: anywhere;
+}
+
+.ai-markdown code {
+  padding: 1px 5px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-sm);
+  background: var(--ss-bg);
+  color: var(--ss-mint);
+  font-size: 0.85em;
+}
+
+.ai-markdown pre {
+  max-width: 100%;
+  margin: 0 0 var(--ss-space-2);
+  padding: var(--ss-space-3);
+  overflow-x: auto;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-bg);
+}
+
+.ai-markdown pre code {
+  padding: 0;
+  border: none;
+  background: transparent;
+  white-space: pre;
+}
+
+.ai-markdown blockquote {
+  margin: 0 0 var(--ss-space-2);
+  padding-left: var(--ss-space-3);
+  border-left: 3px solid var(--ss-gold);
+  color: var(--ss-text-muted);
+}
+
+.ai-markdown table {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 var(--ss-space-2);
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.ai-markdown th,
+.ai-markdown td {
+  padding: var(--ss-space-1) var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  text-align: left;
+}
+
+.chat-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-3);
+  margin-top: var(--ss-space-3);
+}
+
+.chat-ai-card .chat-input {
+  margin-top: 0;
+  margin-bottom: 0;
+  min-height: 46px;
+}
+
+.chat-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
+}
+
+@media (max-width: 400px) {
+  .chat-message {
+    max-width: 92%;
+  }
+
+  .chat-box {
+    padding: var(--ss-space-3);
+  }
 }
 
 /* ---- Weather ---- */
