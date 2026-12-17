@@ -1,7 +1,7 @@
 <template>
   <div>
     <h2>Music Recommendation</h2>
-    <select v-model="mood" @change="fetchMusic">
+    <select v-model="mood" aria-label="Mood" @change="fetchMusic">
       <option value="study">Study</option>
       <option value="happy">Happy</option>
       <option value="sad">Sad</option>

@@ -2,7 +2,7 @@
   <div>
     <h2>Groups</h2>
     <form @submit.prevent="createGroup">
-      <input v-model="course" placeholder="Course" />
+      <input v-model="course" placeholder="Course" aria-label="Course" />
       <button type="submit">Create Group</button>
     </form>
 
@@ -17,8 +17,9 @@
             v-model="sessionDate"
             type="datetime-local"
             placeholder="Date & Time"
+            aria-label="Session date and time"
           />
-          <select v-model="sessionMood">
+          <select v-model="sessionMood" aria-label="Session mood">
             <option value="study">Study</option>
             <option value="happy">Happy</option>
             <option value="calm">Calm</option>

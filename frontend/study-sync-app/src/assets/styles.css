@@ -158,3 +158,55 @@ a {
   background: var(--ss-mint);
   color: var(--ss-text-on-primary);
 }
+
+/* ---- Accessibility & responsive foundation (Phase 07) ---- */
+
+/* Media never forces horizontal overflow */
+img,
+video,
+svg {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+/* Skip link: visible only when focused via keyboard */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--ss-space-4);
+  z-index: 10000;
+  padding: var(--ss-space-3) var(--ss-space-5);
+  border-radius: 0 0 var(--ss-radius-md) var(--ss-radius-md);
+  background: var(--ss-primary);
+  color: var(--ss-text-on-primary);
+  font-weight: var(--ss-font-weight-bold);
+  text-decoration: none;
+  transition: top var(--ss-transition-fast);
+}
+
+.skip-link:focus {
+  top: 0;
+  color: var(--ss-text-on-primary);
+}
+
+/* Comfortable touch targets for Vuetify icon buttons */
+.v-btn--icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Respect reduced-motion globally; component rules may refine further */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
