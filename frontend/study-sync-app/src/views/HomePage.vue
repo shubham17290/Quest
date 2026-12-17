@@ -198,17 +198,47 @@
           <h3>To-Do List</h3>
         </div>
         <p class="tool-description">Capture and clear today’s study tasks.</p>
-        <input
-          @keyup.enter="addTask"
-          v-model="newTask"
-          type="text"
-          placeholder="Enter task" aria-label="Enter task"
-        />
-        <button @click="addTask" class="action-button">Add Task</button>
-        <ul>
+        <div class="todo-composer">
+          <input
+            @keyup.enter="addTask"
+            v-model="newTask"
+            type="text"
+            placeholder="Enter task"
+            aria-label="Enter task"
+            class="todo-input"
+          />
+          <button @click="addTask" class="action-button todo-add-button">
+            <v-icon size="18">mdi-plus</v-icon>
+            Add Task
+          </button>
+        </div>
+        <p v-if="tasks.length > 0" class="todo-count" aria-live="polite">
+          {{ tasks.length }} {{ tasks.length === 1 ? "task" : "tasks" }} to
+          clear
+        </p>
+        <div v-if="tasks.length === 0" class="todo-empty">
+          <span class="todo-empty-icon">
+            <v-icon size="28">mdi-check-all</v-icon>
+          </span>
+          <p class="todo-empty-title">All clear</p>
+          <p class="todo-empty-text">
+            No tasks yet. Add your first study task above.
+          </p>
+        </div>
+        <ul v-else class="todo-list">
           <li v-for="(task, index) in tasks" :key="index" class="task-item">
-            <span>{{ task }}</span>
-            <button @click="removeTask(index)">Remove</button>
+            <span class="task-marker" aria-hidden="true">
+              <v-icon size="14">mdi-circle-outline</v-icon>
+            </span>
+            <span class="task-text">{{ task }}</span>
+            <button
+              class="task-remove"
+              :aria-label="`Remove task: ${task}`"
+              @click="removeTask(index)"
+            >
+              <v-icon size="16">mdi-trash-can-outline</v-icon>
+              Remove
+            </button>
           </li>
         </ul>
       </div>
@@ -1770,40 +1800,151 @@ export default {
 }
 
 /* ---- To-do ---- */
-.todo-card ul {
+.todo-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-3);
+}
+
+.todo-card .todo-input {
+  margin-bottom: 0;
+}
+
+.todo-add-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
+}
+
+.todo-count {
   margin: var(--ss-space-4) 0 0;
-  padding: 0;
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.todo-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-1);
+  margin-top: var(--ss-space-4);
+  padding: var(--ss-space-6) var(--ss-space-4);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  text-align: center;
+}
+
+.todo-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.todo-empty-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-weight: var(--ss-font-weight-bold);
+}
+
+.todo-empty-text {
+  max-width: 300px;
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.55;
+}
+
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-2);
+  max-height: 320px;
+  margin: var(--ss-space-3) 0 0;
+  padding: 0 var(--ss-space-1) 0 0;
+  overflow-y: auto;
   list-style: none;
 }
 
 .task-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--ss-space-3);
-  margin-top: var(--ss-space-2);
   padding: var(--ss-space-3) var(--ss-space-4);
   border: 1px solid var(--ss-border);
   border-radius: var(--ss-radius-md);
-  background: var(--ss-surface-variant);
-  overflow-wrap: break-word;
+  background: var(--ss-bg-elevated);
+  transition:
+    border-color var(--ss-transition-fast),
+    background-color var(--ss-transition-fast);
 }
 
-.task-item button {
-  flex-shrink: 0;
+.task-item:hover {
+  border-color: var(--ss-border-strong);
+  background: var(--ss-surface-hover);
+}
+
+.task-marker {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--ss-primary);
+}
+
+.task-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--ss-text);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.task-item .task-remove {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--ss-space-1);
+  min-height: 32px;
   padding: var(--ss-space-1) var(--ss-space-3);
-  border: none;
-  border-radius: var(--ss-radius-sm);
-  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid transparent;
+  border-radius: var(--ss-radius-pill);
+  background: rgba(248, 113, 113, 0.12);
   color: var(--ss-error);
   font-family: inherit;
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-font-weight-semibold);
   cursor: pointer;
+  transition:
+    background-color var(--ss-transition-fast),
+    border-color var(--ss-transition-fast);
 }
 
-.task-item button:hover {
-  background: rgba(248, 113, 113, 0.24);
+.task-item .task-remove:hover {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.22);
+}
+
+.task-item .task-remove:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-item,
+  .task-item .task-remove {
+    transition: none;
+  }
 }
 
 /* ---- Flashcards ---- */
