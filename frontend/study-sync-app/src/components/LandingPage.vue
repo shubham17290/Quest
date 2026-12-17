@@ -768,32 +768,30 @@ export default {
 </script>
 
 <style scoped>
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&display=swap");
 
 .landing-page {
-  --landing-bg: #f2f7fb;
-  --landing-surface: #ffffff;
-  --landing-surface-alt: #eff5fb;
-  --landing-ink: #0f2438;
-  --landing-muted: #5c7187;
-  --landing-line: #d5e1ed;
-  --landing-brand: #0e5fbf;
-  --landing-brand-dark: #0a488f;
-  --landing-accent: #0fb5b5;
-  --landing-shadow-soft: 0 20px 45px rgba(18, 44, 73, 0.1);
-  --landing-shadow-strong: 0 26px 60px rgba(15, 36, 56, 0.14);
+  --landing-bg: var(--ss-bg);
+  --landing-surface: var(--ss-surface);
+  --landing-surface-alt: var(--ss-surface-variant);
+  --landing-ink: var(--ss-text);
+  --landing-muted: var(--ss-text-muted);
+  --landing-line: var(--ss-border-strong);
+  --landing-brand: var(--ss-primary);
+  --landing-brand-dark: var(--ss-primary-strong);
+  --landing-accent: var(--ss-gold);
+  --landing-shadow-soft: var(--ss-shadow-md);
+  --landing-shadow-strong: var(--ss-shadow-lg);
   --landing-radius-xl: 26px;
   --landing-radius-lg: 18px;
   color: var(--landing-ink);
   background: radial-gradient(
       circle at 8% 5%,
-      rgba(15, 181, 181, 0.12) 0%,
+      rgba(52, 211, 153, 0.12) 0%,
       transparent 34%
     ),
     radial-gradient(
       circle at 95% 10%,
-      rgba(14, 95, 191, 0.14) 0%,
+      rgba(52, 211, 153, 0.14) 0%,
       transparent 40%
     ),
     var(--landing-bg);
@@ -802,15 +800,15 @@ export default {
 
 .landing-page,
 .landing-page * {
-  font-family: "Manrope", "Segoe UI", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
 }
 
 .hero {
   position: relative;
   min-height: 100vh;
   padding: clamp(1rem, 1.5vw, 1.5rem) 0 4.5rem;
-  background: linear-gradient(145deg, #0f2e4a 0%, #114a7a 52%, #0d7790 100%);
-  color: #f5fbff;
+  background: linear-gradient(145deg, var(--ss-bg) 0%, var(--ss-bg-elevated) 52%, var(--ss-primary-strong) 100%);
+  color: var(--ss-text);
   overflow: hidden;
 }
 
@@ -826,7 +824,7 @@ export default {
   height: 460px;
   top: -180px;
   right: -80px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(167, 243, 208, 0.12);
   animation: orbitA 18s ease-in-out infinite;
 }
 
@@ -835,7 +833,7 @@ export default {
   height: 340px;
   left: -110px;
   bottom: -130px;
-  background: rgba(15, 181, 181, 0.18);
+  background: rgba(52, 211, 153, 0.18);
   animation: orbitB 19s ease-in-out infinite;
 }
 
@@ -844,7 +842,7 @@ export default {
   height: 170px;
   left: 45%;
   top: 26%;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(167, 243, 208, 0.08);
   animation: orbitC 15s ease-in-out infinite;
 }
 
@@ -876,12 +874,12 @@ export default {
   width: 0.72rem;
   height: 0.72rem;
   border-radius: 50%;
-  background: linear-gradient(135deg, #7ce2e2 0%, #91c9ff 100%);
-  box-shadow: 0 0 16px rgba(147, 214, 255, 0.7);
+  background: linear-gradient(135deg, var(--ss-mint) 0%, var(--ss-primary) 100%);
+  box-shadow: 0 0 16px rgba(52, 211, 153, 0.7);
 }
 
 .brand-name {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   font-size: 1.1rem;
 }
 
@@ -905,18 +903,18 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border: 1px solid rgba(212, 237, 255, 0.4);
+  border: 1px solid rgba(167, 243, 208, 0.4);
   border-radius: 999px;
   padding: 0.45rem 1rem;
   font-size: 0.84rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 1.2rem;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(167, 243, 208, 0.08);
 }
 
 .hero-title {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   font-size: clamp(2rem, 5vw, 4.1rem);
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -939,21 +937,21 @@ export default {
 .typed-word {
   display: inline-block;
   white-space: nowrap;
-  background: linear-gradient(135deg, #b8e8ff 0%, #8cd3ff 58%, #d9f2ff 100%);
+  background: linear-gradient(135deg, var(--ss-mint) 0%, var(--ss-primary) 58%, var(--ss-mint) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .typed-cursor {
-  color: #bfe9ff;
+  color: var(--ss-mint);
   animation: typedCursorBlink 1s steps(1, end) infinite;
 }
 
 .hero-subtitle {
   max-width: 62ch;
   font-size: clamp(1rem, 1.4vw, 1.18rem);
-  color: rgba(238, 248, 255, 0.92);
+  color: rgba(167, 243, 208, 0.92);
   line-height: 1.72;
   margin-bottom: 1.8rem;
   margin-left: auto;
@@ -983,39 +981,39 @@ export default {
 }
 
 .primary-btn {
-  background: linear-gradient(135deg, #1ea6c9 0%, #0e6ecd 100%);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--ss-primary) 0%, var(--ss-primary-hover) 100%);
+  color: var(--ss-text-on-primary);
   padding: 0.95rem 1.45rem;
-  box-shadow: 0 10px 26px rgba(7, 61, 102, 0.36);
+  box-shadow: 0 10px 26px rgba(52, 211, 153, 0.36);
 }
 
 .primary-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 32px rgba(4, 44, 81, 0.42);
+  box-shadow: 0 14px 32px rgba(52, 211, 153, 0.42);
 }
 
 .secondary-btn {
   background: transparent;
-  color: #f6fbff;
-  border: 1px solid rgba(224, 241, 255, 0.52);
+  color: var(--ss-text);
+  border: 1px solid rgba(167, 243, 208, 0.52);
   padding: 0.95rem 1.35rem;
 }
 
 .secondary-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(167, 243, 208, 0.12);
   transform: translateY(-2px);
 }
 
 .text-action {
   padding: 0.6rem 0.9rem;
   font-size: 0.95rem;
-  color: #f2f8ff;
+  color: var(--ss-text);
   background: transparent;
-  border: 1px solid rgba(223, 241, 255, 0.35);
+  border: 1px solid rgba(167, 243, 208, 0.35);
 }
 
 .text-action:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(167, 243, 208, 0.09);
 }
 
 .hero-trust-line {
@@ -1025,7 +1023,7 @@ export default {
   list-style: none;
   padding: 0;
   justify-content: center;
-  color: rgba(238, 248, 255, 0.9);
+  color: rgba(167, 243, 208, 0.9);
   font-size: 0.92rem;
 }
 
@@ -1041,20 +1039,20 @@ export default {
   width: 0.44rem;
   height: 0.44rem;
   border-radius: 50%;
-  background: #93ddff;
+  background: var(--ss-primary);
   flex-shrink: 0;
 }
 
 .hero-panel {
-  background: rgba(8, 27, 45, 0.58);
-  border: 1px solid rgba(202, 228, 250, 0.28);
+  background: rgba(52, 211, 153, 0.58);
+  border: 1px solid rgba(167, 243, 208, 0.28);
   border-radius: var(--landing-radius-xl);
   padding: clamp(1.2rem, 2.2vw, 1.8rem);
   width: min(760px, 100%);
   margin: 0 auto;
   text-align: center;
   backdrop-filter: blur(8px);
-  box-shadow: 0 24px 50px rgba(6, 24, 38, 0.35);
+  box-shadow: 0 24px 50px rgba(52, 211, 153, 0.35);
 }
 
 .panel-title {
@@ -1064,7 +1062,7 @@ export default {
 }
 
 .panel-subtitle {
-  color: rgba(229, 243, 255, 0.86);
+  color: rgba(167, 243, 208, 0.86);
   font-size: 0.92rem;
   margin-bottom: 1rem;
 }
@@ -1078,21 +1076,21 @@ export default {
 .hero-stat-card {
   padding: 0.95rem;
   border-radius: 14px;
-  border: 1px solid rgba(216, 237, 255, 0.2);
-  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(167, 243, 208, 0.2);
+  background: rgba(167, 243, 208, 0.07);
 }
 
 .hero-stat-card p {
   font-size: 0.83rem;
-  color: rgba(225, 242, 255, 0.9);
+  color: rgba(167, 243, 208, 0.9);
   margin-bottom: 0.5rem;
 }
 
 .hero-stat-card strong {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   font-size: clamp(1.15rem, 2.3vw, 1.9rem);
   line-height: 1.05;
-  color: #ffffff;
+  color: var(--ss-mint);
 }
 
 .platform-section,
@@ -1115,8 +1113,8 @@ export default {
   border-radius: 999px;
   padding: 0.38rem 0.95rem;
   margin-bottom: 0.8rem;
-  background: rgba(14, 95, 191, 0.11);
-  border: 1px solid rgba(14, 95, 191, 0.23);
+  background: rgba(52, 211, 153, 0.11);
+  border: 1px solid rgba(52, 211, 153, 0.23);
   color: var(--landing-brand-dark);
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -1125,12 +1123,12 @@ export default {
 }
 
 .section-heading h2 {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   font-size: clamp(1.7rem, 4vw, 2.9rem);
   line-height: 1.14;
   letter-spacing: -0.015em;
   margin-bottom: 0.8rem;
-  color: #0f2538;
+  color: var(--ss-text);
 }
 
 .section-heading p {
@@ -1159,12 +1157,12 @@ export default {
 }
 
 .platform-stat-card strong {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   font-size: clamp(1.35rem, 3vw, 2.2rem);
   line-height: 1.08;
   display: block;
   margin-bottom: 0.4rem;
-  color: #083d75;
+  color: var(--ss-primary-strong);
 }
 
 .platform-stat-card p {
@@ -1173,7 +1171,7 @@ export default {
 }
 
 .pillars-section {
-  background: linear-gradient(180deg, #f8fbff 0%, #edf5fc 100%);
+  background: linear-gradient(180deg, var(--ss-surface) 0%, var(--ss-surface-variant) 100%);
 }
 
 .pillars-grid {
@@ -1185,7 +1183,7 @@ export default {
 .pillar-card {
   border-radius: var(--landing-radius-lg);
   border: 1px solid var(--landing-line);
-  background: rgba(255, 255, 255, 0.98);
+  background: rgba(167, 243, 208, 0.98);
   padding: 1.35rem 1.2rem;
   box-shadow: var(--landing-shadow-soft);
 }
@@ -1196,7 +1194,7 @@ export default {
 }
 
 .pillar-card h3 {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   font-size: 1.2rem;
   margin-bottom: 0.45rem;
 }
@@ -1213,7 +1211,7 @@ export default {
   padding-left: 1rem;
   display: grid;
   gap: 0.38rem;
-  color: #2a435e;
+  color: var(--ss-surface-hover);
   font-size: 0.9rem;
 }
 
@@ -1228,18 +1226,18 @@ export default {
 }
 
 .workflow-card {
-  background: linear-gradient(180deg, #f6fbff 0%, #edf4fb 100%);
-  border: 1px solid #d9e6f2;
+  background: linear-gradient(180deg, var(--ss-text) 0%, var(--ss-surface-variant) 100%);
+  border: 1px solid var(--ss-border-strong);
   border-radius: var(--landing-radius-lg);
   padding: 1.2rem 1rem;
 }
 
 .workflow-step {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   display: inline-block;
   font-size: 0.84rem;
   letter-spacing: 0.08em;
-  color: #0e5fbf;
+  color: var(--ss-primary);
   margin-bottom: 0.55rem;
 }
 
@@ -1255,7 +1253,7 @@ export default {
 }
 
 .impact-section {
-  background: linear-gradient(180deg, #edf6ff 0%, #f8fcff 100%);
+  background: linear-gradient(180deg, var(--ss-surface-variant) 0%, var(--ss-surface) 100%);
 }
 
 .impact-grid {
@@ -1267,23 +1265,23 @@ export default {
 
 .impact-stat-card {
   border-radius: var(--landing-radius-lg);
-  border: 1px solid #cae0f4;
-  background: #ffffff;
+  border: 1px solid var(--ss-mint);
+  background: var(--ss-surface);
   padding: 1.2rem 1rem;
   text-align: center;
   box-shadow: var(--landing-shadow-soft);
 }
 
 .impact-stat-card strong {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   font-size: clamp(1.35rem, 3vw, 2.1rem);
-  color: #0b4d95;
+  color: var(--ss-primary-strong);
   display: block;
   margin-bottom: 0.45rem;
 }
 
 .impact-stat-card p {
-  color: #45627e;
+  color: var(--ss-text-muted);
   font-size: 0.93rem;
 }
 
@@ -1295,8 +1293,8 @@ export default {
 
 .detail-card {
   border-radius: var(--landing-radius-lg);
-  border: 1px solid #d0e0ef;
-  background: #ffffff;
+  border: 1px solid var(--ss-border-strong);
+  background: var(--ss-surface);
   padding: 1.15rem 1rem;
 }
 
@@ -1323,10 +1321,10 @@ export default {
 
 .governance-card {
   border-radius: var(--landing-radius-lg);
-  border: 1px solid #dae6f1;
-  background: linear-gradient(180deg, #ffffff 0%, #f3f9ff 100%);
+  border: 1px solid var(--ss-border-strong);
+  background: linear-gradient(180deg, var(--ss-surface) 0%, var(--ss-surface-variant) 100%);
   padding: 1.25rem 1rem;
-  box-shadow: 0 12px 28px rgba(15, 36, 56, 0.08);
+  box-shadow: 0 12px 28px rgba(52, 211, 153, 0.08);
 }
 
 .governance-card h3 {
@@ -1342,15 +1340,15 @@ export default {
 .cta-section {
   background: radial-gradient(
       circle at 5% 95%,
-      rgba(15, 181, 181, 0.1) 0%,
+      rgba(52, 211, 153, 0.1) 0%,
       transparent 30%
     ),
     radial-gradient(
       circle at 88% 8%,
-      rgba(14, 95, 191, 0.1) 0%,
+      rgba(52, 211, 153, 0.1) 0%,
       transparent 36%
     ),
-    #eff6fd;
+    var(--ss-surface-variant);
 }
 
 .cta-panel {
@@ -1359,19 +1357,19 @@ export default {
   text-align: center;
   padding: clamp(1.6rem, 3vw, 2.4rem);
   border-radius: var(--landing-radius-xl);
-  border: 1px solid #cbdeef;
-  background: rgba(255, 255, 255, 0.93);
+  border: 1px solid var(--ss-border-strong);
+  background: rgba(167, 243, 208, 0.93);
   box-shadow: var(--landing-shadow-strong);
 }
 
 .cta-panel h2 {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   font-size: clamp(1.65rem, 4vw, 2.6rem);
   margin-bottom: 0.8rem;
 }
 
 .cta-panel > p {
-  color: #4b627b;
+  color: var(--ss-text-muted);
   line-height: 1.7;
 }
 
@@ -1386,12 +1384,12 @@ export default {
 .cta-note {
   margin-top: 0.95rem;
   font-size: 0.9rem;
-  color: #5f7489;
+  color: var(--ss-text-muted);
 }
 
 .landing-footer {
-  background: linear-gradient(165deg, #0d2236 0%, #14324f 58%, #0f4b6f 100%);
-  color: #eaf4ff;
+  background: linear-gradient(165deg, var(--ss-bg-elevated) 0%, var(--ss-surface-variant) 58%, var(--ss-surface-variant) 100%);
+  color: var(--ss-mint);
   padding: 2.6rem 0 0;
 }
 
@@ -1402,9 +1400,9 @@ export default {
 }
 
 .footer-brand {
-  border: 1px solid rgba(192, 220, 247, 0.25);
+  border: 1px solid rgba(52, 211, 153, 0.25);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(167, 243, 208, 0.05);
   padding: 1rem;
 }
 
@@ -1416,12 +1414,12 @@ export default {
 }
 
 .footer-brand-name {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   font-size: 1.1rem;
 }
 
 .footer-brand p {
-  color: rgba(227, 241, 255, 0.9);
+  color: rgba(167, 243, 208, 0.9);
   line-height: 1.65;
   font-size: 0.94rem;
 }
@@ -1433,9 +1431,9 @@ export default {
 }
 
 .footer-column {
-  border: 1px solid rgba(191, 219, 245, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.22);
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(167, 243, 208, 0.04);
   padding: 1rem;
   display: grid;
   gap: 0.42rem;
@@ -1443,16 +1441,16 @@ export default {
 }
 
 .footer-column h3 {
-  font-family: "Sora", "Manrope", sans-serif !important;
+  font-family: var(--ss-font-family) !important;
   margin-bottom: 0.3rem;
   font-size: 0.98rem;
-  color: #d5eaff;
+  color: var(--ss-mint);
 }
 
 .footer-link {
   border: none;
   background: transparent;
-  color: #eaf4ff;
+  color: var(--ss-mint);
   text-align: left;
   padding: 0;
   font-size: 0.92rem;
@@ -1461,36 +1459,36 @@ export default {
 }
 
 .footer-link:hover {
-  color: #8ed3ff;
+  color: var(--ss-primary);
 }
 
 .footer-column p {
   font-size: 0.92rem;
-  color: #d6e9fb;
+  color: var(--ss-mint);
   line-height: 1.58;
 }
 
 .footer-bottom {
   margin-top: 1.35rem;
-  border-top: 1px solid rgba(187, 215, 242, 0.24);
+  border-top: 1px solid rgba(52, 211, 153, 0.24);
   padding: 0.95rem 1rem 1.1rem;
   text-align: center;
 }
 
 .footer-bottom p {
-  color: #c5def4;
+  color: var(--ss-mint);
   font-size: 0.86rem;
 }
 
 .cta-outline-btn {
-  color: #10283f;
-  border: 1.5px solid #10283f;
+  color: var(--ss-text);
+  border: 1.5px solid var(--ss-text);
   background: transparent;
 }
 
 .cta-outline-btn:hover {
-  color: #10283f;
-  background: rgba(16, 40, 63, 0.08);
+  color: var(--ss-text);
+  background: rgba(52, 211, 153, 0.08);
 }
 
 [data-animate] {

@@ -1,88 +1,94 @@
 <template>
-  <v-container class="forgot-password-container">
-    <v-row align="center" justify="center">
-      <v-col cols="12" md="6" lg="4">
-        <v-card class="pa-5 forgot-password-card" elevation="6">
-          <v-card-title class="text-center">
-            <h2 class="forgot-password-title">Forgot Password</h2>
-          </v-card-title>
-          <v-card-text>
-            <!-- Prevent form submission and page reload with @submit.prevent -->
-            <v-form @submit.prevent>
-              <!-- Email Input -->
-              <v-text-field
-                label="Email"
-                v-model="email"
-                prepend-icon="mdi-email"
-                outlined
-                dense
-                required
-                @keydown.enter="verifyEmail"
-              />
-
-              <!-- Show verification message or proceed to password reset -->
-              <v-btn
-                v-if="!emailVerified"
-                color="primary"
-                class="mt-4 verify-btn"
-                block
-                @click="verifyEmail"
-              >
-                Verify Email
-              </v-btn>
-
-              <!-- Password Reset Fields -->
-              <v-text-field
-                v-if="emailVerified"
-                label="New Password"
-                v-model="newPassword"
-                :type="showPassword ? 'text' : 'password'"
-                prepend-icon="mdi-lock"
-                outlined
-                dense
-                required
-                :append-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-                @click:append="togglePasswordVisibility"
-                @keydown.enter="handleForgotPassword"
-              />
-              <v-text-field
-                v-if="emailVerified"
-                label="Confirm Password"
-                v-model="confirmPassword"
-                :type="showPassword ? 'text' : 'password'"
-                prepend-icon="mdi-lock-check"
-                outlined
-                dense
-                required
-                :append-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-                @click:append="togglePasswordVisibility"
-                @keydown.enter="handleForgotPassword"
-              />
-
-              <!-- Submit Button for Password Reset, directly bound to the reset method -->
-              <v-btn
-                v-if="emailVerified"
-                color="primary"
-                class="mt-4 reset-btn"
-                block
-                @click="handleForgotPassword"
-              >
-                Reset Password
-              </v-btn>
-
-              <!-- Error or Success Messages -->
-              <p v-if="errorMessage" class="error-message">
-                {{ errorMessage }}
-              </p>
-              <p v-if="successMessage" class="success-message">
-                {{ successMessage }}
-              </p>
-            </v-form>
-          </v-card-text>
-        </v-card>
-      </v-col>
-    </v-row>
-  </v-container>
+  <main class="auth-page">
+    <section class="auth-card" aria-label="Forgot password">
+      <div class="auth-brand">
+        <span class="auth-logo" aria-hidden="true">
+          <v-icon size="28">mdi-school</v-icon>
+        </span>
+        <p class="auth-eyebrow">Account recovery</p>
+        <h1 class="auth-title">Forgot Password</h1>
+        <p class="auth-subtitle">Verify your email, then choose a new password.</p>
+      </div>
+      <v-form class="auth-form" @submit.prevent>
+        <v-text-field
+          label="Email"
+          v-model="email"
+          type="email"
+          autocomplete="email"
+          prepend-inner-icon="mdi-email-outline"
+          variant="outlined"
+          density="comfortable"
+          required
+          @keydown.enter="verifyEmail"
+        />
+        <v-btn
+          v-if="!emailVerified"
+          color="primary"
+          class="auth-submit"
+          block
+          @click="verifyEmail"
+        >
+          Verify Email
+        </v-btn>
+        <template v-if="emailVerified">
+          <p class="auth-alert auth-alert--success" role="status">
+            <v-icon size="18">mdi-check-circle-outline</v-icon>
+            <span>Email verified. Set your new password below.</span>
+          </p>
+          <v-text-field
+            label="New Password"
+            v-model="newPassword"
+            :type="showPassword ? 'text' : 'password'"
+            autocomplete="new-password"
+            prepend-inner-icon="mdi-lock-outline"
+            variant="outlined"
+            density="comfortable"
+            required
+            :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+            @click:append-inner="togglePasswordVisibility"
+            @keydown.enter="handleForgotPassword"
+          />
+          <v-text-field
+            label="Confirm Password"
+            v-model="confirmPassword"
+            :type="showPassword ? 'text' : 'password'"
+            autocomplete="new-password"
+            prepend-inner-icon="mdi-lock-check-outline"
+            variant="outlined"
+            density="comfortable"
+            required
+            :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+            @click:append-inner="togglePasswordVisibility"
+            @keydown.enter="handleForgotPassword"
+          />
+          <v-btn
+            color="primary"
+            class="auth-submit"
+            block
+            @click="handleForgotPassword"
+          >
+            Reset Password
+          </v-btn>
+        </template>
+        <p v-if="errorMessage" class="auth-alert auth-alert--error" role="alert">
+          <v-icon size="18">mdi-alert-circle-outline</v-icon>
+          <span>{{ errorMessage }}</span>
+        </p>
+        <p
+          v-if="successMessage"
+          class="auth-alert auth-alert--success"
+          role="status"
+        >
+          <v-icon size="18">mdi-check-circle-outline</v-icon>
+          <span>{{ successMessage }}</span>
+        </p>
+      </v-form>
+      <p class="auth-switch">
+        Remembered it?
+        <router-link class="auth-link" to="/login">Back to login</router-link>
+      </p>
+    </section>
+  </main>
 </template>
 
 <script>
@@ -152,73 +158,163 @@ export default {
 };
 </script>
 
-<style>
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap");
-
-.forgot-password-container {
+<style scoped>
+.auth-page {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 80vh;
+  min-height: calc(100vh - 64px);
+  padding: var(--ss-space-8) var(--ss-space-4);
+  background:
+    radial-gradient(circle at 15% 0%, rgba(52, 211, 153, 0.14), transparent 45%),
+    radial-gradient(circle at 90% 100%, rgba(214, 178, 94, 0.1), transparent 45%),
+    var(--ss-bg);
+  font-family: var(--ss-font-family);
 }
 
-.forgot-password-card {
-  border-radius: 12px;
-  box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.2);
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  padding: var(--ss-space-8) var(--ss-space-6);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-xl);
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-lg);
 }
 
-.forgot-password-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0px 8px 20px rgba(0, 0, 0, 0.3);
+.auth-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-2);
+  margin-bottom: var(--ss-space-6);
+  text-align: center;
 }
 
-.forgot-password-title {
-  font-family: "Poppins", sans-serif;
-  font-weight: 600;
-  color: #3a3a9e;
+.auth-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--ss-border-strong);
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ss-primary);
+  box-shadow: 0 0 28px rgba(52, 211, 153, 0.22);
+}
+
+.auth-eyebrow {
   margin: 0;
-  font-size: 1.8em;
-}
-
-.v-application .v-text-field .v-label,
-.v-application .v-text-field input,
-.v-application .v-text-field textarea {
-  font-family: "Poppins", sans-serif !important;
-}
-
-.verify-btn,
-.reset-btn {
-  font-weight: 500;
-  font-size: 1em;
-  color: white;
+  color: var(--ss-gold);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-bold);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  transition:
-    background-color 0.3s ease,
-    transform 0.2s ease;
 }
 
-.verify-btn:hover,
-.reset-btn:hover {
-  background-color: #3949ab;
-  transform: translateY(-2px);
+.auth-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-3xl);
+  font-weight: var(--ss-font-weight-extrabold);
+  line-height: 1.15;
 }
 
-.error-message {
-  color: #e53935;
-  font-family: "Poppins", sans-serif;
-  font-size: 0.9em;
-  margin-top: 16px;
+.auth-subtitle {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.55;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-1);
+}
+
+.auth-submit {
+  min-height: 50px;
+  margin-top: var(--ss-space-3);
+  border-radius: var(--ss-radius-pill);
+  font-family: var(--ss-font-family);
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-font-weight-bold);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.auth-submit :deep(.v-btn__content) {
+  color: var(--ss-text-on-primary);
+}
+
+.auth-link-row {
+  margin: var(--ss-space-2) 0 0;
+  text-align: right;
+}
+
+.auth-link {
+  color: var(--ss-primary);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.auth-link:hover {
+  color: var(--ss-mint);
+  text-decoration: underline;
+}
+
+.auth-link:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+  border-radius: var(--ss-radius-sm);
+}
+
+.auth-switch {
+  margin: var(--ss-space-5) 0 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
   text-align: center;
 }
 
-.success-message {
-  color: #4caf50;
-  font-family: "Poppins", sans-serif;
-  font-size: 0.9em;
-  margin-top: 16px;
-  text-align: center;
+.auth-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ss-space-2);
+  margin: var(--ss-space-4) 0 0;
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border-radius: var(--ss-radius-md);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.5;
+}
+
+.auth-alert--error {
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--ss-error);
+}
+
+.auth-alert--success {
+  border: 1px solid var(--ss-border-strong);
+  background: rgba(52, 211, 153, 0.12);
+  color: var(--ss-mint);
+}
+
+@media (max-width: 480px) {
+  .auth-page {
+    padding: var(--ss-space-5) var(--ss-space-3);
+  }
+
+  .auth-card {
+    padding: var(--ss-space-6) var(--ss-space-4);
+  }
+
+  .auth-title {
+    font-size: var(--ss-font-size-2xl);
+  }
 }
 </style>
