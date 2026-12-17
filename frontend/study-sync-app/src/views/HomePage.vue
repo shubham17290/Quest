@@ -329,30 +329,88 @@
         </div>
         <p class="tool-description">Quick calculations without leaving the page.</p>
         <div class="calculator">
-          <div class="display">
-            <p>{{ calcDisplay }}</p>
+          <div
+            class="display"
+            :class="{
+              'display--empty': !calcDisplay,
+              'display--error': calcDisplay === 'Error',
+            }"
+            role="status"
+            :aria-label="
+              calcDisplay ? `Calculator display: ${calcDisplay}` : 'Calculator display: empty'
+            "
+          >
+            <p>{{ calcDisplay || "0" }}</p>
           </div>
           <div class="buttons">
             <button @click="pressButton('7')">7</button>
             <button @click="pressButton('8')">8</button>
             <button @click="pressButton('9')">9</button>
-            <button @click="pressButton('/')">/</button>
+            <button
+              class="calc-operator"
+              aria-label="Divide"
+              @click="pressButton('/')"
+            >
+              ÷
+            </button>
             <button @click="pressButton('4')">4</button>
             <button @click="pressButton('5')">5</button>
             <button @click="pressButton('6')">6</button>
-            <button @click="pressButton('*')">*</button>
+            <button
+              class="calc-operator"
+              aria-label="Multiply"
+              @click="pressButton('*')"
+            >
+              ×
+            </button>
             <button @click="pressButton('1')">1</button>
             <button @click="pressButton('2')">2</button>
             <button @click="pressButton('3')">3</button>
-            <button @click="pressButton('-')">-</button>
+            <button
+              class="calc-operator"
+              aria-label="Subtract"
+              @click="pressButton('-')"
+            >
+              −
+            </button>
             <button @click="pressButton('0')">0</button>
-            <button @click="pressButton('.')">.</button>
-            <button @click="calculateResult">=</button>
-            <button @click="pressButton('+')">+</button>
-            <button @click="clearDisplay">C</button>
-            <button @click="pressButton('%')">%</button>
-            <button @click="calculateSquareRoot">√</button>
-            <button @click="pressButton('^')">^</button>
+            <button aria-label="Decimal point" @click="pressButton('.')">
+              .
+            </button>
+            <button class="calc-equals" aria-label="Equals" @click="calculateResult">
+              =
+            </button>
+            <button
+              class="calc-operator"
+              aria-label="Add"
+              @click="pressButton('+')"
+            >
+              +
+            </button>
+            <button class="calc-clear" aria-label="Clear" @click="clearDisplay">
+              C
+            </button>
+            <button
+              class="calc-function"
+              aria-label="Percent"
+              @click="pressButton('%')"
+            >
+              %
+            </button>
+            <button
+              class="calc-function"
+              aria-label="Square root"
+              @click="calculateSquareRoot"
+            >
+              √
+            </button>
+            <button
+              class="calc-function"
+              aria-label="Power"
+              @click="pressButton('^')"
+            >
+              ^
+            </button>
           </div>
         </div>
       </div>
@@ -2171,21 +2229,38 @@ export default {
 
 /* ---- Calculator ---- */
 .calculator .display {
-  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 76px;
   margin-bottom: var(--ss-space-4);
-  padding: var(--ss-space-4);
-  border: 1px solid var(--ss-border);
-  border-radius: var(--ss-radius-md);
-  background: var(--ss-bg-elevated);
+  padding: var(--ss-space-4) var(--ss-space-5);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(52, 211, 153, 0.1), transparent 60%),
+    var(--ss-bg-elevated);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35);
   color: var(--ss-mint);
-  font-size: var(--ss-font-size-2xl);
-  font-weight: var(--ss-font-weight-semibold);
+  font-size: 2rem;
+  font-weight: var(--ss-font-weight-bold);
+  font-variant-numeric: tabular-nums;
   text-align: right;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .calculator .display p {
   margin: 0;
+  line-height: 1.15;
+}
+
+.calculator .display--empty {
+  color: var(--ss-text-subtle);
+}
+
+.calculator .display--error {
+  border-color: rgba(248, 113, 113, 0.45);
+  color: var(--ss-error);
 }
 
 .calculator .buttons {
@@ -2195,7 +2270,8 @@ export default {
 }
 
 .calculator .buttons button {
-  padding: var(--ss-space-4) var(--ss-space-2);
+  min-height: 54px;
+  padding: var(--ss-space-3) var(--ss-space-2);
   border: 1px solid var(--ss-border);
   border-radius: var(--ss-radius-md);
   background: var(--ss-surface-variant);
@@ -2203,22 +2279,87 @@ export default {
   font-family: inherit;
   font-size: var(--ss-font-size-lg);
   font-weight: var(--ss-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background-color var(--ss-transition-fast),
+    border-color var(--ss-transition-fast),
     color var(--ss-transition-fast),
     transform var(--ss-transition-fast);
 }
 
 .calculator .buttons button:hover {
-  background: var(--ss-primary);
-  color: var(--ss-text-on-primary);
-  transform: translateY(-2px);
+  border-color: var(--ss-border-strong);
+  background: var(--ss-surface-hover);
+}
+
+.calculator .buttons button:active {
+  transform: scale(0.96);
 }
 
 .calculator .buttons button:focus-visible {
   outline: none;
   box-shadow: var(--ss-shadow-focus);
+}
+
+.calculator .buttons .calc-operator {
+  border-color: var(--ss-border-strong);
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ss-primary);
+  font-size: var(--ss-font-size-xl);
+}
+
+.calculator .buttons .calc-operator:hover {
+  background: rgba(52, 211, 153, 0.26);
+}
+
+.calculator .buttons .calc-function {
+  color: var(--ss-gold);
+}
+
+.calculator .buttons .calc-clear {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--ss-error);
+}
+
+.calculator .buttons .calc-clear:hover {
+  background: rgba(248, 113, 113, 0.22);
+}
+
+.calculator .buttons .calc-equals {
+  border-color: transparent;
+  background: var(--ss-primary);
+  color: var(--ss-text-on-primary);
+  font-size: var(--ss-font-size-xl);
+  font-weight: var(--ss-font-weight-extrabold);
+  box-shadow: 0 6px 18px rgba(52, 211, 153, 0.28);
+}
+
+.calculator .buttons .calc-equals:hover {
+  background: var(--ss-primary-hover);
+}
+
+@media (max-width: 400px) {
+  .calculator .display {
+    min-height: 64px;
+    font-size: 1.6rem;
+  }
+
+  .calculator .buttons button {
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calculator .buttons button {
+    transition: none;
+  }
+
+  .calculator .buttons button:active {
+    transform: none;
+  }
 }
 
 /* ---- AI chat ---- */
