@@ -526,23 +526,50 @@
           <h3>Quick Notes</h3>
         </div>
         <p class="tool-description">Jot down thoughts and save them here.</p>
-        <textarea
-          v-model="noteContent"
-          placeholder="Type your note here..." aria-label="Type your note here"
-          @keyup.enter="saveNote"
-        ></textarea>
-        <button @click="saveNote" class="action-button">Save Note</button>
-        <div class="saved-notes" v-if="savedNotes.length">
-          <h4>Saved Notes:</h4>
-          <div
-            class="note-item"
-            v-for="(note, index) in savedNotes"
-            :key="index"
-          >
-            <p>{{ note }}</p>
-            <button @click="deleteNote(index)" class="delete-note-button">
-              Delete
-            </button>
+        <div class="notes-composer">
+          <textarea
+            v-model="noteContent"
+            placeholder="Type your note here..."
+            aria-label="Type your note here"
+            class="notes-textarea"
+            @keyup.enter="saveNote"
+          ></textarea>
+          <button @click="saveNote" class="action-button notes-save">
+            <v-icon size="18">mdi-content-save-outline</v-icon>
+            Save Note
+          </button>
+        </div>
+        <div v-if="savedNotes.length === 0" class="notes-empty">
+          <span class="notes-empty-icon">
+            <v-icon size="28">mdi-note-text-outline</v-icon>
+          </span>
+          <p class="notes-empty-title">No notes yet</p>
+          <p class="notes-empty-text">
+            Write something above and save it to see it here.
+          </p>
+        </div>
+        <div class="saved-notes" v-else>
+          <h4 class="saved-notes-heading">
+            Saved Notes
+            <span class="saved-notes-count">{{ savedNotes.length }}</span>
+          </h4>
+          <div class="notes-list">
+            <article
+              class="note-item"
+              v-for="(note, index) in savedNotes"
+              :key="index"
+            >
+              <span class="note-accent" aria-hidden="true" />
+              <p class="note-text">{{ note }}</p>
+              <button
+                @click="deleteNote(index)"
+                class="delete-note-button"
+                :aria-label="`Delete note ${index + 1}`"
+              >
+                <v-icon size="16">mdi-trash-can-outline</v-icon>
+                Delete
+              </button>
+            </article>
           </div>
         </div>
       </div>
@@ -2472,53 +2499,170 @@ export default {
 }
 
 /* ---- Notes ---- */
-.notes-card textarea {
-  height: 88px;
+.notes-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-3);
+}
+
+.notes-card .notes-textarea {
+  min-height: 104px;
+  margin-bottom: 0;
+  line-height: 1.6;
   resize: vertical;
+}
+
+.notes-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
+}
+
+.notes-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-1);
+  margin-top: var(--ss-space-4);
+  padding: var(--ss-space-6) var(--ss-space-4);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  text-align: center;
+}
+
+.notes-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.notes-empty-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-weight: var(--ss-font-weight-bold);
+}
+
+.notes-empty-text {
+  max-width: 300px;
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.55;
 }
 
 .saved-notes {
   margin-top: var(--ss-space-5);
 }
 
-.saved-notes h4 {
+.saved-notes-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-2);
   margin: 0 0 var(--ss-space-3);
   color: var(--ss-text);
   font-size: var(--ss-font-size-base);
 }
 
+.saved-notes-count {
+  padding: 1px var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-pill);
+  background: rgba(52, 211, 153, 0.12);
+  color: var(--ss-mint);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-bold);
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-2);
+  max-height: 340px;
+  padding-right: var(--ss-space-1);
+  overflow-y: auto;
+}
+
 .note-item {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
   gap: var(--ss-space-3);
-  margin-bottom: var(--ss-space-2);
   padding: var(--ss-space-3) var(--ss-space-4);
   border: 1px solid var(--ss-border);
   border-radius: var(--ss-radius-md);
-  background: var(--ss-surface-variant);
+  background: var(--ss-bg-elevated);
+  transition:
+    border-color var(--ss-transition-fast),
+    background-color var(--ss-transition-fast);
 }
 
-.note-item p {
+.note-item:hover {
+  border-color: var(--ss-border-strong);
+  background: var(--ss-surface-hover);
+}
+
+.note-accent {
+  flex: 0 0 auto;
+  width: 3px;
+  align-self: stretch;
+  border-radius: var(--ss-radius-pill);
+  background: linear-gradient(var(--ss-primary), var(--ss-gold));
+}
+
+.note-text {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  overflow-wrap: break-word;
+  color: var(--ss-text);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .delete-note-button {
-  flex-shrink: 0;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--ss-space-1);
+  min-height: 32px;
   padding: var(--ss-space-1) var(--ss-space-3);
-  border: none;
-  border-radius: var(--ss-radius-sm);
-  background: rgba(248, 113, 113, 0.14);
+  border: 1px solid transparent;
+  border-radius: var(--ss-radius-pill);
+  background: rgba(248, 113, 113, 0.12);
   color: var(--ss-error);
   font-family: inherit;
   font-size: var(--ss-font-size-xs);
   font-weight: var(--ss-font-weight-semibold);
   cursor: pointer;
+  transition:
+    background-color var(--ss-transition-fast),
+    border-color var(--ss-transition-fast);
 }
 
 .delete-note-button:hover {
-  background: rgba(248, 113, 113, 0.24);
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.22);
+}
+
+.delete-note-button:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-item,
+  .delete-note-button {
+    transition: none;
+  }
 }
 
 /* ---- Time tracker ---- */
