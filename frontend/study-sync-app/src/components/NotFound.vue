@@ -1,15 +1,19 @@
 <template>
-  <div class="not-found">
-    <div class="content">
+  <main class="not-found">
+    <section class="content">
+      <span class="not-found-icon" aria-hidden="true">
+        <v-icon size="30">mdi-compass-off-outline</v-icon>
+      </span>
+      <p class="error-eyebrow">StudySync</p>
       <h1 class="error-code">404</h1>
       <h2>Oops! The page you're looking for doesn't exist.</h2>
-      <p>
+      <p class="error-text">
         It seems the page you are trying to access is not available or you have
         typed the wrong URL.
       </p>
-      <router-link to="/" class="go-home-button">GO BACK TO HOME</router-link>
-    </div>
-  </div>
+      <router-link to="/" class="go-home-button">Back to home</router-link>
+    </section>
+  </main>
 </template>
 
 <script>
@@ -19,61 +23,118 @@ export default {
 </script>
 
 <style scoped>
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap");
-
 .not-found {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100vh;
-  background-color: #fff;
+  min-height: calc(100vh - 64px);
+  padding: var(--ss-space-8) var(--ss-space-4);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.14), transparent 55%),
+    var(--ss-bg);
+  font-family: var(--ss-font-family);
   text-align: center;
-  font-family: "Poppins", sans-serif;
 }
 
 .content {
-  max-width: 500px;
   width: 100%;
-  background-color: #fff;
-  padding: 40px;
-  border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-  font-family: "Poppins", sans-serif;
+  max-width: 520px;
+  padding: var(--ss-space-10) var(--ss-space-6);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-xl);
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-lg);
+}
+
+.not-found-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--ss-space-4);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.14);
+  color: var(--ss-primary);
+}
+
+.error-eyebrow {
+  margin: 0;
+  color: var(--ss-gold);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-bold);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .error-code {
-  font-size: 6em;
-  color: #e74c3c; /* Red color for the error code */
-  margin: 0;
-  font-family: "Poppins", sans-serif;
+  margin: var(--ss-space-2) 0 0;
+  color: var(--ss-primary);
+  font-size: 5rem;
+  font-weight: var(--ss-font-weight-extrabold);
+  line-height: 1;
 }
 
-h2 {
-  font-size: 1.8em;
-  margin: 20px 0;
-  color: #333;
+.content h2 {
+  margin: var(--ss-space-4) 0 0;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-2xl);
+  line-height: 1.3;
 }
 
-p {
-  font-size: 1.2em;
-  color: #555;
-  margin: 20px 0;
+.error-text {
+  margin: var(--ss-space-3) 0 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-base);
+  line-height: 1.6;
 }
 
 .go-home-button {
-  display: inline-block;
-  background-color: #3498db; /* Blue background for the button */
-  color: white;
-  padding: 12px 25px;
-  border-radius: 30px;
-  font-size: 1.2em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  margin-top: var(--ss-space-6);
+  padding: var(--ss-space-3) var(--ss-space-8);
+  border-radius: var(--ss-radius-pill);
+  background: var(--ss-primary);
+  color: var(--ss-text-on-primary);
+  font-size: var(--ss-font-size-base);
+  font-weight: var(--ss-font-weight-bold);
   text-decoration: none;
-  transition: background-color 0.3s ease;
+  transition:
+    background-color var(--ss-transition-base),
+    transform var(--ss-transition-fast);
 }
 
 .go-home-button:hover {
-  background-color: #2980b9; /* Darker blue on hover */
+  background: var(--ss-primary-hover);
   transform: translateY(-2px);
-  transition: transform 0.2s ease;
+}
+
+.go-home-button:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+}
+
+@media (max-width: 480px) {
+  .content {
+    padding: var(--ss-space-8) var(--ss-space-4);
+  }
+
+  .error-code {
+    font-size: 3.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go-home-button {
+    transition: none;
+  }
+
+  .go-home-button:hover {
+    transform: none;
+  }
 }
 </style>
