@@ -651,30 +651,63 @@
           <div class="bookmark-input">
             <input
               v-model="newBookmarkName"
-              placeholder="Bookmark name" aria-label="Bookmark name"
+              placeholder="Bookmark name"
+              aria-label="Bookmark name"
               @keyup.enter="addBookmark"
             />
             <input
               v-model="newBookmarkUrl"
-              placeholder="URL" aria-label="URL"
+              placeholder="URL"
+              aria-label="URL"
               @keyup.enter="addBookmark"
             />
-            <button @click="addBookmark" class="action-button">
+            <button @click="addBookmark" class="action-button bookmark-add">
+              <v-icon size="18">mdi-bookmark-plus-outline</v-icon>
               Add Bookmark
             </button>
           </div>
-          <ul class="bookmarks-list">
+          <p v-if="bookmarks.length > 0" class="bookmarks-count">
+            {{ bookmarks.length }}
+            {{ bookmarks.length === 1 ? "saved link" : "saved links" }}
+          </p>
+          <div v-if="bookmarks.length === 0" class="bookmarks-empty">
+            <span class="bookmarks-empty-icon">
+              <v-icon size="28">mdi-bookmark-outline</v-icon>
+            </span>
+            <p class="bookmarks-empty-title">No bookmarks yet</p>
+            <p class="bookmarks-empty-text">
+              Add a name and URL above to save your first link.
+            </p>
+          </div>
+          <ul v-else class="bookmarks-list">
             <li
               v-for="(bookmark, index) in bookmarks"
               :key="index"
               class="bookmark-item"
             >
-              <a :href="bookmark.url" target="_blank" rel="noopener noreferrer">
-                <v-icon size="small" color="primary">mdi-link</v-icon>
-                {{ bookmark.name }}
+              <a
+                :href="bookmark.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="bookmark-link"
+              >
+                <span class="bookmark-icon" aria-hidden="true">
+                  <v-icon size="18">mdi-link-variant</v-icon>
+                </span>
+                <span class="bookmark-meta">
+                  <span class="bookmark-name">{{ bookmark.name }}</span>
+                  <span class="bookmark-url">{{ bookmark.url }}</span>
+                </span>
+                <v-icon size="16" class="bookmark-open" aria-hidden="true">
+                  mdi-open-in-new
+                </v-icon>
               </a>
-              <button @click="deleteBookmark(index)" class="delete-btn" aria-label="Delete bookmark">
-                <v-icon size="small">mdi-close</v-icon>
+              <button
+                @click="deleteBookmark(index)"
+                class="delete-btn"
+                :aria-label="`Delete bookmark: ${bookmark.name}`"
+              >
+                <v-icon size="16">mdi-trash-can-outline</v-icon>
               </button>
             </li>
           </ul>
@@ -2809,12 +2842,78 @@ export default {
 .bookmark-input {
   display: flex;
   flex-direction: column;
+  gap: var(--ss-space-3);
+}
+
+.bookmarks-card .bookmark-input input {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.bookmark-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
+}
+
+.bookmarks-count {
+  margin: var(--ss-space-4) 0 0;
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bookmarks-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-1);
+  margin-top: var(--ss-space-4);
+  padding: var(--ss-space-6) var(--ss-space-4);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  text-align: center;
+}
+
+.bookmarks-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.bookmarks-empty-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-weight: var(--ss-font-weight-bold);
+}
+
+.bookmarks-empty-text {
+  max-width: 300px;
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.55;
 }
 
 .bookmarks-list {
-  max-height: 220px;
-  margin: var(--ss-space-4) 0 0;
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-2);
+  max-height: 300px;
+  margin: var(--ss-space-3) 0 0;
+  padding: 0 var(--ss-space-1) 0 0;
   overflow-y: auto;
   list-style: none;
 }
@@ -2822,28 +2921,80 @@ export default {
 .bookmark-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--ss-space-3);
-  margin-bottom: var(--ss-space-2);
-  padding: var(--ss-space-3) var(--ss-space-4);
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-2) var(--ss-space-2) var(--ss-space-2) var(--ss-space-3);
   border: 1px solid var(--ss-border);
   border-radius: var(--ss-radius-md);
-  background: var(--ss-surface-variant);
+  background: var(--ss-bg-elevated);
+  transition:
+    border-color var(--ss-transition-fast),
+    background-color var(--ss-transition-fast);
 }
 
-.bookmark-item a {
+.bookmark-item:hover {
+  border-color: var(--ss-border-strong);
+  background: var(--ss-surface-hover);
+}
+
+.bookmark-link {
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--ss-space-2);
+  gap: var(--ss-space-3);
   min-width: 0;
-  color: var(--ss-mint);
+  min-height: 44px;
+  border-radius: var(--ss-radius-sm);
+  color: var(--ss-text);
   text-decoration: none;
-  overflow-wrap: break-word;
 }
 
-.bookmark-item a:hover {
-  text-decoration: underline;
+.bookmark-link:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+}
+
+.bookmark-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: rgba(52, 211, 153, 0.12);
+  color: var(--ss-primary);
+}
+
+.bookmark-meta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bookmark-name {
+  font-weight: var(--ss-font-weight-semibold);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.bookmark-link:hover .bookmark-name {
+  color: var(--ss-mint);
+}
+
+.bookmark-url {
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark-open {
+  flex: 0 0 auto;
+  color: var(--ss-text-subtle);
 }
 
 .bookmark-item .delete-btn {
@@ -2851,18 +3002,33 @@ export default {
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
   border-radius: var(--ss-radius-pill);
-  background: rgba(248, 113, 113, 0.14);
+  background: rgba(248, 113, 113, 0.12);
   color: var(--ss-error);
   cursor: pointer;
-  transition: background-color var(--ss-transition-base);
+  transition:
+    background-color var(--ss-transition-fast),
+    border-color var(--ss-transition-fast);
 }
 
 .bookmark-item .delete-btn:hover {
-  background: rgba(248, 113, 113, 0.28);
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.22);
+}
+
+.bookmark-item .delete-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bookmark-item,
+  .bookmark-item .delete-btn {
+    transition: none;
+  }
 }
 
 /* ---- Responsive ---- */
