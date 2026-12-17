@@ -1,82 +1,95 @@
 <template>
   <div class="resources-page">
-    <v-container>
-      <h1 class="page-title">🔗 Learning Resources</h1>
-      <p class="page-subtitle">
-        Curated collection of educational resources and tools
+    <v-container class="resources-container">
+      <header class="page-header">
+        <p class="page-eyebrow">Explore</p>
+        <h1 class="page-title">Learning Resources</h1>
+        <p class="page-subtitle">
+          Curated collection of educational resources and tools.
+        </p>
+      </header>
+
+      <section class="toolbar" aria-label="Search and filter resources">
+        <v-row align="center" class="toolbar-row">
+          <v-col cols="12" sm="5" md="3">
+            <v-select
+              v-model="selectedCategory"
+              :items="categories"
+              label="Category"
+              variant="outlined"
+              density="comfortable"
+              hide-details
+            />
+          </v-col>
+          <v-col cols="12" sm="7" md="9">
+            <v-text-field
+              v-model="searchQuery"
+              label="Search resources..."
+              prepend-inner-icon="mdi-magnify"
+              variant="outlined"
+              density="comfortable"
+              clearable
+              hide-details
+            />
+          </v-col>
+        </v-row>
+      </section>
+
+      <p class="results-count" aria-live="polite">
+        {{ filteredResources.length }}
+        {{ filteredResources.length === 1 ? "resource" : "resources" }}
+        <template v-if="selectedCategory !== 'All'">
+          in {{ selectedCategory }}
+        </template>
       </p>
 
-      <v-row class="mb-4">
-        <v-col cols="12" md="3">
-          <v-select
-            v-model="selectedCategory"
-            :items="categories"
-            label="Category"
-            variant="outlined"
-            density="compact"
-          />
-        </v-col>
-        <v-col cols="12" md="9">
-          <v-text-field
-            v-model="searchQuery"
-            label="Search resources..."
-            prepend-inner-icon="mdi-magnify"
-            variant="outlined"
-            density="compact"
-            clearable
-          />
-        </v-col>
-      </v-row>
-
       <v-row ref="resultsSection">
+        <template v-if="filteredResources.length > 0">
         <v-col
           v-for="resource in filteredResources"
           :key="resource.id"
           cols="12"
-          md="6"
+          sm="6"
           lg="4"
         >
-          <v-card class="resource-card" elevation="3">
-            <v-card-title>
-              <v-icon :color="resource.color" class="mr-2">
-                {{ resource.icon }}
-              </v-icon>
-              {{ resource.title }}
+          <v-card class="resource-card" elevation="0">
+            <v-card-title class="resource-title">
+              <span class="resource-icon">
+                <v-icon :color="resource.color">{{ resource.icon }}</v-icon>
+              </span>
+              <span class="resource-title-text">{{ resource.title }}</span>
             </v-card-title>
-            <v-card-subtitle>
-              <v-chip size="small" :color="resource.color">
+            <v-card-subtitle class="resource-meta">
+              <v-chip size="small" variant="tonal" :color="resource.color">
                 {{ resource.category }}
               </v-chip>
-              <v-chip
-                v-if="resource.free"
-                size="small"
-                color="success"
-                class="ml-2"
-              >
+              <v-chip v-if="resource.free" size="small" variant="tonal" color="success">
                 Free
               </v-chip>
             </v-card-subtitle>
-            <v-card-text>
-              <p>{{ resource.description }}</p>
-              <div class="mt-3">
+            <v-card-text class="resource-body">
+              <p class="resource-description">{{ resource.description }}</p>
+              <div class="tags-container">
                 <v-chip
                   v-for="tag in resource.tags"
                   :key="tag"
                   size="x-small"
-                  class="mr-1 mb-1"
                   variant="outlined"
+                  class="tag-chip"
                 >
                   {{ tag }}
                 </v-chip>
               </div>
             </v-card-text>
-            <v-card-actions>
+            <v-card-actions class="resource-actions">
               <v-btn
                 :href="resource.url"
                 target="_blank"
+                rel="noopener noreferrer"
                 color="primary"
                 variant="elevated"
                 size="small"
+                append-icon="mdi-open-in-new"
               >
                 Visit Site
               </v-btn>
@@ -87,56 +100,81 @@
                 density="compact"
                 size="small"
                 color="warning"
+                :aria-label="`Rated ${resource.rating} out of 5`"
               />
             </v-card-actions>
           </v-card>
         </v-col>
-      </v-row>
-
-      <v-row class="mt-6">
-        <v-col cols="12">
-          <v-card elevation="3" class="pa-6">
-            <h2 class="text-h5 mb-4">📚 Study Tips & Techniques</h2>
-            <v-expansion-panels>
-              <v-expansion-panel v-for="(tip, index) in studyTips" :key="index">
-                <v-expansion-panel-title>
-                  <v-icon color="primary" class="mr-2">{{ tip.icon }}</v-icon>
-                  {{ tip.title }}
-                </v-expansion-panel-title>
-                <v-expansion-panel-text>
-                  <p>{{ tip.description }}</p>
-                  <ul class="mt-2">
-                    <li v-for="(point, i) in tip.points" :key="i">
-                      {{ point }}
-                    </li>
-                  </ul>
-                </v-expansion-panel-text>
-              </v-expansion-panel>
-            </v-expansion-panels>
-          </v-card>
+        </template>
+        <v-col v-else cols="12">
+          <div class="state-panel">
+        <span class="state-icon">
+          <v-icon size="36">mdi-magnify-close</v-icon>
+        </span>
+        <p class="state-title">No resources found</p>
+        <p class="state-text">
+          Nothing matches your current search or category. Try a different
+          search term or category.
+          </p>
+          </div>
         </v-col>
       </v-row>
 
-      <v-row class="mt-6">
-        <v-col cols="12">
-          <v-card elevation="3" class="pa-6">
-            <h2 class="text-h5 mb-4">🎓 Popular Topics</h2>
-            <div class="topics-grid">
-              <v-chip
-                v-for="topic in popularTopics"
-                :key="topic"
-                size="large"
-                class="ma-2"
-                color="primary"
-                variant="outlined"
-                @click="searchTopic(topic)"
-              >
-                {{ topic }}
-              </v-chip>
-            </div>
-          </v-card>
-        </v-col>
-      </v-row>
+      <v-card class="panel-card section-panel" elevation="0">
+        <v-card-title class="panel-title">
+          <span class="panel-icon">
+            <v-icon>mdi-book-open-variant</v-icon>
+          </span>
+          Study Tips &amp; Techniques
+        </v-card-title>
+        <v-card-text class="panel-body">
+          <v-expansion-panels class="tips-panels">
+            <v-expansion-panel
+              v-for="(tip, index) in studyTips"
+              :key="index"
+              class="tip-panel"
+              elevation="0"
+            >
+              <v-expansion-panel-title class="tip-title">
+                <v-icon color="primary" class="tip-icon">{{ tip.icon }}</v-icon>
+                {{ tip.title }}
+              </v-expansion-panel-title>
+              <v-expansion-panel-text class="tip-body">
+                <p>{{ tip.description }}</p>
+                <ul class="tip-points">
+                  <li v-for="(point, i) in tip.points" :key="i">
+                    {{ point }}
+                  </li>
+                </ul>
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
+        </v-card-text>
+      </v-card>
+
+      <v-card class="panel-card section-panel" elevation="0">
+        <v-card-title class="panel-title">
+          <span class="panel-icon">
+            <v-icon>mdi-school-outline</v-icon>
+          </span>
+          Popular Topics
+        </v-card-title>
+        <v-card-text class="panel-body">
+          <div class="topics-grid">
+            <v-chip
+              v-for="topic in popularTopics"
+              :key="topic"
+              size="large"
+              color="primary"
+              variant="outlined"
+              class="topic-chip"
+              @click="searchTopic(topic)"
+            >
+              {{ topic }}
+            </v-chip>
+          </div>
+        </v-card-text>
+      </v-card>
     </v-container>
   </div>
 </template>
@@ -658,44 +696,342 @@ export default {
 
 <style scoped>
 .resources-page {
-  padding: 2em 1em;
   min-height: 100vh;
   width: 100%;
-  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  padding: var(--ss-space-10) var(--ss-space-4) var(--ss-space-16);
+  background:
+    radial-gradient(720px 360px at 12% -80px, rgba(52, 211, 153, 0.14), transparent 65%),
+    radial-gradient(640px 320px at 92% 0, rgba(214, 178, 94, 0.08), transparent 60%),
+    var(--ss-bg);
+  color: var(--ss-text);
+}
+
+.resources-container {
+  max-width: var(--ss-container-max);
+  padding: 0;
+}
+
+.page-header {
+  margin-bottom: var(--ss-space-8);
+}
+
+.page-eyebrow {
+  margin: 0 0 var(--ss-space-2);
+  color: var(--ss-gold);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .page-title {
-  text-align: center;
-  font-size: 3em;
-  font-weight: 700;
-  color: #2c3e50;
-  margin-bottom: 0.5em;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  margin: 0 0 var(--ss-space-2);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-3xl);
+  font-weight: 800;
+  line-height: 1.15;
 }
 
 .page-subtitle {
-  text-align: center;
-  font-size: 1.3em;
-  color: #34495e;
-  margin-bottom: 2.5em;
-  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-base);
+}
+
+.toolbar {
+  margin-bottom: var(--ss-space-6);
+  padding: var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-sm);
+}
+
+.toolbar-row {
+  row-gap: var(--ss-space-3);
+}
+
+.results-count {
+  margin: 0 0 var(--ss-space-4);
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-sm);
 }
 
 .resource-card {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  border-radius: 15px !important;
-  overflow: hidden;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg) !important;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-sm);
+  transition:
+    transform var(--ss-transition-base),
+    border-color var(--ss-transition-base),
+    box-shadow var(--ss-transition-base);
 }
 
 .resource-card:hover {
-  transform: translateY(-10px) scale(1.02);
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25) !important;
+  transform: translateY(-4px);
+  border-color: var(--ss-border-strong);
+  box-shadow: var(--ss-shadow-md);
+}
+
+.resource-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-5) var(--ss-space-5) var(--ss-space-2);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-lg);
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.resource-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+}
+
+.resource-title-text {
+  overflow-wrap: anywhere;
+}
+
+.resource-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
+  padding: 0 var(--ss-space-5);
+  opacity: 1;
+}
+
+.resource-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: var(--ss-space-3) var(--ss-space-5) var(--ss-space-2);
+}
+
+.resource-description {
+  display: -webkit-box;
+  min-height: 3.2em;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-1);
+  margin-top: auto;
+  padding-top: var(--ss-space-3);
+}
+
+.tag-chip {
+  border-color: var(--ss-border-strong);
+  color: var(--ss-mint);
+}
+
+.resource-actions {
+  padding: var(--ss-space-3) var(--ss-space-4) var(--ss-space-4);
+  border-top: 1px solid var(--ss-border);
+}
+
+.panel-card {
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg) !important;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-sm);
+}
+
+.section-panel {
+  margin-top: var(--ss-space-8);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-5) var(--ss-space-5) 0;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-xl);
+  font-weight: 700;
+  white-space: normal;
+}
+
+.panel-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+  color: var(--ss-gold);
+}
+
+.panel-body {
+  padding: var(--ss-space-4) var(--ss-space-5) var(--ss-space-5);
+  color: var(--ss-text-muted);
+}
+
+.tips-panels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-3);
+}
+
+.tip-panel {
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md) !important;
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text);
+}
+
+.tip-panel::before {
+  box-shadow: none;
+}
+
+.tip-title {
+  color: var(--ss-text);
+  font-weight: 600;
+}
+
+.tip-icon {
+  margin-right: var(--ss-space-3);
+}
+
+.tip-body {
+  color: var(--ss-text-muted);
+  line-height: 1.65;
+}
+
+.tip-body p {
+  margin: 0;
+}
+
+.tip-points {
+  margin: var(--ss-space-3) 0 0;
+  padding-left: var(--ss-space-5);
+}
+
+.tip-points li {
+  margin-bottom: var(--ss-space-1);
+}
+
+.tip-points li::marker {
+  color: var(--ss-primary);
 }
 
 .topics-grid {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--ss-space-3);
+}
+
+.topic-chip {
+  border-color: var(--ss-border-strong);
+  color: var(--ss-mint);
+  cursor: pointer;
+  transition:
+    background var(--ss-transition-fast),
+    border-color var(--ss-transition-fast);
+}
+
+.topic-chip:hover {
+  border-color: var(--ss-primary);
+  background: var(--ss-surface-variant);
+}
+
+.state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-12) var(--ss-space-6);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+  text-align: center;
+}
+
+.state-icon {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.state-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-lg);
+  font-weight: 700;
+}
+
+.state-text {
+  max-width: 440px;
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.6;
+}
+
+@media (max-width: 599px) {
+  .resources-page {
+    padding: var(--ss-space-6) var(--ss-space-3) var(--ss-space-12);
+  }
+
+  .page-title {
+    font-size: var(--ss-font-size-2xl);
+  }
+
+  .toolbar {
+    padding: var(--ss-space-3);
+  }
+
+  .resource-description {
+    min-height: 0;
+  }
+
+  .panel-title {
+    padding: var(--ss-space-4) var(--ss-space-4) 0;
+    font-size: var(--ss-font-size-lg);
+  }
+
+  .panel-body {
+    padding: var(--ss-space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resource-card,
+  .topic-chip {
+    transition: none;
+  }
+
+  .resource-card:hover {
+    transform: none;
+  }
 }
 </style>
