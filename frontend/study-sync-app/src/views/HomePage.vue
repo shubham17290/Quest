@@ -422,12 +422,21 @@
           <h3>Study Tips</h3>
         </div>
         <p class="tool-description">A practical tip whenever you need one.</p>
-        <button @click="generateStudyTip" class="action-button">
-          Get Study Tip
+        <div v-if="studyTip" class="tip-panel" aria-live="polite">
+          <span class="tip-panel-icon" aria-hidden="true">
+            <v-icon size="20">mdi-lightbulb-on-outline</v-icon>
+          </span>
+          <p class="tip-text">{{ studyTip }}</p>
+        </div>
+        <div v-else class="tip-empty">
+          <p class="tip-empty-text">
+            Tap below and a practical study tip will appear here.
+          </p>
+        </div>
+        <button @click="generateStudyTip" class="action-button tip-button">
+          <v-icon size="18">mdi-lightbulb-outline</v-icon>
+          {{ studyTip ? "Another Tip" : "Get Study Tip" }}
         </button>
-        <p v-if="studyTip" class="tool-output">
-          {{ studyTip }}
-        </p>
       </div>
 
       <!-- Chat with AI Tool -->
@@ -580,10 +589,20 @@
           <h3>Daily Motivation</h3>
         </div>
         <p class="tool-description">A short quote to keep momentum going.</p>
-        <p class="tool-output" v-if="motivationalQuote">
-          {{ motivationalQuote }}
-        </p>
-        <button @click="getMotivation" class="action-button">New Quote</button>
+        <figure
+          class="motivation-panel"
+          v-if="motivationalQuote"
+          aria-live="polite"
+        >
+          <span class="motivation-quote-mark" aria-hidden="true">“</span>
+          <blockquote class="motivation-text">
+            {{ motivationalQuote }}
+          </blockquote>
+        </figure>
+        <button @click="getMotivation" class="action-button motivation-button">
+          <v-icon size="18">mdi-refresh</v-icon>
+          New Quote
+        </button>
       </div>
 
       <!-- Time Tracker -->
@@ -2662,6 +2681,107 @@ export default {
   .note-item,
   .delete-note-button {
     transition: none;
+  }
+}
+
+/* ---- Study tips & motivation ---- */
+.tip-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ss-space-3);
+  margin-bottom: var(--ss-space-4);
+  padding: var(--ss-space-4);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(214, 178, 94, 0.12), transparent 55%),
+    var(--ss-bg-elevated);
+}
+
+.tip-panel-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(214, 178, 94, 0.4);
+  border-radius: 50%;
+  background: rgba(214, 178, 94, 0.12);
+  color: var(--ss-gold);
+}
+
+.tip-text {
+  margin: 0;
+  padding-top: var(--ss-space-2);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-base);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.tip-empty {
+  margin-bottom: var(--ss-space-4);
+  padding: var(--ss-space-5) var(--ss-space-4);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  text-align: center;
+}
+
+.tip-empty-text {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.55;
+}
+
+.tip-button,
+.motivation-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
+}
+
+.motivation-panel {
+  position: relative;
+  margin: 0 0 var(--ss-space-4);
+  padding: var(--ss-space-6) var(--ss-space-5) var(--ss-space-5);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.16), transparent 65%),
+    var(--ss-bg-elevated);
+  text-align: center;
+}
+
+.motivation-quote-mark {
+  display: block;
+  height: 28px;
+  color: var(--ss-gold);
+  font-size: 3rem;
+  font-weight: var(--ss-font-weight-extrabold);
+  line-height: 0.7;
+}
+
+.motivation-text {
+  margin: 0;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-xl);
+  font-weight: var(--ss-font-weight-semibold);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 400px) {
+  .motivation-text {
+    font-size: var(--ss-font-size-lg);
+  }
+
+  .tip-panel {
+    padding: var(--ss-space-3);
   }
 }
 
