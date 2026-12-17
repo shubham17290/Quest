@@ -250,13 +250,27 @@
           <h3>Flashcards</h3>
         </div>
         <p class="tool-description">Create cards and tap to reveal answers.</p>
+        <p v-if="flashcards.length > 0" class="flashcard-count">
+          {{ flashcards.length }}
+          {{ flashcards.length === 1 ? "card" : "cards" }} in your deck
+        </p>
+        <div v-if="flashcards.length === 0" class="flashcard-empty">
+          <span class="flashcard-empty-icon">
+            <v-icon size="28">mdi-cards-outline</v-icon>
+          </span>
+          <p class="flashcard-empty-title">No flashcards yet</p>
+          <p class="flashcard-empty-text">
+            Add a question and answer below to start your deck.
+          </p>
+        </div>
         <div
           v-for="(flashcard, index) in flashcards"
           :key="index"
           class="flashcard"
           role="button"
           tabindex="0"
-          aria-label="Flashcard — activate to reveal the answer"
+          :aria-label="`Flashcard ${index + 1} of ${flashcards.length} — activate to ${flashcard.revealed ? 'hide' : 'reveal'} the answer`"
+          :aria-pressed="flashcard.revealed ? 'true' : 'false'"
           @click="toggleFlashcard(index)"
           @keyup.enter="toggleFlashcard(index)"
         >
@@ -264,28 +278,47 @@
             :class="['flashcard-inner', flashcard.revealed ? 'revealed' : '']"
           >
             <div class="flashcard-front">
-              <p>{{ flashcard.question }}</p>
+              <span class="flashcard-face-label">
+                Question · {{ index + 1 }}/{{ flashcards.length }}
+              </span>
+              <p class="flashcard-text">{{ flashcard.question }}</p>
+              <span class="flashcard-hint">
+                <v-icon size="14">mdi-gesture-tap</v-icon>
+                Tap to reveal
+              </span>
             </div>
             <div class="flashcard-back">
-              <p>{{ flashcard.answer }}</p>
+              <span class="flashcard-face-label flashcard-face-label--back">
+                Answer · {{ index + 1 }}/{{ flashcards.length }}
+              </span>
+              <p class="flashcard-text">{{ flashcard.answer }}</p>
+              <span class="flashcard-hint flashcard-hint--back">
+                <v-icon size="14">mdi-gesture-tap</v-icon>
+                Tap to flip back
+              </span>
             </div>
           </div>
         </div>
-        <input
-          v-model="flashcardQuestion"
-          placeholder="Enter question" aria-label="Enter question"
-          @keyup.enter="addFlashcard"
-          required
-        />
-        <input
-          v-model="flashcardAnswer"
-          placeholder="Enter answer" aria-label="Enter answer"
-          @keyup.enter="addFlashcard"
-          required
-        />
-        <button @click="addFlashcard" class="action-button">
-          Add Flashcard
-        </button>
+        <div class="flashcard-composer">
+          <input
+            v-model="flashcardQuestion"
+            placeholder="Enter question"
+            aria-label="Enter question"
+            @keyup.enter="addFlashcard"
+            required
+          />
+          <input
+            v-model="flashcardAnswer"
+            placeholder="Enter answer"
+            aria-label="Enter answer"
+            @keyup.enter="addFlashcard"
+            required
+          />
+          <button @click="addFlashcard" class="action-button flashcard-add">
+            <v-icon size="18">mdi-plus</v-icon>
+            Add Flashcard
+          </button>
+        </div>
       </div>
 
       <!-- Full Calculator UI -->
@@ -1948,10 +1981,60 @@ export default {
 }
 
 /* ---- Flashcards ---- */
+.flashcard-count {
+  margin: 0 0 var(--ss-space-2);
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.flashcard-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-1);
+  margin-bottom: var(--ss-space-4);
+  padding: var(--ss-space-6) var(--ss-space-4);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  text-align: center;
+}
+
+.flashcard-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.flashcard-empty-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-weight: var(--ss-font-weight-bold);
+}
+
+.flashcard-empty-text {
+  max-width: 300px;
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.55;
+}
+
 .flashcard {
-  margin-top: var(--ss-space-4);
-  perspective: 1000px;
+  margin-bottom: var(--ss-space-3);
+  perspective: 1200px;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .flashcard:focus-visible {
@@ -1963,9 +2046,9 @@ export default {
 .flashcard-inner {
   position: relative;
   width: 100%;
-  height: 120px;
+  height: 168px;
   text-align: center;
-  transition: transform 0.6s ease;
+  transition: transform 0.55s cubic-bezier(0.4, 0.1, 0.2, 1);
   transform-style: preserve-3d;
 }
 
@@ -1978,30 +2061,112 @@ export default {
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--ss-space-4);
+  gap: var(--ss-space-2);
+  padding: var(--ss-space-5) var(--ss-space-4);
   border-radius: var(--ss-radius-lg);
   backface-visibility: hidden;
-  font-size: var(--ss-font-size-lg);
-  font-weight: var(--ss-font-weight-medium);
-  overflow-wrap: break-word;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
 }
 
 .flashcard-front {
   border: 1px solid var(--ss-border-strong);
-  background: var(--ss-surface-variant);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.14), transparent 65%),
+    var(--ss-surface-variant);
   color: var(--ss-text);
+  box-shadow: var(--ss-shadow-sm);
+}
+
+.flashcard:hover .flashcard-front {
+  border-color: var(--ss-primary);
 }
 
 .flashcard-back {
+  border: 1px solid var(--ss-primary-strong);
   background: linear-gradient(
     135deg,
     var(--ss-primary-strong),
     var(--ss-primary)
   );
   color: var(--ss-text-on-primary);
+  box-shadow: var(--ss-shadow-md);
   transform: rotateY(180deg);
+}
+
+.flashcard-face-label {
+  color: var(--ss-gold);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.flashcard-face-label--back {
+  color: var(--ss-text-on-primary);
+  opacity: 0.75;
+}
+
+.flashcard-text {
+  max-width: 100%;
+  max-height: 88px;
+  margin: 0;
+  overflow-y: auto;
+  font-size: var(--ss-font-size-lg);
+  font-weight: var(--ss-font-weight-semibold);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.flashcard-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ss-space-1);
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+}
+
+.flashcard-hint--back {
+  color: var(--ss-text-on-primary);
+  opacity: 0.75;
+}
+
+.flashcard-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-3);
+  margin-top: var(--ss-space-4);
+}
+
+.flashcard-card .flashcard-composer input {
+  margin-bottom: 0;
+}
+
+.flashcard-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
+}
+
+@media (max-width: 400px) {
+  .flashcard-inner {
+    height: 148px;
+  }
+
+  .flashcard-text {
+    font-size: var(--ss-font-size-base);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard-inner {
+    transition: none;
+  }
 }
 
 /* ---- Calculator ---- */
