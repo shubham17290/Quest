@@ -135,14 +135,30 @@
           <h3>Pomodoro Timer</h3>
         </div>
         <p class="tool-description">Focus in 25-minute sprints with breaks.</p>
-        <div class="pomodoro">
-          <div class="timer-circle">
+        <div class="pomodoro" :class="{ 'pomodoro--running': isTimerRunning }">
+          <p class="pomodoro-status">
+            <span class="pomodoro-status-dot" aria-hidden="true" />
+            {{
+              isTimerRunning
+                ? "Focusing"
+                : timeLeft === "25:00"
+                  ? "Ready to focus"
+                  : "Paused"
+            }}
+            <span class="pomodoro-session">25 min session</span>
+          </p>
+          <div
+            class="timer-circle"
+            role="timer"
+            :aria-label="`Pomodoro timer, ${timeLeft} remaining`"
+          >
             <!-- SVG Progress Circle -->
             <svg
               width="120"
               height="120"
               viewBox="0 0 120 120"
               class="progress-circle"
+              aria-hidden="true"
             >
               <circle cx="60" cy="60" r="54" class="background-circle" />
               <circle
@@ -153,12 +169,25 @@
                 :style="{ strokeDashoffset: progress }"
               />
             </svg>
-            <p>{{ timeLeft }}</p>
+            <div class="timer-readout">
+              <p class="timer-time">{{ timeLeft }}</p>
+              <p class="timer-percent">
+                {{ Math.round((1 - progress / 339.292) * 100) }}% complete
+              </p>
+            </div>
           </div>
-          <button @click="toggleTimer">
-            {{ isTimerRunning ? "Pause" : "Start" }}
-          </button>
-          <button @click="resetTimer">Reset</button>
+          <div class="pomodoro-controls">
+            <button class="pomodoro-primary" @click="toggleTimer">
+              <v-icon size="18">
+                {{ isTimerRunning ? "mdi-pause" : "mdi-play" }}
+              </v-icon>
+              {{ isTimerRunning ? "Pause" : "Start" }}
+            </button>
+            <button class="pomodoro-reset" @click="resetTimer">
+              <v-icon size="18">mdi-restart</v-icon>
+              Reset
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1555,11 +1584,58 @@ export default {
   text-align: center;
 }
 
+.pomodoro-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  margin: 0 0 var(--ss-space-4);
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-semibold);
+}
+
+.pomodoro-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ss-text-subtle);
+}
+
+.pomodoro--running .pomodoro-status {
+  color: var(--ss-mint);
+}
+
+.pomodoro--running .pomodoro-status-dot {
+  background: var(--ss-primary);
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18);
+}
+
+.pomodoro-session {
+  padding: 2px var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-pill);
+  color: var(--ss-gold);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-semibold);
+}
+
 .timer-circle {
   position: relative;
-  width: 140px;
-  height: 140px;
-  margin: var(--ss-space-2) auto var(--ss-space-5);
+  width: 176px;
+  height: 176px;
+  margin: 0 auto var(--ss-space-5);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(52, 211, 153, 0.12), transparent 68%),
+    var(--ss-bg-elevated);
+  box-shadow: inset 0 0 0 1px var(--ss-border);
+}
+
+.pomodoro--running .timer-circle {
+  box-shadow:
+    inset 0 0 0 1px var(--ss-border-strong),
+    0 0 36px rgba(52, 211, 153, 0.16);
 }
 
 .timer-circle svg {
@@ -1573,33 +1649,62 @@ export default {
 .background-circle {
   fill: none;
   stroke: var(--ss-surface-variant);
-  stroke-width: 12;
+  stroke-width: 9;
 }
 
 .progress-bar {
   fill: none;
   stroke: var(--ss-primary);
-  stroke-width: 12;
+  stroke-width: 9;
   stroke-linecap: round;
   stroke-dasharray: 339.292;
-  transition: stroke-dashoffset var(--ss-transition-slow);
+  transition: stroke-dashoffset 1s linear;
 }
 
-.timer-circle p {
+.timer-readout {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: var(--ss-space-1);
+}
+
+.timer-time {
   margin: 0;
   color: var(--ss-text);
-  font-size: var(--ss-font-size-3xl);
-  font-weight: var(--ss-font-weight-bold);
-  line-height: 140px;
+  font-size: 2.6rem;
+  font-weight: var(--ss-font-weight-extrabold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.timer-percent {
+  margin: 0;
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pomodoro-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ss-space-3);
 }
 
 .pomodoro button {
-  margin: 0 var(--ss-space-1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
   padding: var(--ss-space-3) var(--ss-space-6);
   border: 1px solid var(--ss-border-strong);
-  border-radius: var(--ss-radius-md);
+  border-radius: var(--ss-radius-pill);
   background: var(--ss-surface-variant);
   color: var(--ss-text);
   font-family: inherit;
@@ -1607,22 +1712,61 @@ export default {
   cursor: pointer;
   transition:
     background-color var(--ss-transition-base),
-    border-color var(--ss-transition-base);
+    border-color var(--ss-transition-base),
+    transform var(--ss-transition-fast);
 }
 
-.pomodoro button:first-of-type {
+.pomodoro .pomodoro-primary {
+  min-width: 132px;
+  justify-content: center;
   border-color: transparent;
   background: var(--ss-primary);
   color: var(--ss-text-on-primary);
 }
 
-.pomodoro button:hover {
+.pomodoro .pomodoro-primary:hover {
+  background: var(--ss-primary-hover);
+}
+
+.pomodoro .pomodoro-reset:hover {
   border-color: var(--ss-primary);
+  background: var(--ss-surface-hover);
+}
+
+.pomodoro button:active {
+  transform: scale(0.98);
 }
 
 .pomodoro button:focus-visible {
   outline: none;
   box-shadow: var(--ss-shadow-focus);
+}
+
+@media (max-width: 400px) {
+  .timer-circle {
+    width: 152px;
+    height: 152px;
+  }
+
+  .timer-time {
+    font-size: 2.2rem;
+  }
+
+  .pomodoro-controls button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar,
+  .pomodoro button {
+    transition: none;
+  }
+
+  .pomodoro button:active {
+    transform: none;
+  }
 }
 
 /* ---- To-do ---- */
