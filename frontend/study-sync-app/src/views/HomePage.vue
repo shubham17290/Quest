@@ -551,6 +551,7 @@
           <h3>Weather</h3>
         </div>
         <p class="tool-description">Check conditions before you head out.</p>
+        <div class="weather-composer">
         <div class="input-suggestions-container">
           <!-- Input Field for City -->
           <input
@@ -578,12 +579,16 @@
             </li>
           </ul>
         </div>
-        <button @click="getWeather" class="action-button">Check Weather</button>
+        <button @click="getWeather" class="action-button weather-check">
+          <v-icon size="18">mdi-weather-partly-cloudy</v-icon>
+          Check Weather
+        </button>
+        </div>
 
         <!-- Show loading spinner while fetching weather -->
-        <div v-if="isLoadingWeather" class="loading-container">
-          <span class="loading-spinner"></span>
-          <p>Loading weather data...</p>
+        <div v-if="isLoadingWeather" class="weather-loading" aria-live="polite">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <p>Loading weather data…</p>
         </div>
 
         <!-- Display weather details -->
@@ -689,22 +694,34 @@
         </div>
         <p class="tool-description">Measure how long you study today.</p>
         <div class="card-content">
-          <p class="tool-output">
-            Track your study time today
-          </p>
-          <div v-if="!isTrackingTime">
-            <button @click="startTimeTracking" class="action-button">
+          <div v-if="!isTrackingTime" class="tracker-idle">
+            <span class="tracker-icon" aria-hidden="true">
+              <v-icon size="28">mdi-timer-outline</v-icon>
+            </span>
+            <p class="tracker-idle-text">
+              Track your study time today
+            </p>
+            <button
+              @click="startTimeTracking"
+              class="action-button tracker-button"
+            >
+              <v-icon size="18">mdi-play</v-icon>
               Start Tracking
             </button>
           </div>
-          <div v-else>
-            <div class="tracked-time">
+          <div v-else class="tracker-running">
+            <p class="tracker-status">
+              <span class="tracker-dot" aria-hidden="true" />
+              Tracking now
+            </p>
+            <div class="tracked-time" role="timer" aria-label="Elapsed study time">
               {{ trackedTime }}
             </div>
             <button
               @click="stopTimeTracking"
-              class="action-button stop-button"
+              class="action-button stop-button tracker-button"
             >
+              <v-icon size="18">mdi-stop</v-icon>
               Stop Tracking
             </button>
           </div>
@@ -2912,10 +2929,6 @@ export default {
   box-shadow: var(--ss-shadow-md);
 }
 
-.suggestions-list li {
-  padding: 0;
-}
-
 .suggestion-option {
   display: block;
   width: 100%;
@@ -2947,12 +2960,68 @@ export default {
   color: var(--ss-mint);
 }
 
+.weather-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-3);
+}
+
+.weather-card .input-suggestions-container input {
+  margin-top: 0;
+  margin-bottom: 0;
+  min-height: 46px;
+}
+
+.weather-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
+}
+
+.weather-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-3);
+  margin-top: var(--ss-space-4);
+  padding: var(--ss-space-5) var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+}
+
+.weather-loading p {
+  margin: 0;
+}
+
 .weather-info {
   display: flex;
   align-items: center;
   gap: var(--ss-space-5);
-  margin-top: var(--ss-space-6);
+  margin-top: var(--ss-space-4);
+  padding: var(--ss-space-5);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(214, 178, 94, 0.14), transparent 55%),
+    var(--ss-bg-elevated);
   animation: fadeIn 0.5s ease-in-out;
+}
+
+.weather-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border: 1px solid rgba(214, 178, 94, 0.4);
+  border-radius: 50%;
+  background: rgba(214, 178, 94, 0.12);
 }
 
 .weather-icon svg {
@@ -3249,11 +3318,83 @@ export default {
 }
 
 /* ---- Time tracker ---- */
+.tracker-idle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-5) var(--ss-space-4);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  text-align: center;
+}
+
+.tracker-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.tracker-idle-text {
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+}
+
+.tracker-running {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-3);
+  padding: var(--ss-space-5) var(--ss-space-4);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.14), transparent 65%),
+    var(--ss-bg-elevated);
+  text-align: center;
+}
+
+.tracker-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ss-space-2);
+  margin: 0;
+  color: var(--ss-mint);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-semibold);
+}
+
+.tracker-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ss-primary);
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.18);
+}
+
+.tracker-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
+  width: 100%;
+}
+
 .tracked-time {
-  margin: var(--ss-space-5) 0;
+  margin: 0;
   color: var(--ss-mint);
   font-size: var(--ss-font-size-4xl);
   font-weight: var(--ss-font-weight-extrabold);
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
