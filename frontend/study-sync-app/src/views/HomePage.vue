@@ -81,51 +81,85 @@
 
       <div class="tools-grid">
       <!-- Music Recommendation Tool -->
-      <div class="tool-card">
+      <div class="tool-card music-card">
         <div class="tool-header">
           <v-icon color="primary">mdi-music</v-icon>
           <h3>Music Recommendations</h3>
         </div>
         <p class="tool-description">Find tracks that match your study mood.</p>
-        <input
-          v-model="mood"
-          type="text"
-          placeholder="Enter mood or search a song..." aria-label="Enter mood or search a song"
-          @keyup.enter="getMusicRecommendations"
-        />
-        <button @click="getMusicRecommendations" class="action-button">
-          Get Recommendations
-        </button>
+        <div class="music-composer">
+          <input
+            v-model="mood"
+            type="text"
+            placeholder="Enter mood or search a song..."
+            aria-label="Enter mood or search a song"
+            class="music-input"
+            @keyup.enter="getMusicRecommendations"
+          />
+          <button
+            @click="getMusicRecommendations"
+            class="action-button music-search"
+          >
+            <v-icon size="18">mdi-magnify</v-icon>
+            Get Recommendations
+          </button>
+        </div>
 
         <!-- Display loading spinner while fetching recommendations -->
-        <div v-if="isLoadingMusic" class="loading-container">
-          <span class="loading-spinner"></span>
-          <p>Fetching recommendations...</p>
+        <div v-if="isLoadingMusic" class="music-loading" aria-live="polite">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <p>Fetching recommendations…</p>
+        </div>
+
+        <div
+          v-else-if="musicRecommendations.length === 0"
+          class="music-empty"
+        >
+          <span class="music-empty-icon">
+            <v-icon size="28">mdi-music-note-outline</v-icon>
+          </span>
+          <p class="music-empty-title">No tracks yet</p>
+          <p class="music-empty-text">
+            Enter a mood or song above to get recommendations.
+          </p>
         </div>
 
         <!-- Display recommendations once loaded -->
-        <div
-          v-if="musicRecommendations.length && !isLoadingMusic"
-          class="music-list"
-        >
-          <div
-            class="music-track"
-            v-for="(track, index) in musicRecommendations"
-            :key="index"
-          >
-            <img :src="track.image_url" alt="Track Image" class="music-image" />
-            <div class="track-info">
-              <h4>{{ track.name }}</h4>
-              <p>{{ track.artist }}</p>
-              <a
-                :href="track.spotify_url"
-                target="_blank"
-                class="spotify-button"
-                >Listen on Spotify</a
-              >
-            </div>
+        <template v-else>
+          <p class="music-count">
+            {{ musicRecommendations.length }}
+            {{ musicRecommendations.length === 1 ? "track" : "tracks" }} for
+            your mood
+          </p>
+          <div class="music-list">
+            <article
+              class="music-track"
+              v-for="(track, index) in musicRecommendations"
+              :key="index"
+            >
+              <img
+                :src="track.image_url"
+                :alt="`Cover art for ${track.name}`"
+                class="music-image"
+                loading="lazy"
+              />
+              <div class="track-info">
+                <h4 class="track-name">{{ track.name }}</h4>
+                <p class="track-artist">{{ track.artist }}</p>
+                <a
+                  :href="track.spotify_url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="spotify-button"
+                  :aria-label="`Listen to ${track.name} on Spotify (opens in a new tab)`"
+                >
+                  <v-icon size="16">mdi-play-circle</v-icon>
+                  Listen on Spotify
+                </a>
+              </div>
+            </article>
           </div>
-        </div>
+        </template>
       </div>
 
       <!-- Pomodoro Timer -->
@@ -1754,10 +1788,101 @@ export default {
 }
 
 /* ---- Music ---- */
+.music-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-3);
+}
+
+.music-card .music-input {
+  margin-top: 0;
+  margin-bottom: 0;
+  min-height: 46px;
+}
+
+.music-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-2);
+  min-height: 44px;
+}
+
+.music-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-3);
+  margin-top: var(--ss-space-4);
+  padding: var(--ss-space-5) var(--ss-space-4);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+}
+
+.music-loading p {
+  margin: 0;
+}
+
+.music-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ss-space-1);
+  margin-top: var(--ss-space-4);
+  padding: var(--ss-space-6) var(--ss-space-4);
+  border: 1px dashed var(--ss-border-strong);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  text-align: center;
+}
+
+.music-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: 50%;
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
+}
+
+.music-empty-title {
+  margin: 0;
+  color: var(--ss-text);
+  font-weight: var(--ss-font-weight-bold);
+}
+
+.music-empty-text {
+  max-width: 300px;
+  margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-sm);
+  line-height: 1.55;
+}
+
+.music-count {
+  margin: var(--ss-space-4) 0 0;
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  font-weight: var(--ss-font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .music-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ss-space-2);
   width: 100%;
-  max-height: 400px;
-  margin-top: var(--ss-space-5);
+  max-height: 420px;
+  margin-top: var(--ss-space-3);
+  padding-right: var(--ss-space-1);
   overflow-y: auto;
   animation: fadeIn 0.5s ease-out;
 }
@@ -1766,54 +1891,100 @@ export default {
   display: flex;
   align-items: center;
   gap: var(--ss-space-4);
-  margin-bottom: var(--ss-space-3);
   padding: var(--ss-space-3);
   border: 1px solid var(--ss-border);
   border-radius: var(--ss-radius-lg);
-  background: var(--ss-surface-variant);
-  transition: border-color var(--ss-transition-base);
+  background: var(--ss-bg-elevated);
+  transition:
+    border-color var(--ss-transition-fast),
+    background-color var(--ss-transition-fast);
 }
 
 .music-track:hover {
   border-color: var(--ss-border-strong);
+  background: var(--ss-surface-hover);
 }
 
 .music-image {
+  flex-shrink: 0;
   width: 64px;
   height: 64px;
+  border: 1px solid var(--ss-border);
   border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
   object-fit: cover;
-  flex-shrink: 0;
 }
 
-.track-info h4 {
+.track-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.track-name {
   margin: 0 0 var(--ss-space-1);
   color: var(--ss-text);
   font-size: var(--ss-font-size-base);
-  overflow-wrap: break-word;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-.track-info p {
+.track-artist {
   margin: 0;
   color: var(--ss-text-muted);
   font-size: var(--ss-font-size-sm);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .spotify-button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ss-space-1);
+  min-height: 34px;
   margin-top: var(--ss-space-2);
-  padding: var(--ss-space-2) var(--ss-space-4);
+  padding: var(--ss-space-1) var(--ss-space-4);
+  border: 1px solid var(--ss-border-strong);
   border-radius: var(--ss-radius-pill);
   background: rgba(52, 211, 153, 0.14);
   color: var(--ss-mint);
   font-size: var(--ss-font-size-sm);
-  font-weight: var(--ss-font-weight-medium);
+  font-weight: var(--ss-font-weight-semibold);
   text-decoration: none;
-  transition: background-color var(--ss-transition-base);
+  transition:
+    background-color var(--ss-transition-fast),
+    border-color var(--ss-transition-fast);
 }
 
 .spotify-button:hover {
-  background: rgba(52, 211, 153, 0.24);
+  border-color: var(--ss-primary);
+  background: rgba(52, 211, 153, 0.26);
+}
+
+.spotify-button:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+}
+
+@media (max-width: 400px) {
+  .music-track {
+    gap: var(--ss-space-3);
+  }
+
+  .music-image {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-list {
+    animation: none;
+  }
+
+  .music-track,
+  .spotify-button {
+    transition: none;
+  }
 }
 
 /* ---- Pomodoro ---- */
