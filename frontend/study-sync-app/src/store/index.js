@@ -32,12 +32,11 @@ export default createStore({
     /* eslint-disable-next-line no-unused-vars */
     async register({ commit }, userData) {
       const { name, email, password } = userData;
-      const response = await api.post("/auth/register", {
+      await api.post("/auth/register", {
         name,
         email,
         password,
       });
-      console.log(response.data.message);
     },
     async login({ commit }, credentials) {
       const response = await api.post("/auth/login", credentials);

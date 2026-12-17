@@ -854,6 +854,8 @@ export default {
       motivationalQuote: "",
       weather: null,
       savedNotes: [],
+      noteContent: "",
+      city: "",
       isLoadingAI: false,
       isLoadingMusic: false,
       isTrackingTime: false,
@@ -900,6 +902,8 @@ export default {
   },
   beforeUnmount() {
     clearInterval(this.timerInterval); // Clear interval on component destruction
+    clearInterval(this.interval); // Pomodoro timer
+    clearInterval(this.trackingInterval); // Study-time tracker
   },
   methods: {
     updateDateTime() {
@@ -1360,6 +1364,11 @@ export default {
     },
     calculateResult() {
       try {
+        // Only digits and calculator operators may reach the evaluator
+        if (!/^[0-9+\-*/().%^\s]+$/.test(this.calcDisplay)) {
+          this.calcDisplay = "Error";
+          return;
+        }
         // Replace `^` with `**` for exponentiation
         let expression = this.calcDisplay.replace(/\^/g, "**");
 
@@ -1369,8 +1378,8 @@ export default {
         // Use Function constructor to safely evaluate the expression
         const result = Function(`"use strict"; return (${expression})`)();
 
-        // Check if the result is a valid number
-        if (!isNaN(result)) {
+        // Check if the result is a valid finite number (rejects 1/0 etc.)
+        if (Number.isFinite(result)) {
           this.calcDisplay = result.toString();
         } else {
           this.calcDisplay = "Error";
@@ -1386,7 +1395,7 @@ export default {
       try {
         // Parse the current display value and calculate its square root
         const value = parseFloat(this.calcDisplay);
-        if (!isNaN(value)) {
+        if (!isNaN(value) && value >= 0) {
           this.calcDisplay = Math.sqrt(value).toString(); // Update display with the square root
         } else {
           this.calcDisplay = "Error"; // Handle invalid input
@@ -1417,7 +1426,13 @@ export default {
       // Save to local storage
       const today = new Date().toDateString();
       const stored = localStorage.getItem("studyTimeData");
-      let timeData = stored ? JSON.parse(stored) : {};
+      let timeData = {};
+      try {
+        timeData = stored ? JSON.parse(stored) : {};
+      } catch (e) {
+        timeData = {};
+      }
+      if (!timeData || typeof timeData !== "object") timeData = {};
       timeData[today] = (timeData[today] || 0) + this.trackingSeconds;
       localStorage.setItem("studyTimeData", JSON.stringify(timeData));
       this.loadTotalStudyTime();
@@ -1428,7 +1443,13 @@ export default {
       const today = new Date().toDateString();
       const stored = localStorage.getItem("studyTimeData");
       if (stored) {
-        const timeData = JSON.parse(stored);
+        let timeData = {};
+        try {
+          timeData = JSON.parse(stored);
+        } catch (e) {
+          timeData = {};
+        }
+        if (!timeData || typeof timeData !== "object") timeData = {};
         const totalSeconds = timeData[today] || 0;
         const hours = Math.floor(totalSeconds / 3600);
         const minutes = Math.floor((totalSeconds % 3600) / 60);
@@ -1457,7 +1478,12 @@ export default {
     loadBookmarks() {
       const stored = localStorage.getItem("studyBookmarks");
       if (stored) {
-        this.bookmarks = JSON.parse(stored);
+        try {
+          const parsed = JSON.parse(stored);
+          this.bookmarks = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          this.bookmarks = [];
+        }
       }
     },
   },

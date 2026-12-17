@@ -249,6 +249,7 @@
             <v-btn
               :href="selectedMaterial.fileUrl"
               target="_blank"
+              rel="noopener noreferrer"
               color="primary"
               variant="text"
               size="small"
