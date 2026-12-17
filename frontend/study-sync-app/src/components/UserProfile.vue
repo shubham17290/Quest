@@ -1,12 +1,12 @@
 <template>
   <div class="profile-page">
-    <div v-if="isLoading" class="loading-container">
-      <div class="spinner"></div>
-      <p>Loading profile...</p>
+    <div v-if="isLoading" class="loading-container" role="status">
+      <v-progress-circular indeterminate color="primary" size="56" />
+      <p>Loading profile…</p>
     </div>
 
     <div v-else class="profile-container">
-      <div class="profile-header">
+      <header class="profile-header">
         <div class="avatar-container">
           <img
             :src="user.avatar || defaultAvatar"
@@ -15,96 +15,120 @@
           />
           <button
             class="avatar-edit-btn"
+            aria-label="Update avatar"
             @click="editAvatar"
             :disabled="isSaving"
           >
-            <span class="icon">📷</span>
+            <v-icon size="18">mdi-camera</v-icon>
           </button>
         </div>
+        <p class="page-eyebrow">Account</p>
         <h1 class="user-name">{{ user.name }}</h1>
         <p class="user-email">{{ user.email }}</p>
-      </div>
+      </header>
 
       <div class="profile-grid">
-        <div class="profile-card">
+        <section class="profile-card">
           <div class="card-header">
-            <span class="card-icon">👤</span>
-            <h3>Personal Info</h3>
+            <span class="card-icon">
+              <v-icon>mdi-account-outline</v-icon>
+            </span>
+            <h2>Personal Info</h2>
           </div>
           <div class="info-row">
-            <label>Name</label>
+            <label for="profile-name">Name</label>
             <div class="info-content">
               <input
                 v-if="isEditingName"
+                id="profile-name"
                 v-model="newName"
                 type="text"
                 :disabled="isSaving"
               />
               <span v-else>{{ user.name }}</span>
               <button
+                class="edit-btn"
+                :aria-label="isEditingName ? 'Save name' : 'Edit name'"
                 @click="isEditingName ? saveName() : editName()"
                 :disabled="isSaving"
               >
-                {{ isEditingName ? "✓" : "✏️" }}
+                <v-icon size="16">
+                  {{ isEditingName ? "mdi-check" : "mdi-pencil" }}
+                </v-icon>
               </button>
             </div>
           </div>
           <div class="info-row">
-            <label>Mood</label>
+            <label for="profile-mood">Mood</label>
             <div class="info-content">
               <input
                 v-if="isEditingMood"
+                id="profile-mood"
                 v-model="newMood"
                 type="text"
                 :disabled="isSaving"
               />
               <span v-else>{{ user.mood || "Not set" }}</span>
               <button
+                class="edit-btn"
+                :aria-label="isEditingMood ? 'Save mood' : 'Edit mood'"
                 @click="isEditingMood ? saveMood() : editMood()"
                 :disabled="isSaving"
               >
-                {{ isEditingMood ? "✓" : "✏️" }}
+                <v-icon size="16">
+                  {{ isEditingMood ? "mdi-check" : "mdi-pencil" }}
+                </v-icon>
               </button>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="profile-card">
+        <section class="profile-card">
           <div class="card-header">
-            <span class="card-icon">📚</span>
-            <h3>Courses</h3>
+            <span class="card-icon">
+              <v-icon>mdi-book-open-variant</v-icon>
+            </span>
+            <h2>Courses</h2>
           </div>
           <div class="info-row full">
             <div class="tags-container" v-if="!isEditingCourses">
-              <span v-for="course in user.courses" :key="course" class="tag">{{
-                course
-              }}</span>
+              <span v-for="course in user.courses" :key="course" class="tag">
+                {{ course }}
+              </span>
               <span
                 v-if="!user.courses || user.courses.length === 0"
                 class="empty"
-                >No courses</span
               >
+                No courses
+              </span>
             </div>
             <input
               v-else
               v-model="newCourses"
               type="text"
               placeholder="comma separated"
+              aria-label="Courses, comma separated"
               :disabled="isSaving"
             />
             <button
+              class="edit-btn edit-btn--wide"
               @click="isEditingCourses ? saveCourses() : editCourses()"
               :disabled="isSaving"
             >
-              {{ isEditingCourses ? "✓ Save" : "✏️ Edit" }}
+              <v-icon size="16">
+                {{ isEditingCourses ? "mdi-check" : "mdi-pencil" }}
+              </v-icon>
+              {{ isEditingCourses ? "Save" : "Edit" }}
             </button>
           </div>
-        </div>
+        </section>
 
-        <div class="profile-card">
+        <section class="profile-card">
           <div class="card-header">
-            <span class="card-icon">💡</span>
-            <h3>Interests</h3>
+            <span class="card-icon">
+              <v-icon>mdi-lightbulb-outline</v-icon>
+            </span>
+            <h2>Interests</h2>
           </div>
           <div class="info-row full">
             <div class="tags-container" v-if="!isEditingInterests">
@@ -112,57 +136,66 @@
                 v-for="interest in user.interests"
                 :key="interest"
                 class="tag"
-                >{{ interest }}</span
               >
+                {{ interest }}
+              </span>
               <span
                 v-if="!user.interests || user.interests.length === 0"
                 class="empty"
-                >No interests</span
               >
+                No interests
+              </span>
             </div>
             <input
               v-else
               v-model="newInterests"
               type="text"
               placeholder="comma separated"
+              aria-label="Interests, comma separated"
               :disabled="isSaving"
             />
             <button
+              class="edit-btn edit-btn--wide"
               @click="isEditingInterests ? saveInterests() : editInterests()"
               :disabled="isSaving"
             >
-              {{ isEditingInterests ? "✓ Save" : "✏️ Edit" }}
+              <v-icon size="16">
+                {{ isEditingInterests ? "mdi-check" : "mdi-pencil" }}
+              </v-icon>
+              {{ isEditingInterests ? "Save" : "Edit" }}
             </button>
           </div>
-        </div>
+        </section>
 
-        <div class="profile-card">
+        <section class="profile-card">
           <div class="card-header">
-            <span class="card-icon">⏰</span>
-            <h3>Available Times</h3>
+            <span class="card-icon">
+              <v-icon>mdi-clock-outline</v-icon>
+            </span>
+            <h2>Available Times</h2>
           </div>
           <div class="info-row full">
             <div class="tags-container" v-if="!isEditingAvailableTimes">
-              <span
-                v-for="time in user.availableTimes"
-                :key="time"
-                class="tag"
-                >{{ time }}</span
-              >
+              <span v-for="time in user.availableTimes" :key="time" class="tag">
+                {{ time }}
+              </span>
               <span
                 v-if="!user.availableTimes || user.availableTimes.length === 0"
                 class="empty"
-                >No times set</span
               >
+                No times set
+              </span>
             </div>
             <input
               v-else
               v-model="newAvailableTimes"
               type="text"
               placeholder="comma separated"
+              aria-label="Available times, comma separated"
               :disabled="isSaving"
             />
             <button
+              class="edit-btn edit-btn--wide"
               @click="
                 isEditingAvailableTimes
                   ? saveAvailableTimes()
@@ -170,28 +203,38 @@
               "
               :disabled="isSaving"
             >
-              {{ isEditingAvailableTimes ? "✓ Save" : "✏️ Edit" }}
+              <v-icon size="16">
+                {{ isEditingAvailableTimes ? "mdi-check" : "mdi-pencil" }}
+              </v-icon>
+              {{ isEditingAvailableTimes ? "Save" : "Edit" }}
             </button>
           </div>
-        </div>
+        </section>
       </div>
     </div>
 
     <div
       v-if="isEditingAvatar"
       class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Update avatar"
       @click.self="isEditingAvatar = false"
     >
       <div class="modal-content">
-        <h3>Update Avatar</h3>
+        <h2>Update Avatar</h2>
+        <label class="modal-label" for="avatar-url">Image URL</label>
         <input
+          id="avatar-url"
           v-model="newAvatar"
           type="url"
           placeholder="Enter image URL"
           :disabled="isSaving"
         />
         <div class="modal-actions">
-          <button @click="saveAvatar" :disabled="isSaving">Save</button>
+          <button @click="saveAvatar" :disabled="isSaving" class="save-btn">
+            Save
+          </button>
           <button @click="isEditingAvatar = false" class="cancel">
             Cancel
           </button>
@@ -441,8 +484,14 @@ export default {
 <style scoped>
 .profile-page {
   min-height: 100vh;
-  background: #f8f9fa;
-  padding: 32px 16px;
+  width: 100%;
+  padding: var(--ss-space-10) var(--ss-space-4) var(--ss-space-16);
+  background:
+    radial-gradient(720px 360px at 12% -80px, rgba(52, 211, 153, 0.14), transparent 65%),
+    radial-gradient(640px 320px at 92% 0, rgba(214, 178, 94, 0.08), transparent 60%),
+    var(--ss-bg);
+  color: var(--ss-text);
+  font-family: var(--ss-font-family);
 }
 
 .loading-container {
@@ -450,120 +499,154 @@ export default {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: var(--ss-space-4);
   min-height: 60vh;
-}
-
-.spinner {
-  width: 48px;
-  height: 48px;
-  border: 4px solid #e5e7eb;
-  border-top: 4px solid #667eea;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 16px;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  color: var(--ss-text-muted);
 }
 
 .profile-container {
-  max-width: 1200px;
+  max-width: var(--ss-container-max);
   margin: 0 auto;
 }
 
 .profile-header {
-  text-align: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 48px 32px;
-  border-radius: 20px;
-  margin-bottom: 32px;
-  color: white;
   position: relative;
+  margin-bottom: var(--ss-space-8);
+  padding: var(--ss-space-10) var(--ss-space-6);
+  overflow: hidden;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-xl);
+  background:
+    radial-gradient(560px 260px at 50% -120px, rgba(52, 211, 153, 0.22), transparent 65%),
+    radial-gradient(420px 200px at 88% 0, rgba(214, 178, 94, 0.12), transparent 60%),
+    var(--ss-surface);
+  box-shadow: var(--ss-shadow-md);
+  text-align: center;
 }
 
 .avatar-container {
   position: relative;
   display: inline-block;
-  margin-bottom: 16px;
+  margin-bottom: var(--ss-space-4);
 }
 
 .avatar {
   width: 120px;
   height: 120px;
+  border: 3px solid var(--ss-primary);
   border-radius: 50%;
-  border: 4px solid white;
   object-fit: cover;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--ss-shadow-md);
+  background: var(--ss-surface-variant);
 }
 
 .avatar-edit-btn {
   position: absolute;
-  bottom: 0;
   right: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 40px;
   height: 40px;
+  border: 1px solid var(--ss-border-strong);
   border-radius: 50%;
-  background: white;
-  border: none;
+  background: var(--ss-bg-elevated);
+  color: var(--ss-primary);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  font-size: 18px;
+  box-shadow: var(--ss-shadow-sm);
+  transition:
+    background var(--ss-transition-fast),
+    transform var(--ss-transition-fast);
+}
+
+.avatar-edit-btn:hover:not(:disabled) {
+  background: var(--ss-surface-hover);
+  transform: translateY(-1px);
+}
+
+.avatar-edit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-eyebrow {
+  margin: 0 0 var(--ss-space-2);
+  color: var(--ss-gold);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .user-name {
-  font-size: 2em;
-  font-weight: 700;
-  margin: 0 0 8px 0;
+  margin: 0 0 var(--ss-space-1);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-3xl);
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .user-email {
-  opacity: 0.9;
-  font-size: 1em;
   margin: 0;
+  color: var(--ss-text-muted);
+  font-size: var(--ss-font-size-base);
+  overflow-wrap: anywhere;
 }
 
 .profile-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: var(--ss-space-6);
 }
 
 .profile-card {
-  background: white;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: var(--ss-space-6);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface);
+  box-shadow: var(--ss-shadow-sm);
 }
 
 .card-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 2px solid #f1f3f5;
+  gap: var(--ss-space-3);
+  margin-bottom: var(--ss-space-5);
+  padding-bottom: var(--ss-space-4);
+  border-bottom: 1px solid var(--ss-border);
 }
 
 .card-icon {
-  font-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-md);
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
 }
 
-.card-header h3 {
+.card-header h2 {
   margin: 0;
-  font-size: 1.25em;
-  font-weight: 600;
-  color: #1e293b;
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-lg);
+  font-weight: 700;
 }
 
 .info-row {
-  margin-bottom: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--ss-space-3);
+  margin-bottom: var(--ss-space-4);
+}
+
+.info-row:last-child {
+  margin-bottom: 0;
 }
 
 .info-row.full {
@@ -572,160 +655,251 @@ export default {
 }
 
 .info-row label {
-  font-weight: 600;
-  color: #64748b;
-  font-size: 0.9em;
-  min-width: 80px;
+  min-width: 64px;
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .info-content {
   display: flex;
-  align-items: center;
-  gap: 8px;
   flex: 1;
+  align-items: center;
+  gap: var(--ss-space-2);
+  min-width: 0;
 }
 
 .info-content span {
   flex: 1;
-  color: #1e293b;
+  color: var(--ss-text);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .info-content input,
-.info-row input {
+.info-row input,
+.modal-content input {
+  box-sizing: border-box;
   flex: 1;
-  padding: 8px 12px;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
-  font-size: 0.95em;
+  min-width: 0;
+  padding: var(--ss-space-2) var(--ss-space-3);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-sm);
+  background: var(--ss-bg-elevated);
+  color: var(--ss-text);
+  font-family: inherit;
+  font-size: var(--ss-font-size-sm);
   outline: none;
-  transition: border-color 0.2s;
+  transition:
+    border-color var(--ss-transition-fast),
+    box-shadow var(--ss-transition-fast);
 }
 
 .info-content input:focus,
-.info-row input:focus {
-  border-color: #667eea;
+.info-row input:focus,
+.modal-content input:focus {
+  border-color: var(--ss-primary);
+  box-shadow: var(--ss-shadow-focus);
 }
 
-.info-content button,
-.info-row button {
-  padding: 6px 12px;
-  background: #667eea;
-  color: white;
-  border: none;
-  border-radius: 8px;
+.info-content input:disabled,
+.info-row input:disabled,
+.modal-content input:disabled {
+  opacity: 0.55;
+}
+
+.edit-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ss-space-1);
+  min-width: 36px;
+  height: 36px;
+  padding: 0 var(--ss-space-2);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-sm);
+  background: var(--ss-surface-variant);
+  color: var(--ss-mint);
   cursor: pointer;
-  font-size: 0.9em;
-  font-weight: 500;
-  transition: all 0.2s;
+  font-family: inherit;
+  font-size: var(--ss-font-size-sm);
+  font-weight: 600;
+  transition:
+    background var(--ss-transition-fast),
+    border-color var(--ss-transition-fast);
 }
 
-.info-content button:hover,
-.info-row button:hover {
-  background: #5568d3;
-  transform: translateY(-1px);
+.edit-btn:hover:not(:disabled) {
+  border-color: var(--ss-border-strong);
+  background: var(--ss-surface-hover);
 }
 
-.info-content button:disabled,
-.info-row button:disabled {
+.edit-btn:focus-visible,
+.avatar-edit-btn:focus-visible,
+.modal-actions button:focus-visible {
+  outline: none;
+  box-shadow: var(--ss-shadow-focus);
+}
+
+.edit-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.edit-btn--wide {
+  align-self: flex-start;
+  padding: 0 var(--ss-space-4);
 }
 
 .tags-container {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--ss-space-2);
+  margin-bottom: var(--ss-space-4);
 }
 
 .tag {
   display: inline-block;
-  padding: 6px 14px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border-radius: 20px;
-  font-size: 0.85em;
+  padding: var(--ss-space-1) var(--ss-space-3);
+  border: 1px solid var(--ss-border-strong);
+  border-radius: var(--ss-radius-pill);
+  background: var(--ss-surface-variant);
+  color: var(--ss-mint);
+  font-size: var(--ss-font-size-sm);
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .empty {
-  color: #94a3b8;
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-sm);
   font-style: italic;
-  font-size: 0.9em;
 }
 
 .modal {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
+  padding: var(--ss-space-4);
+  background: rgba(3, 6, 5, 0.72);
 }
 
 .modal-content {
-  background: white;
-  padding: 32px;
-  border-radius: 16px;
-  max-width: 400px;
-  width: 90%;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 420px;
+  padding: var(--ss-space-6);
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-bg-elevated);
+  box-shadow: var(--ss-shadow-lg);
 }
 
-.modal-content h3 {
-  margin: 0 0 20px 0;
-  color: #1e293b;
+.modal-content h2 {
+  margin: 0 0 var(--ss-space-4);
+  color: var(--ss-text);
+  font-size: var(--ss-font-size-xl);
+  font-weight: 700;
+}
+
+.modal-label {
+  display: block;
+  margin-bottom: var(--ss-space-2);
+  color: var(--ss-text-subtle);
+  font-size: var(--ss-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .modal-content input {
   width: 100%;
-  padding: 12px;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  font-size: 1em;
+  margin-bottom: var(--ss-space-5);
+  padding: var(--ss-space-3);
 }
 
 .modal-actions {
   display: flex;
-  gap: 12px;
+  gap: var(--ss-space-3);
 }
 
 .modal-actions button {
   flex: 1;
-  padding: 12px;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--ss-radius-sm);
   cursor: pointer;
-  transition: all 0.2s;
+  font-family: inherit;
+  font-weight: 700;
+  transition: background var(--ss-transition-fast);
 }
 
-.modal-actions button:first-child {
-  background: #667eea;
-  color: white;
+.modal-actions .save-btn {
+  background: var(--ss-primary);
+  color: var(--ss-text-on-primary);
 }
 
-.modal-actions button.cancel {
-  background: #e5e7eb;
-  color: #64748b;
+.modal-actions .save-btn:hover:not(:disabled) {
+  background: var(--ss-primary-hover);
 }
 
-@media (max-width: 768px) {
+.modal-actions .save-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.modal-actions .cancel {
+  border-color: var(--ss-border);
+  background: transparent;
+  color: var(--ss-text-muted);
+}
+
+.modal-actions .cancel:hover {
+  background: var(--ss-surface-hover);
+}
+
+@media (max-width: 599px) {
+  .profile-page {
+    padding: var(--ss-space-6) var(--ss-space-3) var(--ss-space-12);
+  }
+
   .profile-header {
-    padding: 32px 20px;
+    padding: var(--ss-space-8) var(--ss-space-4);
+  }
+
+  .avatar {
+    width: 96px;
+    height: 96px;
   }
 
   .user-name {
-    font-size: 1.5em;
+    font-size: var(--ss-font-size-2xl);
   }
 
-  .profile-grid {
-    grid-template-columns: 1fr;
+  .profile-card {
+    padding: var(--ss-space-5) var(--ss-space-4);
+  }
+
+  .info-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-edit-btn,
+  .edit-btn,
+  .modal-actions button {
+    transition: none;
+  }
+
+  .avatar-edit-btn:hover:not(:disabled) {
+    transform: none;
   }
 }
 </style>
