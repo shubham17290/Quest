@@ -61,10 +61,10 @@
                 data-animate
                 :style="getStaggerStyle(index, 90, 360)"
               >
-                <p>{{ stat.label }}</p>
                 <strong class="count-up" :data-counter-id="stat.id">
                   {{ formatCounter(stat) }}
                 </strong>
+                <p>{{ stat.label }}</p>
               </article>
             </div>
           </aside>
@@ -117,7 +117,7 @@
             data-animate
             :style="getStaggerStyle(index, 75, 300)"
           >
-            <p class="pillar-icon">{{ feature.icon }}</p>
+            <span class="pillar-icon" aria-hidden="true"><v-icon size="26">{{ feature.icon }}</v-icon></span>
             <h3>{{ feature.title }}</h3>
             <p class="pillar-text">{{ feature.description }}</p>
             <ul>
@@ -294,7 +294,7 @@
 
           <div class="footer-column">
             <h3>Contact</h3>
-            <p>Support: hoangson091104@gmail.com</p>
+            <p>Support: <a class="footer-mail" href="mailto:hoangson091104@gmail.com">hoangson091104@gmail.com</a></p>
             <p>Available across desktop and mobile.</p>
             <p>Built for focused, accountable learners.</p>
           </div>
@@ -399,7 +399,7 @@ export default {
       ],
       featurePillars: [
         {
-          icon: "📘",
+          icon: "mdi-calendar-check-outline",
           title: "Intelligent Planning",
           description:
             "Build balanced weekly plans using workload-aware scheduling and priority scoring.",
@@ -410,7 +410,7 @@ export default {
           ],
         },
         {
-          icon: "🧠",
+          icon: "mdi-brain",
           title: "Retention Toolkit",
           description:
             "Turn notes into quizzes and spaced repetition sets that reinforce long-term recall.",
@@ -421,7 +421,7 @@ export default {
           ],
         },
         {
-          icon: "📈",
+          icon: "mdi-chart-line",
           title: "Progress Visibility",
           description:
             "Track completion rates, session quality, and consistency trends with clear dashboards.",
@@ -432,7 +432,7 @@ export default {
           ],
         },
         {
-          icon: "⏱️",
+          icon: "mdi-timer-outline",
           title: "Focus Execution",
           description:
             "Use timers, session templates, and quick task capture to run concentrated blocks.",
@@ -443,7 +443,7 @@ export default {
           ],
         },
         {
-          icon: "🤝",
+          icon: "mdi-account-group-outline",
           title: "Collaborative Momentum",
           description:
             "Coordinate with peers, share resources, and maintain accountability across study groups.",
@@ -454,7 +454,7 @@ export default {
           ],
         },
         {
-          icon: "🛡️",
+          icon: "mdi-shield-check-outline",
           title: "Operational Reliability",
           description:
             "Run your study operations on a stable and well-organized platform with secure defaults.",
@@ -927,11 +927,12 @@ export default {
 
 .typed-line {
   margin-top: 0.2rem;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.14rem;
   min-height: 1.2em;
+  text-align: left;
 }
 
 .typed-word {
@@ -1189,8 +1190,16 @@ export default {
 }
 
 .pillar-icon {
-  font-size: 1.5rem;
-  margin-bottom: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0.9rem;
+  border: 1px solid var(--ss-border);
+  border-radius: var(--ss-radius-lg);
+  background: var(--ss-surface-variant);
+  color: var(--ss-primary);
 }
 
 .pillar-card h3 {
@@ -1458,7 +1467,21 @@ export default {
   line-height: 1.5;
 }
 
-.footer-link:hover {
+.footer-link:hover,
+.footer-link:focus-visible {
+  color: var(--ss-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer-mail {
+  color: var(--ss-mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.footer-mail:hover {
   color: var(--ss-primary);
 }
 

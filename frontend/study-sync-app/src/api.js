@@ -61,4 +61,14 @@ api.interceptors.response.use(
   },
 );
 
+// Wake the serverless backend early (cold starts can take ~15s) so the
+// first real request (login/register) does not feel stuck.
+let warmedUp = false;
+export function warmUpBackend() {
+  if (warmedUp) return;
+  warmedUp = true;
+  const origin = API_BASE_URL.replace(/\/api\/?$/, "");
+  fetch(origin + "/", { method: "GET" }).catch(() => {});
+}
+
 export default api;
