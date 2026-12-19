@@ -113,6 +113,19 @@ export default {
       this.showConfirmPassword = !this.showConfirmPassword;
     },
     async submitRegister() {
+      if (!this.name || !this.email || !this.password || !this.confirmPassword) {
+        this.errorMessage = "Please fill in all required fields.";
+        return;
+      }
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailPattern.test(this.email)) {
+        this.errorMessage = "Please enter a valid email address.";
+        return;
+      }
+      if (this.password.length < 8) {
+        this.errorMessage = "Password must be at least 8 characters.";
+        return;
+      }
       if (this.password !== this.confirmPassword) {
         this.errorMessage = "Passwords do not match.";
         return;
@@ -131,13 +144,21 @@ export default {
         this.$router.push("/login");
       } catch (error) {
         // Handle error: Display the message from the backend
-        this.errorMessage =
-          error.response && error.response.data && error.response.data.message
-            ? error.response.data.message
-            : error.code === "ECONNABORTED" || !error.response
-              ? "Server is taking too long to respond. Please wait a few seconds and try again."
-              : "Registration failed. Please try again.";
-        console.error("Error during registration:", error);
+        const status = error?.response?.status;
+        const serverMessage = error?.response?.data?.message;
+        if (status === 409) {
+          this.errorMessage = serverMessage || "An account with this email already exists.";
+        } else if (status === 429) {
+          this.errorMessage = serverMessage || "Too many requests. Please try again later.";
+        } else if (error.code === "ECONNABORTED") {
+          this.errorMessage =
+            "Server is taking too long to respond. Please wait a few seconds and try again.";
+        } else if (error?.request && !error?.response) {
+          this.errorMessage = "Network error. Please check your connection and try again.";
+        } else {
+          this.errorMessage = serverMessage || "Registration failed. Please try again.";
+        }
+        console.error("Registration failed");
       } finally {
         this.isLoading = false; // Reset loading state
       }

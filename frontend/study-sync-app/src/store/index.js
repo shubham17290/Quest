@@ -20,12 +20,17 @@ export default createStore({
     },
     SET_TOKEN(state, token) {
       state.token = token;
-      localStorage.setItem("token", token);
+      if (token) {
+        localStorage.setItem("token", token);
+      } else {
+        localStorage.removeItem("token");
+      }
     },
     CLEAR_SESSION(state) {
       state.user = null;
       state.token = null;
       localStorage.removeItem("token");
+      localStorage.removeItem("user");
     },
   },
   actions: {
@@ -44,11 +49,11 @@ export default createStore({
     },
     async fetchUserProfile({ commit }) {
       const response = await api.get("/profile");
-      commit("SET_USER", response.data);
+      commit("SET_USER", response.data.user || response.data);
     },
     async searchProfiles({ commit }, query) {
-      const response = await api.get(`/search?q=${query}`);
-      commit("SET_PROFILES", response.data);
+      const response = await api.get(`/search?q=${encodeURIComponent(query || "")}`);
+      commit("SET_PROFILES", response.data.profiles || response.data || []);
     },
     async fetchGroups({ commit }) {
       const response = await api.get("/groups");

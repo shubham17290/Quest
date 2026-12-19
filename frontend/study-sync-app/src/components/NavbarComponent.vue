@@ -277,13 +277,11 @@
 
 <script>
 import { mapGetters, mapActions } from "vuex";
-import axios from "axios"; // Assuming Axios is used for HTTP requests
 
 export default {
   data() {
     return {
       drawer: false, // For controlling the mobile menu drawer
-      tokenCheckInterval: null, // For managing the periodic validation interval
     };
   },
   computed: {
@@ -311,56 +309,13 @@ export default {
     closeDrawer() {
       this.drawer = false; // Close the navigation drawer
     },
-    logoutAndCloseDrawer() {
-      this.logout(); // Log out and update state
+    async logoutAndCloseDrawer() {
+      await this.logout(); // Log out and update state
       this.drawer = false; // Close the drawer
-    },
-    async fetchUserProfile() {
-      const token = localStorage.getItem("token"); // Retrieve the token
-      if (!token) {
-        this.forceLogout();
-        return;
-      }
-
-      try {
-        await axios.get(
-          "https://studysync-backend-api.vercel.app/api/profile",
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
-        );
-      } catch (error) {
-        console.error("Token validation failed:", error.message);
-
-        // Clear token and redirect
-        this.forceLogout();
+      if (this.$route.meta?.requiresAuth) {
+        this.$router.replace("/login");
       }
     },
-
-    forceLogout() {
-      // Clear the token
-      localStorage.removeItem("token");
-
-      this.logout(); // Log out to update the state
-
-      // Redirect to login only from protected pages
-      if (this.$route.path === "/home" || this.$route.path === "/profile") {
-        this.$router.replace("/login"); // Use Vue Router for SPA navigation
-      }
-    },
-  },
-  created() {
-    // Perform initial token validation
-    this.fetchUserProfile();
-
-    // Set up periodic validation every 5 seconds
-    this.tokenCheckInterval = setInterval(this.fetchUserProfile, 5000);
-  },
-  beforeUnmount() {
-    // Clear the interval to prevent memory leaks
-    if (this.tokenCheckInterval) {
-      clearInterval(this.tokenCheckInterval);
-    }
   },
 };
 </script>

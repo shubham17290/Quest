@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <main class="auth-page">
     <section class="auth-card" aria-label="Forgot password">
       <div class="auth-brand">
@@ -6,11 +6,16 @@
           <v-icon size="28">mdi-school</v-icon>
         </span>
         <p class="auth-eyebrow">Account recovery</p>
-        <h1 class="auth-title">Forgot Password</h1>
-        <p class="auth-subtitle">Verify your email, then choose a new password.</p>
+        <h1 class="auth-title">{{ hasToken ? "Reset Password" : "Forgot Password" }}</h1>
+        <p class="auth-subtitle">
+          {{ hasToken
+            ? "Choose a new password for your account."
+            : "Enter your email and we’ll send a password reset link if an account exists." }}
+        </p>
       </div>
       <v-form class="auth-form" @submit.prevent>
         <v-text-field
+          v-if="!hasToken"
           label="Email"
           v-model="email"
           type="email"
@@ -19,22 +24,20 @@
           variant="outlined"
           density="comfortable"
           required
-          @keydown.enter="verifyEmail"
+          @keydown.enter="requestReset"
         />
         <v-btn
-          v-if="!emailVerified"
+          v-if="!hasToken"
           color="primary"
           class="auth-submit"
           block
-          @click="verifyEmail"
+          :loading="loading"
+          @click="requestReset"
         >
-          Verify Email
+          Send Reset Link
         </v-btn>
-        <template v-if="emailVerified">
-          <p class="auth-alert auth-alert--success" role="status">
-            <v-icon size="18">mdi-check-circle-outline</v-icon>
-            <span>Email verified. Set your new password below.</span>
-          </p>
+
+        <template v-if="hasToken">
           <v-text-field
             label="New Password"
             v-model="newPassword"
@@ -46,7 +49,7 @@
             required
             :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
             @click:append-inner="togglePasswordVisibility"
-            @keydown.enter="handleForgotPassword"
+            @keydown.enter="handleResetPassword"
           />
           <v-text-field
             label="Confirm Password"
@@ -59,17 +62,19 @@
             required
             :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
             @click:append-inner="togglePasswordVisibility"
-            @keydown.enter="handleForgotPassword"
+            @keydown.enter="handleResetPassword"
           />
           <v-btn
             color="primary"
             class="auth-submit"
             block
-            @click="handleForgotPassword"
+            :loading="loading"
+            @click="handleResetPassword"
           >
             Reset Password
           </v-btn>
         </template>
+
         <p v-if="errorMessage" class="auth-alert auth-alert--error" role="alert">
           <v-icon size="18">mdi-alert-circle-outline</v-icon>
           <span>{{ errorMessage }}</span>
@@ -93,65 +98,113 @@
 
 <script>
 import axios from "axios";
+import { API_ENDPOINTS } from "@/config";
 
 export default {
   data() {
     return {
       email: "",
+      resetToken: "",
       newPassword: "",
       confirmPassword: "",
       showPassword: false,
-      emailVerified: false,
+      loading: false,
       errorMessage: null,
       successMessage: null,
     };
+  },
+  computed: {
+    hasToken() {
+      return Boolean(this.resetToken);
+    },
+  },
+  mounted() {
+    const tokenFromQuery = this.$route?.query?.token;
+    if (typeof tokenFromQuery === "string" && tokenFromQuery) {
+      this.resetToken = tokenFromQuery;
+      // Remove sensitive token from the address bar/history after capture.
+      this.$router.replace({ path: this.$route.path, query: {} });
+    }
+
+    // Reduce risk of leaking reset token via referrer on this page.
+    let meta = document.querySelector('meta[name="referrer"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.setAttribute("name", "referrer");
+      document.head.appendChild(meta);
+    }
+    this._previousReferrerPolicy = meta.getAttribute("content");
+    meta.setAttribute("content", "no-referrer");
+  },
+  beforeUnmount() {
+    const meta = document.querySelector('meta[name="referrer"]');
+    if (!meta) return;
+    if (this._previousReferrerPolicy) {
+      meta.setAttribute("content", this._previousReferrerPolicy);
+    } else {
+      meta.setAttribute("content", "strict-origin-when-cross-origin");
+    }
   },
   methods: {
     togglePasswordVisibility() {
       this.showPassword = !this.showPassword;
     },
-    async verifyEmail() {
+    async requestReset() {
+      this.errorMessage = null;
+      this.successMessage = null;
+      if (!this.email) {
+        this.errorMessage = "Email is required.";
+        return;
+      }
+      this.loading = true;
       try {
-        const response = await axios.post(
-          "https://studysync-backend-api.vercel.app/api/auth/verify-email",
-          { email: this.email },
-        );
-
-        if (response.data.exists) {
-          this.emailVerified = true;
-          this.errorMessage = null;
-        } else {
-          this.errorMessage = "Email not found. Please check and try again.";
-          this.emailVerified = false;
-        }
+        const response = await axios.post(API_ENDPOINTS.AUTH.VERIFY_EMAIL, {
+          email: this.email,
+        });
+        this.successMessage =
+          response.data?.message ||
+          "If an account with that email exists, a password reset link has been sent.";
       } catch (error) {
-        console.error("Error verifying email:", error);
-        this.errorMessage = "An error occurred. Please try again.";
+        console.error("Error requesting password reset:", error);
+        this.errorMessage =
+          error.response?.data?.message ||
+          "Unable to process password reset request. Please try again.";
+      } finally {
+        this.loading = false;
       }
     },
-    async handleForgotPassword() {
+    async handleResetPassword() {
+      this.errorMessage = null;
+      this.successMessage = null;
       if (this.newPassword !== this.confirmPassword) {
         this.errorMessage = "Passwords do not match!";
         return;
       }
+      if (!this.newPassword || this.newPassword.length < 8) {
+        this.errorMessage = "Password must be at least 8 characters.";
+        return;
+      }
 
+      this.loading = true;
       try {
-        await axios.post(
-          "https://studysync-backend-api.vercel.app/api/auth/reset-password",
-          { email: this.email, newPassword: this.newPassword },
-        );
+        const response = await axios.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, {
+          token: this.resetToken,
+          newPassword: this.newPassword,
+        });
 
         this.successMessage =
+          response.data?.message ||
           "Password reset successfully. Redirecting to login...";
-        this.errorMessage = null;
-
-        // Delay before redirecting to login
         setTimeout(() => {
           this.$router.push("/login");
-        }, 2000); // 2-second delay for user to read the success message
+        }, 2000);
       } catch (error) {
         console.error("Error resetting password:", error);
-        this.errorMessage = "Failed to reset password. Please try again.";
+        this.errorMessage =
+          error.response?.data?.message ||
+          "Failed to reset password. Please try again.";
+      } finally {
+        this.loading = false;
       }
     },
   },
@@ -248,11 +301,6 @@ export default {
 
 .auth-submit :deep(.v-btn__content) {
   color: var(--ss-text-on-primary);
-}
-
-.auth-link-row {
-  margin: var(--ss-space-2) 0 0;
-  text-align: right;
 }
 
 .auth-link {

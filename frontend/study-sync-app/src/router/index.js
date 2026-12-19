@@ -61,9 +61,13 @@ router.beforeEach((to, from, next) => {
   const isAuthenticated = store.getters.isAuthenticated;
   if (to.meta.requiresAuth && !isAuthenticated) {
     next("/login");
-  } else {
-    next();
+    return;
   }
+  if (isAuthenticated && (to.path === "/login" || to.path === "/register")) {
+    next("/home");
+    return;
+  }
+  next();
 });
 
 export default router;

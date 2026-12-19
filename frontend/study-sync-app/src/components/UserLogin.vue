@@ -104,15 +104,22 @@ export default {
         // Redirect to dashboard on successful login
         this.$router.push("/home");
       } catch (error) {
-        // If an error occurs, set the error message
-        this.errorMessage =
-          error.response && error.response.data && error.response.data.message
-            ? error.response.data.message
-            : error.code === "ECONNABORTED" || !error.response
-              ? "Server is taking too long to respond. Please wait a few seconds and try again."
-              : "Invalid email or password";
-
-        console.error("Login error:", error);
+        const status = error?.response?.status;
+        const serverMessage = error?.response?.data?.message;
+        if (status === 429) {
+          this.errorMessage =
+            serverMessage || "Too many login attempts. Please try again later.";
+        } else if (status === 401) {
+          this.errorMessage = serverMessage || "Invalid email or password";
+        } else if (error.code === "ECONNABORTED") {
+          this.errorMessage =
+            "Server is taking too long to respond. Please wait a few seconds and try again.";
+        } else if (error?.request && !error?.response) {
+          this.errorMessage = "Network error. Please check your connection and try again.";
+        } else {
+          this.errorMessage = serverMessage || "Login failed. Please try again.";
+        }
+        console.error("Login failed");
       } finally {
         this.isLoading = false; // Reset loading state
       }

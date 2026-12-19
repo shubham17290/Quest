@@ -1,8 +1,5 @@
 import axios from "axios";
-
-// API Configuration - Update this to your deployed backend URL
-const API_BASE_URL =
-  process.env.VUE_APP_API_URL || "https://studysync-backend-api.vercel.app/api";
+import { API_BASE_URL } from "./config";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -35,19 +32,24 @@ api.interceptors.response.use(
     if (error.response) {
       // Server responded with error status
       switch (error.response.status) {
-        case 401:
-          // Unauthorized - clear token and redirect to login
+        case 401: {
+          // Unauthorized - clear stale auth state and redirect to login.
           localStorage.removeItem("token");
           localStorage.removeItem("user");
-          if (window.location.pathname !== "/login") {
+          const publicAuthPaths = ["/login", "/register", "/forgot-password", "/"];
+          if (!publicAuthPaths.includes(window.location.pathname)) {
             window.location.href = "/login";
           }
           break;
+        }
         case 403:
           console.error("Access forbidden");
           break;
         case 404:
           console.error("Resource not found");
+          break;
+        case 429:
+          console.error("Rate limited");
           break;
         case 500:
           console.error("Server error");
