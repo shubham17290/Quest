@@ -810,7 +810,6 @@
     </section>
   </div>
 </template><script>
-import axios from "axios";
 import api from "../api";
 import { mapState } from "vuex";
 import { marked } from "marked";
@@ -950,8 +949,8 @@ export default {
         return;
       }
       try {
-        const response = await axios.get(
-          `https://studysync-backend-api.vercel.app/api/cities?query=${this.city}`,
+        const response = await api.get(
+          `/cities?query=${this.city}`,
         );
         this.citySuggestions = response.data.cities.map((city) => ({
           displayName: `${city.name}, ${city.state ? city.state + ", " : ""}${city.country}`,
@@ -976,8 +975,8 @@ export default {
         }
 
         // Make an API request to get the user's profile
-        const response = await axios.get(
-          "https://studysync-backend-api.vercel.app/api/profile",
+        const response = await api.get(
+          "/profile",
           {
             headers: {
               Authorization: `Bearer ${token}`,
@@ -1113,8 +1112,8 @@ export default {
           console.error("No token found");
           return;
         }
-        const response = await axios.get(
-          `https://studysync-backend-api.vercel.app/api/music?searchTerm=${this.mood}`,
+        const response = await api.get(
+          `/music?searchTerm=${this.mood}`,
           {
             headers: { Authorization: `Bearer ${token}` },
           },
@@ -1154,8 +1153,8 @@ export default {
         }
 
         // Call the backend API for weather data
-        const response = await axios.get(
-          `https://studysync-backend-api.vercel.app/api/weather?city=${this.city}`,
+        const response = await api.get(
+          `/weather?city=${this.city}`,
         );
 
         // Check if the response was successful and contains data
