@@ -3,13 +3,15 @@ const mongoose = require("mongoose");
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
-  password: { type: String, required: true },
+  password: { type: String, required: true, select: false },
   avatar: { type: String, default: null },
   interests: { type: [String], default: [] },
   availableTimes: { type: [String], default: [] },
   courses: { type: [String], default: [] },
   mood: { type: String, default: "happy" },
   groups: [{ type: mongoose.Schema.Types.ObjectId, ref: "Group" }],
+  passwordResetTokenHash: { type: String, select: false, default: null },
+  passwordResetExpires: { type: Date, select: false, default: null },
 });
 
 const groupSchema = new mongoose.Schema({

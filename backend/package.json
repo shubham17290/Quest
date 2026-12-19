@@ -10,7 +10,11 @@
     "vercel": "vercel",
     "vercel-prod": "vercel --prod",
     "vercel-build": "echo 'Building for Vercel'",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm run test:unit && npm run test:harness",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:integration": "node --test \"tests/integration/*.test.js\"",
+    "test:all": "npm run test && npm run test:integration",
+    "test:harness": "node __auth_hardening_test__.js"
   },
   "engines": {
     "node": ">=18.x"

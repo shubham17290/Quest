@@ -9,9 +9,16 @@ const {
 } = require("../models/models");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const { successMessages, errorMessages } = require("../views/views");
 const { getMusicRecommendation, chatWithAI } = require("../services/services");
 const { get } = require("axios");
+const {
+  sendPasswordResetEmail,
+  isEmailConfigured,
+} = require("../services/emailService");
+const { createRateLimiter } = require("../services/rateLimit");
+const { isValidObjectId, pickAllowedFields } = require("../services/security");
 
 /**
  * @swagger
@@ -184,14 +191,62 @@ exports.register = async (req, res) => {
  */
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
-    const user = await User.findOne({ email });
+    const email = normalizeEmail(req.body?.email);
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    const ip = getClientIp(req);
 
-    if (!user || !(await bcrypt.compare(password, user.password))) {
+    const ipCheck = loginIpLimiter.check(`ip:${ip}`);
+    if (!ipCheck.allowed) {
+      setRetryAfter(res, getRateLimitRetryAfter(ipCheck));
+      return res.status(429).json({
+        success: false,
+        message: "Too many login attempts. Please try again later.",
+      });
+    }
+
+    const accountKey = email ? `acct:${email}` : null;
+    const accountIpKey = email ? `acctip:${email}:${ip}` : null;
+
+    if (accountKey) {
+      const accountCheck = loginAccountLimiter.check(accountKey);
+      if (!accountCheck.allowed) {
+        setRetryAfter(res, getRateLimitRetryAfter(accountCheck));
+        return res.status(429).json({
+          success: false,
+          message: "Too many login attempts. Please try again later.",
+        });
+      }
+    }
+    if (accountIpKey) {
+      const accountIpCheck = loginAccountIpLimiter.check(accountIpKey);
+      if (!accountIpCheck.allowed) {
+        setRetryAfter(res, getRateLimitRetryAfter(accountIpCheck));
+        return res.status(429).json({
+          success: false,
+          message: "Too many login attempts. Please try again later.",
+        });
+      }
+    }
+
+    // Count this attempt toward the IP limiter.
+    loginIpLimiter.consume(`ip:${ip}`);
+
+    const user = email
+      ? await User.findOne({
+          email: { $regex: new RegExp(`^${escapeRegex(email)}$`, "i") },
+        }).select("+password")
+      : null;
+
+    if (!user || !password || !(await bcrypt.compare(password, user.password))) {
+      if (accountKey) loginAccountLimiter.consume(accountKey);
+      if (accountIpKey) loginAccountIpLimiter.consume(accountIpKey);
       return res
         .status(401)
         .json({ success: false, message: errorMessages.invalidCredentials });
     }
+
+    if (accountKey) loginAccountLimiter.reset(accountKey);
+    if (accountIpKey) loginAccountIpLimiter.reset(accountIpKey);
 
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
       expiresIn: "1h",
@@ -244,8 +299,23 @@ exports.login = async (req, res) => {
  */
 exports.getProfile = async (req, res) => {
   try {
-    const userId = req.params.userId || req.user.id;
-    const user = await User.findById(userId);
+    const requestedUserId = req.params.userId || req.user.id;
+    if (!isValidObjectId(requestedUserId)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid user ID" });
+    }
+
+    // Ownership check: users may only access their own profile.
+    if (String(requestedUserId) !== String(req.user.id)) {
+      return res
+        .status(403)
+        .json({ success: false, message: "Forbidden" });
+    }
+
+    const user = await User.findById(req.user.id).select(
+      "-password -passwordResetTokenHash -passwordResetExpires"
+    );
 
     if (!user) {
       return res
@@ -309,10 +379,41 @@ exports.getProfile = async (req, res) => {
  */
 exports.updateProfile = async (req, res) => {
   try {
-    const updateData = req.body;
-    const user = await User.findByIdAndUpdate(req.user.id, updateData, {
+    const allowedProfileFields = [
+      "name",
+      "avatar",
+      "interests",
+      "availableTimes",
+      "courses",
+      "mood",
+    ];
+    const raw = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+      ? req.body
+      : {};
+    const updateData = pickAllowedFields(raw, allowedProfileFields);
+
+    // Basic type validation for allowlisted fields.
+    if (updateData.name !== undefined && typeof updateData.name !== "string") {
+      return res.status(400).json({ success: false, message: "Invalid profile data" });
+    }
+    if (updateData.avatar !== undefined && typeof updateData.avatar !== "string" && updateData.avatar !== null) {
+      return res.status(400).json({ success: false, message: "Invalid profile data" });
+    }
+    if (updateData.mood !== undefined && typeof updateData.mood !== "string") {
+      return res.status(400).json({ success: false, message: "Invalid profile data" });
+    }
+    for (const arrField of ["interests", "availableTimes", "courses"]) {
+      if (updateData[arrField] !== undefined) {
+        if (!Array.isArray(updateData[arrField]) || updateData[arrField].some((v) => typeof v !== "string")) {
+          return res.status(400).json({ success: false, message: "Invalid profile data" });
+        }
+      }
+    }
+
+    const user = await User.findByIdAndUpdate(req.user.id, { $set: updateData }, {
       new: true,
-    });
+      runValidators: true,
+    }).select("-password -passwordResetTokenHash -passwordResetExpires");
 
     if (!user) {
       return res
@@ -370,8 +471,15 @@ exports.updateProfile = async (req, res) => {
  */
 exports.searchProfiles = async (req, res) => {
   try {
-    const query = req.query.q;
-    const profiles = await User.find({ name: new RegExp(query, "i") });
+    const query = String(req.query.q || "").trim();
+    if (!query) {
+      return res.status(400).json({ success: false, message: "Search query is required" });
+    }
+    // Escape regex special chars to avoid unsafe patterns.
+    const safeQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const profiles = await User.find({
+      name: new RegExp(safeQuery, "i"),
+    }).select("name avatar courses _id");
 
     if (!profiles.length) {
       return res
@@ -441,7 +549,19 @@ exports.searchProfiles = async (req, res) => {
 exports.createGroup = async (req, res) => {
   try {
     const { members, course } = req.body;
-    const group = new Group({ members, course });
+    if (!course || typeof course !== "string") {
+      return res.status(400).json({ success: false, message: "Course is required" });
+    }
+    const memberIds = Array.isArray(members) ? members : [];
+    const unique = [...new Set(memberIds.map((m) => String(m)))];
+    // Ensure creator is included and all IDs are valid.
+    unique.push(String(req.user.id));
+    const finalMembers = [...new Set(unique)];
+    if (finalMembers.some((id) => !isValidObjectId(id))) {
+      return res.status(400).json({ success: false, message: "Invalid member ID" });
+    }
+
+    const group = new Group({ members: finalMembers, course: course.trim() });
     await group.save();
 
     res
@@ -513,12 +633,20 @@ exports.createSession = async (req, res) => {
   try {
     const { date, mood } = req.body;
     const groupId = req.params.groupId;
+    if (!isValidObjectId(groupId)) {
+      return res.status(400).json({ success: false, message: "Invalid group ID" });
+    }
     const group = await Group.findById(groupId);
 
     if (!group) {
       return res
         .status(404)
-        .json({ success: false, message: errorMessages.groupCreationFailed });
+        .json({ success: false, message: "Group not found" });
+    }
+
+    const isMember = (group.members || []).some((m) => String(m) === String(req.user.id));
+    if (!isMember) {
+      return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
     group.studySessions.push({ date, mood });
@@ -803,11 +931,101 @@ exports.getCitySuggestions = async (req, res) => {
   }
 };
 
+const PASSWORD_RESET_TTL_MS = 15 * 60 * 1000;
+
+function getClientIp(req) {
+  const forwarded = req.headers?.["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || "unknown";
+}
+
+function normalizeEmail(email) {
+  return String(email || "").trim().toLowerCase();
+}
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hashResetToken(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+
+function generateResetToken() {
+  return crypto.randomBytes(32).toString("hex");
+}
+
+function isValidPassword(password) {
+  return typeof password === "string" && password.length >= 8 && password.length <= 128;
+}
+
+function buildPasswordResetUrl(token) {
+  const base = (process.env.FRONTEND_URL || process.env.APP_URL || "http://localhost:8080").replace(/\/$/, "");
+  return `${base}/forgot-password?token=${encodeURIComponent(token)}`;
+}
+
+function setRetryAfter(res, retryAfterSeconds) {
+  if (retryAfterSeconds && Number.isFinite(retryAfterSeconds)) {
+    res.set("Retry-After", String(Math.max(1, Math.ceil(retryAfterSeconds))));
+  }
+}
+
+function getRateLimitRetryAfter(result, fallbackSeconds = 60) {
+  return Math.max(1, Math.ceil(Number(result?.retryAfterSeconds) || fallbackSeconds));
+}
+
+// In-memory rate limiting (per process). Suitable for single-instance/dev.
+// Multi-instance production should use a shared store (e.g. Redis) behind the same interface.
+const loginIpLimiter = createRateLimiter({
+  name: "login-ip",
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  blockMs: 15 * 60 * 1000,
+  maxKeys: 10000,
+});
+const loginAccountLimiter = createRateLimiter({
+  name: "login-account",
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  blockMs: 15 * 60 * 1000,
+  maxKeys: 10000,
+});
+const loginAccountIpLimiter = createRateLimiter({
+  name: "login-account-ip",
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  blockMs: 15 * 60 * 1000,
+  maxKeys: 10000,
+});
+const passwordResetIpLimiter = createRateLimiter({
+  name: "password-reset-ip",
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  blockMs: 15 * 60 * 1000,
+  maxKeys: 10000,
+});
+const passwordResetEmailIpLimiter = createRateLimiter({
+  name: "password-reset-email-ip",
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  blockMs: 15 * 60 * 1000,
+  maxKeys: 10000,
+});
+const passwordResetEmailLimiter = createRateLimiter({
+  name: "password-reset-email",
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  blockMs: 60 * 60 * 1000,
+  maxKeys: 10000,
+});
+
 /**
  * @swagger
  * /api/auth/verify-email:
  *   post:
- *     summary: Verify if an email exists in the system
+ *     summary: Request a password reset link
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -823,46 +1041,132 @@ exports.getCitySuggestions = async (req, res) => {
  *                 format: email
  *     responses:
  *       200:
- *         description: Email exists
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                 exists:
- *                   type: boolean
- *                 message:
- *                   type: string
- *       404:
- *         description: Email not found
+ *         description: Generic success response (no account enumeration)
+ *       429:
+ *         description: Too many requests
  *       500:
- *         description: Server error
+ *         description: Server or email configuration error
  */
+const resetRequestLocks = new Map();
+
+async function withResetRequestLock(key, fn) {
+  const previous = resetRequestLocks.get(key) || Promise.resolve();
+  let release;
+  const current = new Promise((resolve) => {
+    release = resolve;
+  });
+  resetRequestLocks.set(key, previous.then(() => current));
+  await previous;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (resetRequestLocks.get(key) === current) {
+      resetRequestLocks.delete(key);
+    }
+  }
+}
+
 exports.verifyEmail = async (req, res) => {
   try {
-    const { email } = req.body;
-    const user = await User.findOne({ email });
-
-    if (user) {
-      return res.status(200).json({
-        success: true,
-        exists: true,
-        message: "Email verified successfully.",
-      });
-    } else {
-      return res.status(404).json({
+    const email = normalizeEmail(req.body?.email);
+    if (!email) {
+      return res.status(400).json({
         success: false,
-        exists: false,
-        message: "Email not found.",
+        message: "Email is required.",
       });
     }
+
+    const ip = getClientIp(req);
+    const ipKey = `ip:${ip}`;
+    const emailIpKey = `emailip:${email}:${ip}`;
+    const emailKey = `email:${email}`;
+
+    const ipCheck = passwordResetIpLimiter.check(ipKey);
+    if (!ipCheck.allowed) {
+      setRetryAfter(res, getRateLimitRetryAfter(ipCheck));
+      return res.status(429).json({
+        success: false,
+        message: "Too many password reset requests. Please try again later.",
+      });
+    }
+    const emailIpCheck = passwordResetEmailIpLimiter.check(emailIpKey);
+    if (!emailIpCheck.allowed) {
+      setRetryAfter(res, getRateLimitRetryAfter(emailIpCheck));
+      return res.status(429).json({
+        success: false,
+        message: "Too many password reset requests. Please try again later.",
+      });
+    }
+    const emailCheck = passwordResetEmailLimiter.check(emailKey);
+    if (!emailCheck.allowed) {
+      setRetryAfter(res, getRateLimitRetryAfter(emailCheck));
+      return res.status(429).json({
+        success: false,
+        message: "Too many password reset requests. Please try again later.",
+      });
+    }
+
+    // Consume limits before doing work (prevents abuse).
+    passwordResetIpLimiter.consume(ipKey);
+    passwordResetEmailIpLimiter.consume(emailIpKey);
+    passwordResetEmailLimiter.consume(emailKey);
+
+    if (!isEmailConfigured()) {
+      return res.status(503).json({
+        success: false,
+        message:
+          "Password reset email service is not configured. Please contact support.",
+      });
+    }
+
+    await withResetRequestLock(emailKey, async () => {
+      const user = await User.findOne({
+        email: { $regex: new RegExp(`^${escapeRegex(email)}$`, "i") },
+      }).select("+passwordResetTokenHash +passwordResetExpires");
+
+      if (!user) {
+        return;
+      }
+
+      const rawToken = generateResetToken();
+      const tokenHash = hashResetToken(rawToken);
+      const expiresAt = new Date(Date.now() + PASSWORD_RESET_TTL_MS);
+
+      // Atomic update invalidates previous token and avoids concurrent stale writes.
+      await User.updateOne(
+        { _id: user._id },
+        { $set: { passwordResetTokenHash: tokenHash, passwordResetExpires: expiresAt } }
+      );
+
+      const resetUrl = buildPasswordResetUrl(rawToken);
+      try {
+        await sendPasswordResetEmail({
+          to: user.email,
+          resetUrl,
+          expiresInMinutes: Math.round(PASSWORD_RESET_TTL_MS / 60000),
+        });
+      } catch (emailError) {
+        // Do not leave a token the user never received.
+        await User.updateOne(
+          { _id: user._id, passwordResetTokenHash: tokenHash },
+          { $set: { passwordResetTokenHash: null, passwordResetExpires: null } }
+        );
+        throw emailError;
+      }
+    });
+
+    // Generic response to avoid account enumeration.
+    return res.status(200).json({
+      success: true,
+      message:
+        "If an account with that email exists, a password reset link has been sent.",
+    });
   } catch (error) {
-    console.error("Email verification error:", error);
-    res.status(500).json({
+    console.error("Password reset request error:", error.message);
+    return res.status(500).json({
       success: false,
-      message: "Server error while verifying email.",
+      message: "Unable to process password reset request.",
     });
   }
 };
@@ -871,7 +1175,7 @@ exports.verifyEmail = async (req, res) => {
  * @swagger
  * /api/auth/reset-password:
  *   post:
- *     summary: Reset password for a verified email
+ *     summary: Reset password using a secure reset token
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -880,54 +1184,72 @@ exports.verifyEmail = async (req, res) => {
  *           schema:
  *             type: object
  *             required:
- *               - email
+ *               - token
  *               - newPassword
  *             properties:
- *               email:
+ *               token:
  *                 type: string
- *                 format: email
  *               newPassword:
  *                 type: string
  *     responses:
  *       200:
  *         description: Password reset successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                 message:
- *                   type: string
- *       404:
- *         description: Email not found
+ *       400:
+ *         description: Invalid or expired token / invalid password
  *       500:
  *         description: Server error
  */
 exports.resetPassword = async (req, res) => {
   try {
-    const { email, newPassword } = req.body;
-    const user = await User.findOne({ email });
+    const { token, newPassword } = req.body || {};
 
-    if (!user) {
-      return res.status(404).json({
+    if (!token || typeof token !== "string") {
+      return res.status(400).json({
         success: false,
-        message: "User with this email not found.",
+        message: "A valid reset token is required.",
       });
     }
 
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    user.password = hashedPassword;
-    await user.save();
+    if (!isValidPassword(newPassword)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be between 8 and 128 characters.",
+      });
+    }
 
-    res.status(200).json({
+    const tokenHash = hashResetToken(token);
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    // Atomic consume: only one concurrent request can succeed for the same token.
+    const user = await User.findOneAndUpdate(
+      {
+        passwordResetTokenHash: tokenHash,
+        passwordResetExpires: { $gt: new Date() },
+      },
+      {
+        $set: {
+          password: hashedPassword,
+          passwordResetTokenHash: null,
+          passwordResetExpires: null,
+        },
+      },
+      { new: false }
+    );
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "This password reset link is invalid or has expired.",
+      });
+    }
+
+    return res.status(200).json({
       success: true,
       message: "Password reset successfully.",
     });
   } catch (error) {
-    console.error("Password reset error:", error);
-    res.status(500).json({
+    console.error("Password reset error:", error.message);
+    return res.status(500).json({
       success: false,
       message: "Server error while resetting password.",
     });
@@ -990,12 +1312,22 @@ exports.updateStudyMaterial = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
-    const updates = req.body;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid material ID" });
+    }
+    const updates = pickAllowedFields(req.body || {}, [
+      "title",
+      "description",
+      "category",
+      "content",
+      "fileUrl",
+      "tags",
+    ]);
 
     const material = await StudyMaterial.findOneAndUpdate(
       { _id: id, userId },
-      { ...updates, updatedAt: Date.now() },
-      { new: true },
+      { $set: { ...updates, updatedAt: Date.now() } },
+      { new: true, runValidators: true },
     );
 
     if (!material) {
@@ -1019,6 +1351,9 @@ exports.deleteStudyMaterial = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid material ID" });
+    }
 
     const material = await StudyMaterial.findOneAndDelete({ _id: id, userId });
 
@@ -1092,7 +1427,12 @@ exports.submitQuizAttempt = async (req, res) => {
     const { score, totalQuestions } = req.body;
     const userId = req.user.id;
 
-    const quiz = await Quiz.findById(id);
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid quiz ID" });
+    }
+
+    // Ownership check: only quiz owner can record attempts.
+    const quiz = await Quiz.findOne({ _id: id, userId });
 
     if (!quiz) {
       return res
@@ -1124,6 +1464,9 @@ exports.deleteQuiz = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid quiz ID" });
+    }
 
     const quiz = await Quiz.findOneAndDelete({ _id: id, userId });
 
@@ -1240,11 +1583,23 @@ exports.updateGoal = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
-    const updates = req.body;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid goal ID" });
+    }
+    const updates = pickAllowedFields(req.body || {}, [
+      "title",
+      "description",
+      "targetDate",
+      "progress",
+      "completed",
+      "category",
+    ]);
 
-    const goal = await Goal.findOneAndUpdate({ _id: id, userId }, updates, {
-      new: true,
-    });
+    const goal = await Goal.findOneAndUpdate(
+      { _id: id, userId },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
 
     if (!goal) {
       return res
@@ -1267,6 +1622,9 @@ exports.deleteGoal = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid goal ID" });
+    }
 
     const goal = await Goal.findOneAndDelete({ _id: id, userId });
 
@@ -1355,11 +1713,25 @@ exports.updateEvent = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
-    const updates = req.body;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid event ID" });
+    }
+    const updates = pickAllowedFields(req.body || {}, [
+      "title",
+      "description",
+      "startDate",
+      "endDate",
+      "category",
+      "color",
+      "allDay",
+      "reminders",
+    ]);
 
-    const event = await Event.findOneAndUpdate({ _id: id, userId }, updates, {
-      new: true,
-    });
+    const event = await Event.findOneAndUpdate(
+      { _id: id, userId },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
 
     if (!event) {
       return res
@@ -1382,6 +1754,9 @@ exports.deleteEvent = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.id;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid event ID" });
+    }
 
     const event = await Event.findOneAndDelete({ _id: id, userId });
 
