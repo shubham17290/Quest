@@ -86,6 +86,7 @@
 
 <script>
 import { mapActions } from "vuex";
+import { warmUpBackend } from "../api";
 
 export default {
   data() {
@@ -99,6 +100,9 @@ export default {
       isLoading: false, // Loading state for register button
       errorMessage: null,
     };
+  },
+  mounted() {
+    warmUpBackend();
   },
   methods: {
     ...mapActions(["register"]),
@@ -130,7 +134,9 @@ export default {
         this.errorMessage =
           error.response && error.response.data && error.response.data.message
             ? error.response.data.message
-            : "Registration failed. Please try again.";
+            : error.code === "ECONNABORTED" || !error.response
+              ? "Server is taking too long to respond. Please wait a few seconds and try again."
+              : "Registration failed. Please try again.";
         console.error("Error during registration:", error);
       } finally {
         this.isLoading = false; // Reset loading state
