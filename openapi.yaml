@@ -4,10 +4,10 @@ info:
   version: 1.0.0
   description: API documentation for the StudySync app
   contact:
-    name: Son Nguyen
-    email: hoangson091104@gmail.com
+    name: Shubham Maurya
+    url: https://github.com/shubham17290/StudySync
 servers:
-  - url: https://studysync-study-buddy-app.onrender.com
+  - url: https://studysync-backend-api.vercel.app
 paths:
   /api/auth/register:
     post:

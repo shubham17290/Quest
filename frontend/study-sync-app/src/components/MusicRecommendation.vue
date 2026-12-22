@@ -23,8 +23,15 @@ export default {
   },
   methods: {
     async fetchMusic() {
-      const response = await api.get(`/music?mood=${this.mood}`);
-      this.tracks = response.data;
+      try {
+        const response = await api.get(
+          `/music?mood=${encodeURIComponent(this.mood)}`,
+        );
+        this.tracks = response.data.recommendations || [];
+      } catch (error) {
+        console.error("Error fetching music:", error);
+        this.tracks = [];
+      }
     },
   },
 };

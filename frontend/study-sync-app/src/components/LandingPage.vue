@@ -294,7 +294,7 @@
 
           <div class="footer-column">
             <h3>Contact</h3>
-            <p>Support: <a class="footer-mail" href="mailto:hoangson091104@gmail.com">hoangson091104@gmail.com</a></p>
+            <p>Support: <a class="footer-mail" href="https://github.com/shubham17290/StudySync/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a></p>
             <p>Available across desktop and mobile.</p>
             <p>Built for focused, accountable learners.</p>
           </div>

@@ -15,7 +15,7 @@ A full-stack productivity and study companion built with **Vue.js** and **Expres
 ![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)
 ![Deployed on Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?logo=vercel&logoColor=white)
-![Deployed on Render](https://img.shields.io/badge/Backend-Render-46E3B7?logo=render&logoColor=white)
+![Backend on Vercel](https://img.shields.io/badge/Backend-Vercel-000000?logo=vercel&logoColor=white)
 
 </div>
 
@@ -95,12 +95,17 @@ The app integrates several third-party services:
 | Component | URL |
 | --- | --- |
 | **Frontend** | [https://study-sync-app.vercel.app/](https://study-sync-app.vercel.app/) |
-| **Backend API** | [https://studysync-study-buddy-app.onrender.com](https://studysync-study-buddy-app.onrender.com/) |
+| **Backend API** | [https://studysync-backend-api.vercel.app](https://studysync-backend-api.vercel.app/) |
 
-The frontend is hosted on **Vercel** and communicates with the **Render**-hosted backend API for data retrieval and storage.
+Both the frontend and the backend API are hosted on **Vercel** as separate projects from this repository:
 
-> [!IMPORTANT]
-> **Cold-start notice:** The app may take **2–3 minutes** to load the backend logic. This is due to Render's free tier resource limits (0.1 CPU / 512 MB RAM). Thank you for your patience!
+| Vercel project | Root directory | Notes |
+| --- | --- | --- |
+| Frontend | `frontend/study-sync-app` | Vue CLI build; `vercel.json` rewrites deep links to `index.html` (history-mode router). |
+| Backend | `backend` | Serverless Express app (`src/server.js` via `backend/vercel.json`). |
+
+> [!NOTE]
+> The backend is serverless, so the first request after idle can take a few seconds (cold start). The frontend warms it up on the auth pages. Health check: `GET https://studysync-backend-api.vercel.app/health`.
 
 ---
 
@@ -202,7 +207,7 @@ The frontend is hosted on **Vercel** and communicates with the **Render**-hosted
 | **Docker** | Containerization |
 | **Jenkins** | CI/CD pipeline |
 | **Vercel** | Frontend hosting |
-| **Render** | Backend hosting |
+| **Vercel** | Backend hosting (serverless) |
 | **Google Gemini / OpenWeather** | External service providers |
 
 ---
@@ -213,7 +218,7 @@ The project is split into two main parts: the **frontend** (Vue.js + Vuetify) an
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v16+ recommended) and npm
+- [Node.js](https://nodejs.org/) (v18+; CI uses v20) and npm
 - [MongoDB](https://www.mongodb.com/) (local instance or Atlas URI)
 - API keys for Spotify, OpenWeather, and Google Gemini
 
@@ -258,7 +263,7 @@ Start the development server:
 npm run serve
 ```
 
-Open **`http://localhost:8081`** in your browser to view the app.
+Open **`http://localhost:8080`** in your browser to view the app.
 
 > ℹ️ The exact port may vary — check the terminal output from Vue CLI for the correct URL.
 
@@ -285,13 +290,31 @@ Create a `.env` file inside the `backend/` directory with the following keys:
 | `GEMINI_API_TOKEN` | Google Gemini API token |
 | `PORT` | Backend server port (default: `5000`) |
 | `MONGO_URI` | MongoDB connection string |
-| `AI_INSTRUCTION` | System instruction/prompt for the AI assistant |
+| `AI_INSTRUCTIONS` | System instruction/prompt for the AI assistant (`AI_INSTRUCTION` also accepted) |
+| `FRONTEND_URL` | Public frontend URL; used in password-reset links and allowed by CORS |
+| `BACKEND_URL` | Stable public backend URL shown in Swagger |
+| `CORS_ORIGINS` | Optional extra comma-separated browser origins allowed by CORS |
+| `EMAIL_FROM` + `RESEND_API_KEY` | Password-reset email via Resend (option A) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Password-reset email via SMTP (option B) |
 
-The frontend requires a single variable:
+The frontend uses:
 
 | Variable | Description |
 | --- | --- |
-| `VUE_APP_API_URL` | Base URL of the backend API (e.g. `http://localhost:5000/api`) |
+| `VUE_APP_API_URL` | Base URL of the backend API (e.g. `http://localhost:5000/api` locally, `https://studysync-backend-api.vercel.app/api` in production) |
+| `VUE_APP_BACKEND_URL` | Backend origin without `/api` (used for the dev proxy / warm-up) |
+
+See `backend/.env.example` and `frontend/study-sync-app/.env.example` for the full, commented lists. Never commit a real `.env`.
+
+### Verify before deploying
+
+```bash
+npm test        # backend unit + auth-hardening tests
+npm run lint    # frontend ESLint (no auto-fix)
+npm run build   # frontend production build
+# or all three:
+npm run check
+```
 
 ---
 
@@ -387,6 +410,7 @@ Authorization: Bearer <your-jwt-token>
 | `/profile` | `PUT` | Updates the profile information of the authenticated user. |
 | `/search` | `GET` | Searches for user profiles based on the query. |
 | `/weather` | `GET` | Fetches weather data for a given city. |
+| `/groups` | `GET` | Lists study groups the authenticated user belongs to. |
 | `/groups` | `POST` | Creates a new study group. |
 | `/groups/:groupId/sessions` | `POST` | Creates a new study session for the group. |
 | `/cities` | `GET` | Provides city suggestions based on a query. |
@@ -484,7 +508,7 @@ This listens on port `80` and forwards all incoming requests to the backend serv
 
 ## 🐳 Docker Configuration
 
-Docker files for both services are available in the `docker/` directory (`Dockerfile` and `docker-compose.yml`).
+Docker files live beside each service (`backend/Dockerfile`, `frontend/study-sync-app/Dockerfile`) with `docker-compose.yml` at the repository root. Set `JWT_SECRET` in your shell or a root `.env` first — compose refuses to start without it.
 
 ### Build & Run the Containers
 
@@ -492,7 +516,7 @@ Docker files for both services are available in the `docker/` directory (`Docker
 docker compose up --build
 ```
 
-Once the containers are up, the app is available at **`http://localhost:8081`**.
+Once the containers are up, the app is available at **`http://localhost:8080`** and the API at `http://localhost:5000`.
 
 ---
 

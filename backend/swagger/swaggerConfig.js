@@ -1,4 +1,15 @@
+const path = require("path");
 const swaggerJSDoc = require("swagger-jsdoc");
+
+// Prefer an explicit, stable backend URL. Never use VERCEL_URL: it is the
+// per-deployment host, which changes on every deploy and may sit behind
+// deployment protection, breaking "Try it out" in Swagger UI.
+const serverUrl = (
+  process.env.BACKEND_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://studysync-backend-api.vercel.app"
+    : "http://localhost:5000")
+).replace(/\/$/, "");
 
 const swaggerDefinition = {
   openapi: "3.0.0",
@@ -8,8 +19,8 @@ const swaggerDefinition = {
     description:
       "API documentation for the StudySync app - A comprehensive study management platform with materials, quizzes, progress tracking, goals, and planner.",
     contact: {
-      name: "StudySync Team",
-      email: "support@studysync.com",
+      name: "Shubham Maurya",
+      url: "https://github.com/shubham17290/StudySync",
     },
     license: {
       name: "MIT",
@@ -18,12 +29,7 @@ const swaggerDefinition = {
   },
   servers: [
     {
-      url:
-        process.env.VERCEL_URL && !process.env.VERCEL_URL.includes("localhost")
-          ? `https://${process.env.VERCEL_URL}`
-          : process.env.NODE_ENV === "production"
-            ? "https://studysync-backend-l7jev7bwe-hoangsonw.vercel.app"
-            : "http://localhost:5000",
+      url: serverUrl,
       description:
         process.env.NODE_ENV === "production"
           ? "Production Server"
@@ -46,8 +52,6 @@ const swaggerDefinition = {
   ],
 };
 
-// Options for the swagger docs
-const path = require("path");
 const options = {
   swaggerDefinition,
   apis: [
@@ -56,7 +60,6 @@ const options = {
   ],
 };
 
-// Initialize swagger-jsdoc
 const swaggerSpec = swaggerJSDoc(options);
 
 module.exports = swaggerSpec;

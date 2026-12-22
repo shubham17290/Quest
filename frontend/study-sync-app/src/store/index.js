@@ -52,12 +52,17 @@ export default createStore({
       commit("SET_USER", response.data.user || response.data);
     },
     async searchProfiles({ commit }, query) {
-      const response = await api.get(`/search?q=${encodeURIComponent(query || "")}`);
-      commit("SET_PROFILES", response.data.profiles || response.data || []);
+      const q = String(query || "").trim();
+      if (!q) {
+        commit("SET_PROFILES", []);
+        return;
+      }
+      const response = await api.get(`/search?q=${encodeURIComponent(q)}`);
+      commit("SET_PROFILES", response.data.profiles || []);
     },
     async fetchGroups({ commit }) {
       const response = await api.get("/groups");
-      commit("SET_GROUPS", response.data);
+      commit("SET_GROUPS", response.data.groups || response.data || []);
     },
     async createGroup({ dispatch }, groupData) {
       await api.post("/groups", groupData);

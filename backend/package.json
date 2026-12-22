@@ -30,10 +30,20 @@
     "express": "^4.21.1",
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.8.1",
+    "nodemailer": "^6.10.1",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.7"
-  }
+  },
+  "author": "Shubham Maurya",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shubham17290/StudySync.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shubham17290/StudySync/issues"
+  },
+  "license": "MIT"
 }

@@ -5,7 +5,18 @@ const { GoogleGenerativeAI } = require("@google/generative-ai");
 const { User, Group } = require("../models/models");
 require("dotenv").config();
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_TOKEN);
+// Created lazily so env is loaded and a missing token only breaks AI
+// chat, not module import / server startup.
+let genAI = null;
+const getGenAI = () => {
+  if (!process.env.GEMINI_API_TOKEN) {
+    throw new Error("GEMINI_API_TOKEN is not configured");
+  }
+  if (!genAI) {
+    genAI = new GoogleGenerativeAI(process.env.GEMINI_API_TOKEN);
+  }
+  return genAI;
+};
 const GEMINI_MODELS_ENDPOINT =
   "https://generativelanguage.googleapis.com/v1/models";
 const GEMINI_MODEL_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -92,6 +103,9 @@ const getRotatedModels = (models, startIndex) => {
 };
 
 const getSpotifyAccessToken = async () => {
+  if (!process.env.SPOTIFY_CLIENT_ID || !process.env.SPOTIFY_CLIENT_SECRET) {
+    throw new Error("Spotify credentials are not configured");
+  }
   if (spotifyAccessToken && spotifyTokenExpiry > Date.now()) {
     return spotifyAccessToken;
   }
@@ -174,11 +188,11 @@ const registerUser = async (userData) => {
   }
 
   try {
-    // Create a new user instance with provided data
+    const hashedPassword = await bcrypt.hash(password, 10);
     const user = new User({
-      name,
-      email,
-      password,
+      name: String(name).trim(),
+      email: String(email).trim().toLowerCase(),
+      password: hashedPassword,
       interests,
       availableTimes,
       courses,
@@ -199,16 +213,11 @@ const registerUser = async (userData) => {
 
 const loginUser = async (email, password) => {
   try {
-    // Find the user by email
-    const user = await User.findOne({ email });
+    const user = await User.findOne({
+      email: String(email || "").trim().toLowerCase(),
+    }).select("+password");
 
-    // If the user is not found, throw an error
-    if (!user) {
-      throw new Error("User not found");
-    }
-
-    // Compare the entered password with the stored plain text password
-    if (user.password !== password) {
+    if (!user || !(await bcrypt.compare(String(password || ""), user.password))) {
       throw new Error("Invalid credentials");
     }
 
@@ -226,7 +235,9 @@ const loginUser = async (email, password) => {
 
 const getUserProfile = async (userId) => {
   try {
-    return await User.findById(userId);
+    return await User.findById(userId).select(
+      "-password -passwordResetTokenHash -passwordResetExpires",
+    );
   } catch (error) {
     console.error("Error retrieving user profile:", error.message);
     throw new Error("Failed to retrieve user profile");
@@ -235,7 +246,17 @@ const getUserProfile = async (userId) => {
 
 const updateUserProfile = async (userId, updateData) => {
   try {
-    return await User.findByIdAndUpdate(userId, updateData, { new: true });
+    const allowed = ["name", "avatar", "interests", "availableTimes", "courses", "mood"];
+    const updates = {};
+    for (const field of allowed) {
+      if (updateData && Object.prototype.hasOwnProperty.call(updateData, field)) {
+        updates[field] = updateData[field];
+      }
+    }
+    return await User.findByIdAndUpdate(userId, { $set: updates }, {
+      new: true,
+      runValidators: true,
+    }).select("-password -passwordResetTokenHash -passwordResetExpires");
   } catch (error) {
     console.error("Error updating user profile:", error.message);
     throw new Error("Failed to update profile");
@@ -244,7 +265,10 @@ const updateUserProfile = async (userId, updateData) => {
 
 const searchUserProfiles = async (query) => {
   try {
-    return await User.find({ name: new RegExp(query, "i") });
+    const safeQuery = String(query || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return await User.find({ name: new RegExp(safeQuery, "i") }).select(
+      "name avatar courses _id",
+    );
   } catch (error) {
     console.error("Error searching user profiles:", error.message);
     throw new Error("Failed to search user profiles");
@@ -266,6 +290,9 @@ const createGroup = async (members, course) => {
 const createStudySession = async (groupId, date, musicMood) => {
   try {
     const group = await Group.findById(groupId);
+    if (!group) {
+      throw new Error("Group not found");
+    }
     group.studySessions.push({ date, musicMood });
     await group.save();
     return group;
@@ -284,16 +311,22 @@ const chatWithAI = async (sessionId, message, originalText = "") => {
     throw new Error("No Gemini models available");
   }
 
-  if (!sessionHistory[sessionId]) {
-    sessionHistory[sessionId] = [];
+  const key = String(sessionId || "default").slice(0, 200);
+  if (!sessionHistory[key]) {
+    // Bound memory: drop oldest sessions beyond a small cap.
+    const keys = Object.keys(sessionHistory);
+    if (keys.length >= 500) {
+      delete sessionHistory[keys[0]];
+    }
+    sessionHistory[key] = [];
   }
 
-  let history = sessionHistory[sessionId];
-
+  // History passed to startChat must NOT include the new message:
+  // sendMessage() appends it, otherwise Gemini sees it twice.
+  let history = sessionHistory[key].slice(-20);
   if (history.length === 0 && originalText) {
-    history.push({ role: "user", parts: [{ text: originalText }] });
+    history = [{ role: "user", parts: [{ text: originalText }] }];
   }
-  history.push({ role: "user", parts: [{ text: message }] });
 
   const orderedModels = getRotatedModels(models, geminiModelRotationIndex);
   let lastError = null;
@@ -301,9 +334,13 @@ const chatWithAI = async (sessionId, message, originalText = "") => {
   for (let index = 0; index < orderedModels.length; index += 1) {
     const modelName = orderedModels[index];
     try {
-      const model = genAI.getGenerativeModel({
+      const model = getGenAI().getGenerativeModel({
         model: modelName,
-        systemInstruction: `${process.env.AI_INSTRUCTIONS}. Respond to the user conversationally.`,
+        systemInstruction: `${
+          process.env.AI_INSTRUCTIONS ||
+          process.env.AI_INSTRUCTION ||
+          "You are a helpful study assistant. Help students with their questions and provide clear, concise explanations."
+        } Respond to the user conversationally.`,
       });
       const chatSession = model.startChat({ history });
       const result = await chatSession.sendMessage(message);
@@ -313,8 +350,11 @@ const chatWithAI = async (sessionId, message, originalText = "") => {
       }
 
       const responseText = result.response.text();
-      history.push({ role: "model", parts: [{ text: responseText }] });
-      sessionHistory[sessionId] = history;
+      sessionHistory[key] = [
+        ...history,
+        { role: "user", parts: [{ text: message }] },
+        { role: "model", parts: [{ text: responseText }] },
+      ].slice(-20);
 
       const usedIndex = (geminiModelRotationIndex + index) % models.length;
       geminiModelRotationIndex = (usedIndex + 1) % models.length;

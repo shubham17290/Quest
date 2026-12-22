@@ -1,20 +1,8 @@
-# Use the official Node.js image from Docker Hub
-FROM node:18
-
-# Set the working directory in the container
+FROM node:20-alpine
 WORKDIR /usr/src/app
-
-# Copy package.json and package-lock.json to install dependencies
 COPY package*.json ./
-
-# Install dependencies
-RUN npm install
-
-# Copy the rest of the application files
+RUN npm ci --omit=dev
 COPY . .
-
-# Expose the port the app runs on
+ENV NODE_ENV=production
 EXPOSE 5000
-
-# Set the command to run the app
 CMD ["npm", "start"]

@@ -115,15 +115,30 @@ const { isValidObjectId, pickAllowedFields } = require("../services/security");
  */
 exports.register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    const email = normalizeEmail(req.body?.email);
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
 
     if (!name || !email || !password) {
       return res
         .status(400)
         .json({ success: false, message: errorMessages.missingRequiredFields });
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Please enter a valid email address." });
+    }
+    if (!isValidPassword(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be between 8 and 128 characters.",
+      });
+    }
 
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({
+      email: { $regex: new RegExp(`^${escapeRegex(email)}$`, "i") },
+    });
     if (existingUser) {
       return res
         .status(409)
@@ -143,6 +158,11 @@ exports.register = async (req, res) => {
       token,
     });
   } catch (error) {
+    if (error && error.code === 11000) {
+      return res
+        .status(409)
+        .json({ success: false, message: errorMessages.userExists });
+    }
     console.error("Registration error:", error);
     res
       .status(500)
@@ -546,6 +566,16 @@ exports.searchProfiles = async (req, res) => {
  *       500:
  *         description: Server error
  */
+exports.getGroups = async (req, res) => {
+  try {
+    const groups = await Group.find({ members: req.user.id }).sort({ _id: -1 });
+    res.json({ success: true, groups });
+  } catch (error) {
+    console.error("Get groups error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch groups" });
+  }
+};
+
 exports.createGroup = async (req, res) => {
   try {
     const { members, course } = req.body;
@@ -704,7 +734,7 @@ exports.createSession = async (req, res) => {
  */
 exports.getMusic = async (req, res) => {
   try {
-    const searchTerm = req.query.searchTerm || "study"; // Use searchTerm instead of emotion
+    const searchTerm = String(req.query.searchTerm || req.query.mood || "study").slice(0, 100);
     const recommendations = await getMusicRecommendation(searchTerm); // Pass searchTerm instead of emotion
 
     res.json({
@@ -760,7 +790,20 @@ exports.getMusic = async (req, res) => {
  */
 exports.aiChat = async (req, res) => {
   try {
-    const { sessionId, message } = req.body;
+    const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+    if (!message || message.length > 4000) {
+      return res.status(400).json({
+        success: false,
+        message: "Message is required and must be at most 4000 characters.",
+      });
+    }
+    // Scope chat history to the authenticated user so clients cannot
+    // share (or guess) each other's session ids.
+    const clientSession =
+      typeof req.body?.sessionId === "string" && req.body.sessionId.trim()
+        ? req.body.sessionId.trim().slice(0, 100)
+        : "default";
+    const sessionId = `${req.user.id}:${clientSession}`;
     const aiResponse = await chatWithAI(sessionId, message);
 
     res.json({
@@ -773,7 +816,10 @@ exports.aiChat = async (req, res) => {
     res.status(500).json({
       success: false,
       message: errorMessages.aiChatFailed,
-      error: error.message || "Unknown error occurred",
+      error:
+        process.env.NODE_ENV === "development"
+          ? error.message || "Unknown error occurred"
+          : undefined,
     });
   }
 };
@@ -819,14 +865,20 @@ exports.aiChat = async (req, res) => {
  */
 exports.getWeather = async (req, res) => {
   try {
-    const city = req.query.city;
-    if (!city) {
+    const city = typeof req.query.city === "string" ? req.query.city.trim() : "";
+    if (!city || city.length > 100) {
       return res
         .status(400)
         .json({ success: false, message: "City name is required" });
     }
 
     const apiKey = process.env.OPENWEATHER_API_KEY;
+    if (!apiKey) {
+      return res.status(503).json({
+        success: false,
+        message: "Weather service is not configured",
+      });
+    }
     const response = await get(
       `https://api.openweathermap.org/data/2.5/weather`,
       {
@@ -835,6 +887,7 @@ exports.getWeather = async (req, res) => {
           appid: apiKey,
           units: "metric", // Converts temperature to Celsius
         },
+        timeout: 10000,
       },
     );
 
@@ -899,8 +952,8 @@ exports.getWeather = async (req, res) => {
  */
 exports.getCitySuggestions = async (req, res) => {
   try {
-    const query = req.query.query;
-    if (!query || query.length < 2) {
+    const query = typeof req.query.query === "string" ? req.query.query.trim() : "";
+    if (!query || query.length < 2 || query.length > 100) {
       return res.status(400).json({
         success: false,
         message: "Query must be at least 2 characters long",
@@ -908,12 +961,19 @@ exports.getCitySuggestions = async (req, res) => {
     }
 
     const apiKey = process.env.OPENWEATHER_API_KEY;
-    const response = await get(`http://api.openweathermap.org/geo/1.0/direct`, {
+    if (!apiKey) {
+      return res.status(503).json({
+        success: false,
+        message: "Weather service is not configured",
+      });
+    }
+    const response = await get(`https://api.openweathermap.org/geo/1.0/direct`, {
       params: {
         q: query,
         limit: 5, // Limit the number of suggestions returned
         appid: apiKey,
       },
+      timeout: 10000,
     });
 
     const cities = response.data.map((city) => ({

@@ -17,19 +17,25 @@ export default {
     return {
       message: "",
       response: null,
-      sessionId: "unique-session-id", // Replace with an actual unique identifier if needed
+      sessionId:
+        window.crypto && window.crypto.randomUUID
+          ? window.crypto.randomUUID()
+          : `session-${Date.now()}-${Math.random().toString(36).slice(2)}`,
     };
   },
   methods: {
     async sendMessage() {
+      const message = this.message.trim();
+      if (!message) return;
       try {
         const res = await api.post("/ai-chat", {
           sessionId: this.sessionId,
-          message: this.message,
+          message,
         });
         this.response = res.data.response;
       } catch (error) {
         console.error("Error sending message:", error);
+        this.response = "Sorry, the AI service could not be reached.";
       }
     },
   },

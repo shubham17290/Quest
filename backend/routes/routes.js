@@ -12,6 +12,7 @@ router.get("/profile/:userId?", authMiddleware, controller.getProfile);
 router.put("/profile", authMiddleware, controller.updateProfile);
 router.get("/search", authMiddleware, controller.searchProfiles);
 router.get("/weather", controller.getWeather);
+router.get("/groups", authMiddleware, controller.getGroups);
 router.post("/groups", authMiddleware, controller.createGroup);
 router.post(
   "/groups/:groupId/sessions",

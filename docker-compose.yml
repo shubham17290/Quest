@@ -1,40 +1,49 @@
-version: "3.8"
-
 services:
-  # Backend service
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: studysync-backend
     ports:
-      - "5000:5000" # Expose backend API on port 5000
+      - "5000:5000"
     environment:
-      - NODE_ENV=production
-      - MONGO_URI=mongodb://mongo:27017/studysync # MongoDB connection (update as needed)
-      - JWT_SECRET=your-jwt-secret
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: mongodb://mongo:27017/studysync
+      # Required: export JWT_SECRET in your shell or a root .env file.
+      # Never hardcode a real secret in this file.
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET before running docker compose}
+      FRONTEND_URL: http://localhost:8080
+      CORS_ORIGINS: http://localhost:8080
+      GEMINI_API_TOKEN: ${GEMINI_API_TOKEN:-}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
     depends_on:
-      - mongo # Wait for MongoDB to be ready
+      - mongo
 
-  # Frontend service
   frontend:
     build:
       context: ./frontend/study-sync-app
       dockerfile: Dockerfile
+      args:
+        # The browser (not the container) calls the API, so this must be
+        # reachable from the user's machine.
+        VUE_APP_API_URL: http://localhost:5000/api
+        VUE_APP_BACKEND_URL: http://localhost:5000
     container_name: studysync-frontend
     ports:
-      - "8080:80" # Expose frontend app on port 8080
+      - "8080:80"
     depends_on:
-      - backend # Ensure the backend is ready before the frontend starts
+      - backend
 
-  # MongoDB service for backend
   mongo:
-    image: mongo:latest
+    image: mongo:7
     container_name: studysync-mongo
     volumes:
-      - mongo-data:/data/db # Persist MongoDB data
+      - mongo-data:/data/db
     ports:
-      - "27017:27017" # Expose MongoDB on default port
+      - "27017:27017"
 
 volumes:
   mongo-data:

@@ -3,15 +3,20 @@
  * Central place for all API URLs and configuration
  */
 
+const stripTrailingSlash = (url) => String(url || "").replace(/\/+$/, "");
+
 // Backend API Base URL
-export const API_BASE_URL =
+export const API_BASE_URL = stripTrailingSlash(
   process.env.VUE_APP_API_URL ||
-  (typeof window !== "undefined" ? `${window.location.origin}/api` : "/api");
+    (typeof window !== "undefined" ? `${window.location.origin}/api` : "/api"),
+);
 
 // Full backend URL (without /api)
-export const BACKEND_URL =
+export const BACKEND_URL = stripTrailingSlash(
   process.env.VUE_APP_BACKEND_URL ||
-  (typeof window !== "undefined" ? window.location.origin : "");
+    API_BASE_URL.replace(/\/api$/, "") ||
+    (typeof window !== "undefined" ? window.location.origin : ""),
+);
 
 // API Endpoints
 export const API_ENDPOINTS = {

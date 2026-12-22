@@ -54,7 +54,7 @@ A comprehensive RESTful API for the StudySync study management platform, built w
    SPOTIFY_CLIENT_SECRET=your_spotify_client_secret
    OPENWEATHER_API_KEY=your_openweather_api_key
    GEMINI_API_TOKEN=your_gemini_api_token
-   AI_INSTRUCTION=Your AI assistant instructions
+   AI_INSTRUCTIONS=Your AI assistant instructions
    PORT=5000
    NODE_ENV=development
    ```
@@ -94,7 +94,7 @@ Full API documentation is available at `/api-docs` (Swagger UI).
 ### Base URL
 
 - **Local**: `http://localhost:5000/api`
-- **Production**: `https://your-project.vercel.app/api`
+- **Production**: `https://studysync-backend-api.vercel.app/api`
 
 ### Authentication
 
@@ -276,7 +276,11 @@ Required variables:
 - `SPOTIFY_CLIENT_SECRET` - Spotify API client secret
 - `OPENWEATHER_API_KEY` - OpenWeather API key
 - `GEMINI_API_TOKEN` - Google Gemini API token
-- `AI_INSTRUCTION` - Instructions for AI assistant
+- `AI_INSTRUCTIONS` - Instructions for AI assistant (`AI_INSTRUCTION` also accepted)
+- `FRONTEND_URL` - Public frontend URL (password-reset links + CORS)
+- `BACKEND_URL` - Stable public backend URL shown in Swagger
+- `CORS_ORIGINS` - Optional extra CORS origins (comma-separated)
+- `EMAIL_FROM` + `RESEND_API_KEY`, or `SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS` - password-reset email
 
 Optional variables:
 

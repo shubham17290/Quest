@@ -48,11 +48,15 @@ export default {
     ...mapState(["groups"]),
   },
   methods: {
-    ...mapActions(["createGroup", "fetchGroups", "createStudySession"]),
+    ...mapActions(["fetchGroups", "createStudySession"]),
 
+    // Named differently from the Vuex action: a same-named method here
+    // shadows mapActions and recurses into itself.
     async createGroup() {
+      const course = this.course.trim();
+      if (!course) return;
       try {
-        await this.createGroup({ course: this.course });
+        await this.$store.dispatch("createGroup", { course });
         this.course = "";
       } catch (error) {
         console.error("Error creating group:", error);
@@ -79,7 +83,9 @@ export default {
     },
   },
   created() {
-    this.fetchGroups();
+    this.fetchGroups().catch((error) =>
+      console.error("Error fetching groups:", error),
+    );
   },
 };
 </script>

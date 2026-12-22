@@ -813,6 +813,7 @@
 import api from "../api";
 import { mapState } from "vuex";
 import { marked } from "marked";
+import DOMPurify from "dompurify";
 import {
   mdiWeatherSunny,
   mdiWeatherRainy,
@@ -849,7 +850,10 @@ export default {
       studyTip: "",
       userMessage: "",
       chatMessages: [], // Initialize chatMessages as an empty array
-      sessionId: "1", // Use a unique session ID if needed
+      sessionId:
+        window.crypto && window.crypto.randomUUID
+          ? window.crypto.randomUUID()
+          : `session-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       motivationalQuote: "",
       weather: null,
       savedNotes: [],
@@ -950,7 +954,7 @@ export default {
       }
       try {
         const response = await api.get(
-          `/cities?query=${this.city}`,
+          `/cities?query=${encodeURIComponent(this.city)}`,
         );
         this.citySuggestions = response.data.cities.map((city) => ({
           displayName: `${city.name}, ${city.state ? city.state + ", " : ""}${city.country}`,
@@ -1013,7 +1017,7 @@ export default {
           // If the API response is successful, parse the response as markdown
           if (response.data.success && response.data.response) {
             const markdownText = response.data.response;
-            const htmlText = marked(markdownText); // Parse markdown to HTML
+            const htmlText = DOMPurify.sanitize(marked(markdownText));
 
             this.chatMessages.push({
               text: markdownText,
@@ -1113,7 +1117,7 @@ export default {
           return;
         }
         const response = await api.get(
-          `/music?searchTerm=${this.mood}`,
+          `/music?searchTerm=${encodeURIComponent(this.mood)}`,
           {
             headers: { Authorization: `Bearer ${token}` },
           },
@@ -1154,7 +1158,7 @@ export default {
 
         // Call the backend API for weather data
         const response = await api.get(
-          `/weather?city=${this.city}`,
+          `/weather?city=${encodeURIComponent(this.city)}`,
         );
 
         // Check if the response was successful and contains data
