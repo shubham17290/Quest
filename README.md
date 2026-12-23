@@ -528,6 +528,15 @@ docker compose up --build
 
 Once the containers are up, the frontend is available at **`http://localhost:8080`**, the backend API at **`http://localhost:5000`**, and MongoDB at port `27017`.
 
+### Published Container Images
+
+Every release also publishes prebuilt images to the GitHub Container Registry (visible under [Packages](https://github.com/shubham17290?tab=packages)):
+
+| Image | Pull |
+| --- | --- |
+| **Frontend** | `docker pull ghcr.io/shubham17290/quest-frontend:latest` |
+| **Backend** | `docker pull ghcr.io/shubham17290/quest-backend:latest` |
+
 ---
 
 ## 👥 The Team
