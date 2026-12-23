@@ -1,6 +1,8 @@
 const express = require("express");
 const bodyParser = require("body-parser");
 const connectDB = require("../config/db");
+const { requireDb } = require("../config/db");
+const { corsOptions } = require("../services/cors");
 const routes = require("../routes/routes");
 const cors = require("cors");
 const path = require("path");
@@ -10,7 +12,9 @@ require("dotenv").config();
 const app = express();
 app.disable("x-powered-by");
 
-connectDB();
+// Warm the DB connection without blocking module load (serverless).
+// API routes await it via requireDb and return 503 if unavailable.
+if (process.env.MONGO_URI) connectDB().catch(() => {});
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -23,13 +27,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(
-  cors({
-    origin: "*",
-    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
-  }),
-);
+app.use(cors(corsOptions()));
 
 app.use(express.static(path.join(__dirname, "../public")));
 
@@ -45,7 +43,6 @@ app.get("/swagger.json", (req, res) => {
   try {
     const swaggerSpec = require("../swagger/swaggerConfig");
     res.setHeader("Content-Type", "application/json");
-    res.setHeader("Access-Control-Allow-Origin", "*");
     res.json(swaggerSpec);
   } catch (error) {
     console.error("Error loading swagger spec:", error);
@@ -53,7 +50,7 @@ app.get("/swagger.json", (req, res) => {
   }
 });
 
-app.use("/api", routes);
+app.use("/api", requireDb, routes);
 
 app.get("/health", (req, res) => {
   res.json({

@@ -1,14 +1,50 @@
 const mongoose = require("mongoose");
 require("dotenv").config();
 
-const connectDB = async () => {
+// Fail fast instead of buffering queries for ~10s on a cold start.
+mongoose.set("bufferCommands", false);
+
+// Cache the connection promise across warm serverless invocations.
+let connectionPromise = global.__questMongoConnectionPromise || null;
+
+const connectDB = () => {
+  if (mongoose.connection.readyState === 1) {
+    return Promise.resolve(mongoose.connection);
+  }
+  if (!connectionPromise) {
+    if (!process.env.MONGO_URI) {
+      return Promise.reject(new Error("MONGO_URI is not configured"));
+    }
+    connectionPromise = mongoose
+      .connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 5000 })
+      .then((m) => {
+        console.log("MongoDB connected");
+        return m.connection;
+      })
+      .catch((error) => {
+        // Allow the next request to retry; never process.exit in serverless.
+        connectionPromise = null;
+        global.__questMongoConnectionPromise = null;
+        console.error("Database connection error:", error.message);
+        throw error;
+      });
+    global.__questMongoConnectionPromise = connectionPromise;
+  }
+  return connectionPromise;
+};
+
+// Await the DB before handling API requests; honest 503 if unavailable.
+const requireDb = async (req, res, next) => {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
-    console.log("MongoDB connected");
+    await connectDB();
+    next();
   } catch (error) {
-    console.error("Database connection error:", error);
-    process.exit(1);
+    res.status(503).json({
+      success: false,
+      message: "Database unavailable, please try again shortly",
+    });
   }
 };
 
 module.exports = connectDB;
+module.exports.requireDb = requireDb;
