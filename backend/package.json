@@ -1,6 +1,6 @@
 {
   "name": "quest",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Quest is a suite of tools that help students study more effectively.",
   "main": "src/server.js",
   "scripts": {

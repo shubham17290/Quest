@@ -4,18 +4,16 @@
 
 **Stay organized. Stay focused. Study smarter.**
 
-A full-stack productivity and study companion built with **Vue.js** and **Express.js**, featuring Pomodoro timers, flashcards, study planning, AI chat assistance, music recommendations, weather checks, and much more.
+A full-stack productivity and study companion built with **Vue.js** and **Express.js**, featuring Pomodoro timers, flashcards, study planning, quizzes, goal & progress tracking, AI chat assistance, music recommendations, weather checks, and much more — in the current **Luxury Emerald** UI.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-quest--app.vercel.app-34D399?logo=vercel&logoColor=white)](https://quest-app.vercel.app/)
-![Version](https://img.shields.io/badge/version-1.1.0-34D399)
+[![Latest Release](https://img.shields.io/github/v/release/shubham17290/Quest?label=Release&color=34D399)](https://github.com/shubham17290/Quest/releases)
+![Version](https://img.shields.io/badge/version-1.2.0-34D399)
 [![License: MIT](https://img.shields.io/badge/License-MIT-D6B25E.svg)](LICENSE)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?logo=vue.js&logoColor=white)
 ![Vuetify](https://img.shields.io/badge/Vuetify-3.7-1867C0?logo=vuetify&logoColor=white)
 ![Express](https://img.shields.io/badge/Express.js-Backend-000000?logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)
-![Deployed on Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?logo=vercel&logoColor=white)
-![Deployed on Render](https://img.shields.io/badge/Backend-Render-46E3B7?logo=render&logoColor=white)
 
 </div>
 
@@ -25,7 +23,8 @@ A full-stack productivity and study companion built with **Vue.js** and **Expres
 
 - [Overview](#-overview)
 - [Features](#-features)
-- [Live Deployment](#-live-deployment)
+- [Running the App](#-running-the-app)
+- [Releases](#-releases)
 - [UI Screenshots](#-ui-screenshots)
 - [Tech Stack](#-tech-stack)
 - [Getting Started](#-getting-started)
@@ -90,21 +89,35 @@ The app integrates several third-party services:
 
 ---
 
-## 🌐 Live Deployment
+## 🏃 Running the App
 
-| Component | URL |
+There is currently **no stable public deployment** — earlier public URLs no longer serve Quest (verified 23 Dec 2026), so please run it locally or with Docker:
+
+| Component | Local URL |
 | --- | --- |
-| **Frontend** | [https://quest-app.vercel.app/](https://quest-app.vercel.app/) |
-| **Backend API** | [https://quest-study-buddy-app.onrender.com](https://quest-study-buddy-app.onrender.com/) |
+| **Frontend** | `http://localhost:8080` (via `npm run serve`, exact port printed by Vue CLI) |
+| **Backend API** | `http://localhost:5000` (`/api-docs` for Swagger UI) |
+| **Docker stack** | `http://localhost:8080` (frontend), `http://localhost:5000` (backend) |
 
-The frontend is hosted on **Vercel** and communicates with the **Render**-hosted backend API for data retrieval and storage.
+See [Getting Started](#-getting-started) and [Docker Configuration](#-docker-configuration) below.
 
-> [!IMPORTANT]
-> **Cold-start notice:** The app may take **2–3 minutes** to load the backend logic. This is due to Render's free tier resource limits (0.1 CPU / 512 MB RAM). Thank you for your patience!
+---
+
+## 🚀 Releases
+
+See the [GitHub Releases page](https://github.com/shubham17290/Quest/releases) for downloadable source snapshots and full release notes.
+
+**Latest: v1.2.0 (23 Dec 2026)**
+- Luxury Emerald UI across landing, auth, dashboard, and every study tool page
+- Study Planner, Quizzes, Progress Tracker, Goals, Study Materials, and Resources pages
+- Forgot-password flow, hardened auth (rate limiting, password reset), and centralized API client
+- Repository renamed to **Quest** (`github.com/shubham17290/Quest`) with refreshed README screenshots
 
 ---
 
 ## 🖼️ UI Screenshots
+
+> Captured 23 Dec 2026 from a local build at 1440×900 (Luxury Emerald UI). Protected pages were captured from the signed-in workspace shell.
 
 ### Landing Page
 <p align="center">
@@ -161,6 +174,16 @@ The frontend is hosted on **Vercel** and communicates with the **Render**-hosted
   <img src="img/register_ui.png" alt="Register Page UI" width="100%">
 </p>
 
+### User Profile
+<p align="center">
+  <img src="img/profile_ui.png" alt="User Profile UI" width="100%">
+</p>
+
+### Forgot Password Page
+<p align="center">
+  <img src="img/forgot_ui.png" alt="Forgot Password Page UI" width="100%">
+</p>
+
 ---
 
 ## 🛠️ Tech Stack
@@ -201,8 +224,8 @@ The frontend is hosted on **Vercel** and communicates with the **Render**-hosted
 | **Git & GitHub** | Version control |
 | **Docker** | Containerization |
 | **Jenkins** | CI/CD pipeline |
-| **Vercel** | Frontend hosting |
-| **Render** | Backend hosting |
+| **Docker Compose** | Local full-stack run (frontend + backend + MongoDB) |
+| **Vercel / Render** | Previous hosting targets (no stable public deployment at time of writing) |
 | **Google Gemini / OpenWeather** | External service providers |
 
 ---
@@ -213,7 +236,7 @@ The project is split into two main parts: the **frontend** (Vue.js + Vuetify) an
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v16+ recommended) and npm
+- [Node.js](https://nodejs.org/) (v18+; backend `engines`) and npm
 - [MongoDB](https://www.mongodb.com/) (local instance or Atlas URI)
 - API keys for Spotify, OpenWeather, and Google Gemini
 
@@ -258,9 +281,9 @@ Start the development server:
 npm run serve
 ```
 
-Open **`http://localhost:8081`** in your browser to view the app.
+Open **`http://localhost:8080`** in your browser to view the app.
 
-> ℹ️ The exact port may vary — check the terminal output from Vue CLI for the correct URL.
+> ℹ️ The exact port may vary if 8080 is busy — check the terminal output from Vue CLI for the correct URL.
 
 ### 4. Explore the App
 
@@ -298,7 +321,7 @@ The frontend requires a single variable:
 ## 📂 File Structure
 
 ```plaintext
-Quest-Study-Buddy-App/
+Quest/
 │
 ├── backend/                            # Backend (Node.js + Express)
 │   ├── config/
@@ -332,8 +355,11 @@ Quest-Study-Buddy-App/
 │   │   ├── components/
 │   │   │   ├── ChatAI.vue              # AI Chat component
 │   │   │   ├── FooterComponent.vue     # Footer component
+│   │   │   ├── ForgotPassword.vue      # Forgot/reset password page
+│   │   │   ├── LandingPage.vue         # Public landing page (route /)
 │   │   │   ├── MusicRecommendation.vue # Music recommendation component
 │   │   │   ├── NavbarComponent.vue     # Navbar component
+│   │   │   ├── NotFound.vue            # 404 page
 │   │   │   ├── SearchProfiles.vue      # Search profiles component
 │   │   │   ├── UserLogin.vue           # User login component
 │   │   │   ├── UserRegister.vue        # User registration component
@@ -348,8 +374,14 @@ Quest-Study-Buddy-App/
 │   │   ├── router/
 │   │   │   └── index.js                # Vue Router setup
 │   │   ├── views/
-│   │   │   ├── HomePage.vue            # Home page view
-│   │   │   └── DashboardPage.vue       # Dashboard view
+│   │   │   ├── HomePage.vue            # Dashboard workspace + study tools (route /home)
+│   │   │   ├── DashboardPage.vue       # Dashboard view
+│   │   │   ├── StudyMaterialsPage.vue  # Study materials (route /materials)
+│   │   │   ├── QuizPage.vue            # Quizzes (route /quizzes)
+│   │   │   ├── ProgressTrackerPage.vue # Progress tracker (route /progress)
+│   │   │   ├── GoalsPage.vue           # Learning goals (route /goals)
+│   │   │   ├── StudyPlannerPage.vue    # Study planner (route /planner)
+│   │   │   └── ResourcesPage.vue       # Study resources (route /resources)
 │   │   ├── api.js                      # API service for HTTP requests
 │   │   ├── main.js                     # Main Vue application file
 │   │   └── App.vue                     # Root Vue component
@@ -383,6 +415,8 @@ Authorization: Bearer <your-jwt-token>
 | --- | --- | --- |
 | `/auth/register` | `POST` | Registers a new user with name, email, and password. |
 | `/auth/login` | `POST` | Authenticates the user and returns a JWT token. |
+| `/auth/verify-email` | `POST` | Requests a password-reset link (email). |
+| `/auth/reset-password` | `POST` | Resets the password using a secure reset token. |
 | `/profile/:userId?` | `GET` | Retrieves the profile data of the authenticated user. |
 | `/profile` | `PUT` | Updates the profile information of the authenticated user. |
 | `/search` | `GET` | Searches for user profiles based on the query. |
@@ -484,7 +518,7 @@ This listens on port `80` and forwards all incoming requests to the backend serv
 
 ## 🐳 Docker Configuration
 
-Docker files for both services are available in the `docker/` directory (`Dockerfile` and `docker-compose.yml`).
+The stack is defined by the root `docker-compose.yml` (frontend + backend + MongoDB), with Dockerfiles at `frontend/quest-app/Dockerfile` and `backend/Dockerfile`.
 
 ### Build & Run the Containers
 
@@ -492,7 +526,7 @@ Docker files for both services are available in the `docker/` directory (`Docker
 docker compose up --build
 ```
 
-Once the containers are up, the app is available at **`http://localhost:8081`**.
+Once the containers are up, the frontend is available at **`http://localhost:8080`**, the backend API at **`http://localhost:5000`**, and MongoDB at port `27017`.
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "name": "quest-app",
   "description": "Quest is a suite of tools that help students study more effectively.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": false,
   "scripts": {
     "serve": "vue-cli-service serve",

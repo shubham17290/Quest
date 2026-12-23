@@ -1,6 +1,6 @@
 {
   "name": "quest-app",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Quest is a suite of tools that help students study more effectively.",
   "scripts": {
     "start": "cd frontend/quest-app && npm run serve",
@@ -13,7 +13,7 @@
   "private": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hoangsonww/Quest-Study-Buddy-App.git"
+    "url": "git+https://github.com/shubham17290/Quest.git"
   },
   "keywords": [
     "Quest",
@@ -24,7 +24,7 @@
   "author": "Son Nguyen",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/hoangsonww/Quest-Study-Buddy-App.git/issues",
+    "url": "https://github.com/shubham17290/Quest/issues",
     "email": "hoangson091104@gmail.com"
   },
   "dependencies": {
