@@ -27,6 +27,14 @@ const {
   validateEnumValues,
 } = require("../middleware/validation");
 
+// Mongoose validation/cast failures are client errors, not server errors.
+function sendControllerError(res, error, message) {
+  if (error && (error.name === "ValidationError" || error.name === "CastError")) {
+    return res.status(400).json({ success: false, message: "Invalid data provided" });
+  }
+  return res.status(500).json({ success: false, message });
+}
+
 /**
  * @swagger
  * tags:
@@ -122,15 +130,40 @@ const {
  */
 exports.register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const ipCheck = registerIpLimiter.check(`ip:${getClientIp(req)}`);
+    if (!ipCheck.allowed) {
+      setRetryAfter(res, getRateLimitRetryAfter(ipCheck));
+      return res.status(429).json({
+        success: false,
+        message: "Too many registration attempts. Please try again later.",
+      });
+    }
+    registerIpLimiter.consume(`ip:${getClientIp(req)}`);
+
+    const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
+    const email = normalizeEmail(req.body?.email);
+    const password = req.body?.password;
 
     if (!name || !email || !password) {
       return res
         .status(400)
         .json({ success: false, message: errorMessages.missingRequiredFields });
     }
+    if (name.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid name or email" });
+    }
+    if (!isValidPassword(password)) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be between 8 and 128 characters.",
+      });
+    }
 
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({
+      email: { $regex: new RegExp(`^${escapeRegex(email)}$`, "i") },
+    });
     if (existingUser) {
       return res
         .status(409)
@@ -480,19 +513,13 @@ exports.searchProfiles = async (req, res) => {
   try {
     const query = String(req.query.q || "").trim();
     if (!query) {
-      return res.status(400).json({ success: false, message: "Search query is required" });
+      return res.json({ success: true, profiles: [] });
     }
     // Escape regex special chars to avoid unsafe patterns.
     const safeQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const profiles = await User.find({
       name: new RegExp(safeQuery, "i"),
     }).select("name avatar courses _id");
-
-    if (!profiles.length) {
-      return res
-        .status(404)
-        .json({ success: false, message: errorMessages.searchProfilesFailed });
-    }
 
     res.json({
       success: true,
@@ -582,6 +609,19 @@ exports.createGroup = async (req, res) => {
   }
 };
 
+exports.getGroups = async (req, res) => {
+  try {
+    const groups = await Group.find({ members: req.user.id });
+    // The frontend store commits the response body directly as the groups array.
+    res.json(groups);
+  } catch (error) {
+    console.error("Get groups error:", error);
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to fetch groups" });
+  }
+};
+
 /**
  * @swagger
  * /api/groups/{groupId}/sessions:
@@ -638,7 +678,10 @@ exports.createGroup = async (req, res) => {
  */
 exports.createSession = async (req, res) => {
   try {
-    const { date, mood } = req.body;
+    const { date, mood, musicMood } = req.body || {};
+    if (!date || Number.isNaN(new Date(date).getTime())) {
+      return res.status(400).json({ success: false, message: "Valid date is required" });
+    }
     const groupId = req.params.groupId;
     if (!isValidObjectId(groupId)) {
       return res.status(400).json({ success: false, message: "Invalid group ID" });
@@ -656,7 +699,7 @@ exports.createSession = async (req, res) => {
       return res.status(403).json({ success: false, message: "Forbidden" });
     }
 
-    group.studySessions.push({ date, mood });
+    group.studySessions.push({ date, musicMood: musicMood || mood });
     await group.save();
 
     res.json({ success: true, message: successMessages.sessionCreated, group });
@@ -772,7 +815,17 @@ exports.aiChat = async (req, res) => {
       return res.status(validation[0]).json(validation[1]);
     }
     const { sessionId, message } = req.body;
-    const aiResponse = await chatWithAI(sessionId, message);
+    if (
+      typeof sessionId !== "string" ||
+      typeof message !== "string" ||
+      !message.trim() ||
+      message.length > 4000
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid chat message" });
+    }
+    // Namespace history by user so a guessed/shared sessionId cannot
+    // read or pollute another user's conversation.
+    const aiResponse = await chatWithAI(`${req.user.id}:${sessionId}`, message);
 
     res.json({
       success: true,
@@ -919,7 +972,7 @@ exports.getCitySuggestions = async (req, res) => {
     }
 
     const apiKey = process.env.OPENWEATHER_API_KEY;
-    const response = await get(`http://api.openweathermap.org/geo/1.0/direct`, {
+    const response = await get(`https://api.openweathermap.org/geo/1.0/direct`, {
       params: {
         q: query,
         limit: 5, // Limit the number of suggestions returned
@@ -989,6 +1042,13 @@ function getRateLimitRetryAfter(result, fallbackSeconds = 60) {
 
 // In-memory rate limiting (per process). Suitable for single-instance/dev.
 // Multi-instance production should use a shared store (e.g. Redis) behind the same interface.
+const registerIpLimiter = createRateLimiter({
+  name: "register-ip",
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  blockMs: 15 * 60 * 1000,
+  maxKeys: 10000,
+});
 const loginIpLimiter = createRateLimiter({
   name: "login-ip",
   windowMs: 15 * 60 * 1000,
@@ -1295,7 +1355,7 @@ exports.createStudyMaterial = async (req, res) => {
     });
   } catch (error) {
     console.error("Error creating study material:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1319,7 +1379,7 @@ exports.getStudyMaterials = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching study materials:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1358,7 +1418,7 @@ exports.updateStudyMaterial = async (req, res) => {
     });
   } catch (error) {
     console.error("Error updating study material:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1384,7 +1444,7 @@ exports.deleteStudyMaterial = async (req, res) => {
     });
   } catch (error) {
     console.error("Error deleting study material:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1414,7 +1474,7 @@ exports.createQuiz = async (req, res) => {
     });
   } catch (error) {
     console.error("Error creating quiz:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1436,15 +1496,24 @@ exports.getQuizzes = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching quizzes:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
 exports.submitQuizAttempt = async (req, res) => {
   try {
     const { id } = req.params;
-    const { score, totalQuestions } = req.body;
+    const { score, totalQuestions } = req.body || {};
     const userId = req.user.id;
+    if (
+      !Number.isInteger(score) ||
+      !Number.isInteger(totalQuestions) ||
+      totalQuestions <= 0 ||
+      score < 0 ||
+      score > totalQuestions
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid quiz attempt" });
+    }
 
     if (!isValidObjectId(id)) {
       return res.status(400).json({ success: false, message: "Invalid quiz ID" });
@@ -1475,7 +1544,7 @@ exports.submitQuizAttempt = async (req, res) => {
     });
   } catch (error) {
     console.error("Error submitting quiz attempt:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1501,7 +1570,7 @@ exports.deleteQuiz = async (req, res) => {
     });
   } catch (error) {
     console.error("Error deleting quiz:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1513,6 +1582,15 @@ exports.logStudySession = async (req, res) => {
     }
     const { subject, duration, notes, productivity } = req.body;
     const userId = req.user.id;
+    if (
+      typeof duration !== "number" ||
+      !Number.isFinite(duration) ||
+      duration <= 0 ||
+      (productivity !== undefined &&
+        (typeof productivity !== "number" || productivity < 1 || productivity > 5))
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid study session data" });
+    }
 
     const session = new StudySession({
       userId,
@@ -1531,7 +1609,7 @@ exports.logStudySession = async (req, res) => {
     });
   } catch (error) {
     console.error("Error logging study session:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1543,6 +1621,9 @@ exports.getStudySessions = async (req, res) => {
     const filter = { userId };
 
     if (startDate && endDate) {
+      if (Number.isNaN(new Date(startDate).getTime()) || Number.isNaN(new Date(endDate).getTime())) {
+        return res.status(400).json({ success: false, message: "Invalid date range" });
+      }
       filter.date = {
         $gte: new Date(startDate),
         $lte: new Date(endDate),
@@ -1557,7 +1638,7 @@ exports.getStudySessions = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching study sessions:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1587,7 +1668,7 @@ exports.createGoal = async (req, res) => {
     });
   } catch (error) {
     console.error("Error creating goal:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1602,7 +1683,7 @@ exports.getGoals = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching goals:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1641,7 +1722,7 @@ exports.updateGoal = async (req, res) => {
     });
   } catch (error) {
     console.error("Error updating goal:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1667,7 +1748,7 @@ exports.deleteGoal = async (req, res) => {
     });
   } catch (error) {
     console.error("Error deleting goal:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1682,8 +1763,20 @@ exports.createEvent = async (req, res) => {
       color,
       allDay,
       reminders,
-    } = req.body;
+    } = req.body || {};
     const userId = req.user.id;
+
+    if (
+      !title ||
+      typeof title !== "string" ||
+      !startDate ||
+      !endDate ||
+      Number.isNaN(new Date(startDate).getTime()) ||
+      Number.isNaN(new Date(endDate).getTime()) ||
+      new Date(endDate) < new Date(startDate)
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid event data" });
+    }
 
     const event = new Event({
       userId,
@@ -1706,7 +1799,7 @@ exports.createEvent = async (req, res) => {
     });
   } catch (error) {
     console.error("Error creating event:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1718,6 +1811,9 @@ exports.getEvents = async (req, res) => {
     const filter = { userId };
 
     if (startDate && endDate) {
+      if (Number.isNaN(new Date(startDate).getTime()) || Number.isNaN(new Date(endDate).getTime())) {
+        return res.status(400).json({ success: false, message: "Invalid date range" });
+      }
       filter.startDate = {
         $gte: new Date(startDate),
         $lte: new Date(endDate),
@@ -1732,7 +1828,7 @@ exports.getEvents = async (req, res) => {
     });
   } catch (error) {
     console.error("Error fetching events:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1773,7 +1869,7 @@ exports.updateEvent = async (req, res) => {
     });
   } catch (error) {
     console.error("Error updating event:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
 
@@ -1799,6 +1895,6 @@ exports.deleteEvent = async (req, res) => {
     });
   } catch (error) {
     console.error("Error deleting event:", error);
-    res.status(500).json({ success: false, message: "Server error" });
+    sendControllerError(res, error, "Server error");
   }
 };
