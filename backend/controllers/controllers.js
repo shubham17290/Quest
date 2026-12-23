@@ -450,6 +450,32 @@ exports.updateProfile = async (req, res) => {
       }
     }
 
+    // groups: schema stores Group ObjectIds the user belongs to. The
+    // frontend historically sent display names and got fake success;
+    // now validate honestly instead of silently ignoring the field.
+    if (raw.groups !== undefined) {
+      if (!Array.isArray(raw.groups) || raw.groups.some((g) => typeof g !== "string")) {
+        return res.status(400).json({ success: false, message: "groups must be an array of group IDs" });
+      }
+      const groupIds = [...new Set(raw.groups.map((g) => g.trim()).filter(Boolean))];
+      if (groupIds.some((g) => !isValidObjectId(g))) {
+        return res.status(400).json({
+          success: false,
+          message: "groups must contain valid group IDs, not names",
+        });
+      }
+      if (groupIds.length) {
+        const owned = await Group.find({ _id: { $in: groupIds }, members: req.user.id }).select("_id");
+        if (owned.length !== groupIds.length) {
+          return res.status(400).json({
+            success: false,
+            message: "groups must be groups you belong to",
+          });
+        }
+      }
+      updateData.groups = groupIds;
+    }
+
     const user = await User.findByIdAndUpdate(req.user.id, { $set: updateData }, {
       new: true,
       runValidators: true,
@@ -753,6 +779,7 @@ exports.createSession = async (req, res) => {
  *         description: Server error when retrieving music recommendations
  */
 exports.getMusic = async (req, res) => {
+  if (!checkUpstreamLimit(req, res)) return;
   try {
     const searchTerm = req.query.searchTerm || "study"; // Use searchTerm instead of emotion
     const recommendations = await getMusicRecommendation(searchTerm); // Pass searchTerm instead of emotion
@@ -882,6 +909,7 @@ exports.aiChat = async (req, res) => {
  *         description: Server error when retrieving weather data
  */
 exports.getWeather = async (req, res) => {
+  if (!checkUpstreamLimit(req, res)) return;
   try {
     const city = req.query.city;
     if (!city) {
@@ -962,6 +990,7 @@ exports.getWeather = async (req, res) => {
  *         description: Server error when retrieving city suggestions
  */
 exports.getCitySuggestions = async (req, res) => {
+  if (!checkUpstreamLimit(req, res)) return;
   try {
     const query = req.query.query;
     if (!query || query.length < 2) {
@@ -1042,6 +1071,31 @@ function getRateLimitRetryAfter(result, fallbackSeconds = 60) {
 
 // In-memory rate limiting (per process). Suitable for single-instance/dev.
 // Multi-instance production should use a shared store (e.g. Redis) behind the same interface.
+// Upstream API-key endpoints (weather/cities/music): throttle per IP
+// (and per user for music) so the shared keys cannot be drained.
+const upstreamIpLimiter = createRateLimiter({
+  name: "upstream-ip",
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  blockMs: 15 * 60 * 1000,
+  maxKeys: 10000,
+});
+
+function checkUpstreamLimit(req, res) {
+  const key = req.user?.id ? `user:${req.user.id}` : `ip:${getClientIp(req)}`;
+  const check = upstreamIpLimiter.check(key);
+  if (!check.allowed) {
+    setRetryAfter(res, getRateLimitRetryAfter(check));
+    res.status(429).json({
+      success: false,
+      message: "Too many requests. Please try again later.",
+    });
+    return false;
+  }
+  upstreamIpLimiter.consume(key);
+  return true;
+}
+
 const registerIpLimiter = createRateLimiter({
   name: "register-ip",
   windowMs: 15 * 60 * 1000,

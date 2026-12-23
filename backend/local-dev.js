@@ -7,10 +7,18 @@
 
 require("dotenv").config();
 const app = require("./src/server");
+const connectDB = require("./config/db");
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
+const start = async () => {
+  try {
+    await connectDB();
+  } catch (error) {
+    console.error("Failed to connect to MongoDB:", error.message);
+    process.exit(1);
+  }
+  app.listen(PORT, () => {
   console.log("╔════════════════════════════════════════════════════════════╗");
   console.log("║                                                            ║");
   console.log("║                🚀 Quest API Server                     ║");
@@ -37,7 +45,9 @@ app.listen(PORT, () => {
   );
   console.log("╚════════════════════════════════════════════════════════════╝");
   console.log("");
-});
+  });
+};
+start();
 
 process.on("SIGTERM", () => {
   console.log("\n🛑 SIGTERM signal received: closing HTTP server");
