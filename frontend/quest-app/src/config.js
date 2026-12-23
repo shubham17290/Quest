@@ -3,15 +3,19 @@
  * Central place for all API URLs and configuration
  */
 
+const stripTrailingSlash = (url) => (url || "").replace(/\/+$/, "");
+
 // Backend API Base URL
-export const API_BASE_URL =
+export const API_BASE_URL = stripTrailingSlash(
   process.env.VUE_APP_API_URL ||
-  (typeof window !== "undefined" ? `${window.location.origin}/api` : "/api");
+    (typeof window !== "undefined" ? `${window.location.origin}/api` : "/api"),
+);
 
 // Full backend URL (without /api)
-export const BACKEND_URL =
+export const BACKEND_URL = stripTrailingSlash(
   process.env.VUE_APP_BACKEND_URL ||
-  (typeof window !== "undefined" ? window.location.origin : "");
+    (typeof window !== "undefined" ? window.location.origin : ""),
+);
 
 // API Endpoints
 export const API_ENDPOINTS = {
@@ -55,7 +59,7 @@ export const API_ENDPOINTS = {
 // Application Settings
 export const APP_CONFIG = {
   APP_NAME: "Quest",
-  APP_VERSION: "1.0.0",
+  APP_VERSION: "1.2.0",
   DEFAULT_TIMEOUT: 30000, // 30 seconds
   MAX_FILE_SIZE: 10485760, // 10MB
   SUPPORTED_FILE_TYPES: [

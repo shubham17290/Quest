@@ -71,6 +71,21 @@
         <p class="state-text">Loading your goals…</p>
       </div>
 
+      <v-alert
+        v-else-if="loadError"
+        type="error"
+        variant="tonal"
+        role="alert"
+        class="load-error"
+      >
+        {{ loadError }}
+        <template v-slot:append>
+          <v-btn variant="text" :loading="loading" @click="fetchGoals">
+            Retry
+          </v-btn>
+        </template>
+      </v-alert>
+
       <template v-else>
         <v-row v-if="filteredGoals.length > 0">
           <v-col
@@ -129,10 +144,11 @@
                 <div class="progress-section">
                   <div class="progress-header">
                     <span class="progress-label">Progress</span>
-                    <span class="progress-value">{{ goal.progress }}%</span>
+                    <span class="progress-value">{{ goal.progress || 0 }}%</span>
                   </div>
                   <v-progress-linear
-                    :model-value="goal.progress"
+                    :model-value="goal.progress || 0"
+                    :aria-label="`${goal.title} progress: ${goal.progress || 0} percent${goal.completed ? ', completed' : ''}`"
                     :color="goal.completed ? 'success' : 'primary'"
                     bg-color="surface-variant"
                     height="10"
@@ -149,15 +165,20 @@
                   size="small"
                   color="primary"
                   variant="text"
+                  :disabled="isMutating"
+                  :aria-label="`Update progress for ${goal.title}`"
                   @click="updateProgress(goal)"
                 >
                   Update Progress
                 </v-btn>
                 <v-btn
-                  v-if="!goal.completed && goal.progress === 100"
+                  v-if="!goal.completed"
                   size="small"
                   color="success"
                   variant="text"
+                  :loading="completingId === goal._id"
+                  :disabled="isMutating"
+                  :aria-label="`Mark ${goal.title} complete`"
                   @click="markComplete(goal)"
                 >
                   Mark Complete
@@ -167,6 +188,8 @@
                   size="small"
                   color="secondary"
                   variant="text"
+                  :disabled="isMutating"
+                  :aria-label="`Edit ${goal.title}`"
                   @click="editGoal(goal)"
                 >
                   Edit
@@ -175,6 +198,8 @@
                   size="small"
                   color="error"
                   variant="text"
+                  :disabled="isMutating"
+                  :aria-label="`Delete ${goal.title}`"
                   @click="confirmDelete(goal)"
                 >
                   Delete
@@ -205,18 +230,18 @@
       </template>
     </v-container>
 
-    <v-dialog v-model="createDialog" max-width="600px" persistent>
+    <v-dialog v-model="createDialog" max-width="600px" persistent :aria-label="editMode ? 'Edit goal' : 'Create new goal'">
       <v-card class="dialog-card">
         <v-card-title class="dialog-title">
           {{ editMode ? "Edit" : "Create New" }} Goal
         </v-card-title>
+        <v-form ref="goalForm" @submit.prevent="saveGoal">
         <v-card-text class="dialog-body">
-          <v-form ref="goalForm">
             <v-text-field
               v-model="formData.title"
               label="Goal Title *"
               variant="outlined"
-              :rules="[rules.required]"
+              :rules="[rules.requiredTrim]"
             />
             <v-textarea
               v-model="formData.description"
@@ -236,7 +261,7 @@
               label="Target Date *"
               type="date"
               variant="outlined"
-              :rules="[rules.required]"
+              :rules="[rules.required, rules.validDate]"
             />
             <v-slider
               v-model="formData.progress"
@@ -248,23 +273,33 @@
               thumb-label
               color="primary"
             />
-          </v-form>
+            <p v-if="editMode && selectedGoal && selectedGoal.completed" class="dialog-hint">
+              Lowering progress below 100% will reopen this goal.
+            </p>
         </v-card-text>
         <v-card-actions class="dialog-actions">
           <v-spacer />
-          <v-btn color="grey" variant="text" @click="closeDialog">
+          <v-btn color="secondary" variant="text" :disabled="savingGoal" @click="closeDialog">
             Cancel
           </v-btn>
-          <v-btn color="primary" variant="elevated" @click="saveGoal">
+          <v-btn
+            color="primary"
+            variant="elevated"
+            type="submit"
+            :loading="savingGoal"
+            :disabled="savingGoal"
+          >
             {{ editMode ? "Update" : "Create" }}
           </v-btn>
         </v-card-actions>
+        </v-form>
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="progressDialog" max-width="400px">
+    <v-dialog v-model="progressDialog" max-width="400px" :aria-label="selectedGoal ? `Update progress for ${selectedGoal.title}` : 'Update progress'">
       <v-card class="dialog-card">
         <v-card-title class="dialog-title">Update Progress</v-card-title>
+        <v-form @submit.prevent="saveProgress">
         <v-card-text class="dialog-body">
           <v-slider
             v-model="updateProgressValue"
@@ -279,36 +314,40 @@
         </v-card-text>
         <v-card-actions class="dialog-actions">
           <v-spacer />
-          <v-btn color="grey" variant="text" @click="progressDialog = false">
+          <v-btn color="secondary" variant="text" :disabled="savingProgress" @click="progressDialog = false">
             Cancel
           </v-btn>
-          <v-btn color="primary" variant="elevated" @click="saveProgress">
+          <v-btn color="primary" variant="elevated" type="submit" :loading="savingProgress" :disabled="savingProgress">
             Update
           </v-btn>
         </v-card-actions>
+        </v-form>
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="deleteDialog" max-width="400px">
+    <v-dialog v-model="deleteDialog" max-width="400px" :aria-label="selectedGoal ? `Confirm delete ${selectedGoal.title}` : 'Confirm delete'">
       <v-card class="dialog-card">
         <v-card-title class="dialog-title">Confirm Delete</v-card-title>
+        <v-form @submit.prevent="deleteGoal">
         <v-card-text class="dialog-body">
-          Are you sure you want to delete this goal? This action cannot be
-          undone.
+          Are you sure you want to delete
+          {{ selectedGoal ? `“${selectedGoal.title}”` : "this goal" }}? This
+          action cannot be undone.
         </v-card-text>
         <v-card-actions class="dialog-actions">
           <v-spacer />
-          <v-btn color="grey" variant="text" @click="deleteDialog = false">
+          <v-btn color="secondary" variant="text" :disabled="deletingGoal" @click="deleteDialog = false">
             Cancel
           </v-btn>
-          <v-btn color="error" variant="elevated" @click="deleteGoal">
+          <v-btn color="error" variant="elevated" type="submit" :loading="deletingGoal" :disabled="deletingGoal">
             Delete
           </v-btn>
         </v-card-actions>
+        </v-form>
       </v-card>
     </v-dialog>
 
-    <v-snackbar v-model="snackbar" :color="snackbarColor" timeout="3000">
+    <v-snackbar v-model="snackbar" :color="snackbarColor" :timeout="snackbarColor === 'error' ? 6000 : 3000">
       {{ snackbarText }}
     </v-snackbar>
   </div>
@@ -324,6 +363,11 @@ export default {
     return {
       goals: [],
       loading: false,
+      loadError: null,
+      savingGoal: false,
+      savingProgress: false,
+      deletingGoal: false,
+      completingId: null,
       activeTab: "active",
       categories: [
         "Academic",
@@ -348,6 +392,12 @@ export default {
       },
       rules: {
         required: (value) => !!value || "Required.",
+        requiredTrim: (value) =>
+          !!(value && String(value).trim()) || "Required.",
+        validDate: (value) =>
+          !value ||
+          !Number.isNaN(new Date(value).getTime()) ||
+          "Enter a valid date.",
       },
       snackbar: false,
       snackbarText: "",
@@ -362,12 +412,22 @@ export default {
     activeGoals() {
       return this.goals.filter((g) => !g.completed).length;
     },
+    isMutating() {
+      return (
+        this.savingGoal ||
+        this.savingProgress ||
+        this.deletingGoal ||
+        this.completingId !== null
+      );
+    },
     averageProgress() {
-      if (this.activeGoals === 0) return 0;
-      const total = this.goals
-        .filter((g) => !g.completed)
-        .reduce((sum, g) => sum + g.progress, 0);
-      return Math.round(total / this.activeGoals);
+      if (this.goals.length === 0) return 0;
+      const total = this.goals.reduce(
+        (sum, g) =>
+          sum + (g.completed ? 100 : Math.min(100, Math.max(0, g.progress || 0))),
+        0,
+      );
+      return Math.round(total / this.goals.length);
     },
     filteredGoals() {
       if (this.activeTab === "active") {
@@ -384,14 +444,18 @@ export default {
   methods: {
     async fetchGoals() {
       this.loading = true;
+      this.loadError = null;
       try {
         const response = await api.get("/goals", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
-        if (response.data.success) {
-          this.goals = response.data.goals;
+        if (!response.data.success) {
+          throw new Error(response.data.message || "Error fetching goals");
         }
+        this.goals = response.data.goals || [];
       } catch (error) {
+        this.loadError =
+          "We couldn't load your goals. Check your connection and try again.";
         this.showSnackbar("Error fetching goals", "error");
         console.error(error);
       } finally {
@@ -410,38 +474,62 @@ export default {
       this.createDialog = true;
     },
     closeDialog() {
+      if (this.savingGoal) return;
       this.createDialog = false;
       this.editMode = false;
     },
     async saveGoal() {
+      if (this.savingGoal) return;
       const { valid } = await this.$refs.goalForm.validate();
       if (!valid) return;
-
+      const progress = Math.min(100, Math.max(0, this.formData.progress || 0));
+      const payload = {
+        title: this.formData.title.trim(),
+        description: (this.formData.description || "").trim(),
+        category: this.formData.category,
+        targetDate: this.formData.targetDate,
+        progress,
+        ...(this.editMode ? { completed: progress >= 100 } : {}),
+      };
+      this.savingGoal = true;
       try {
         if (this.editMode) {
-          await api.put(`/goals/${this.selectedGoal._id}`, this.formData, {
+          await api.put(`/goals/${this.selectedGoal._id}`, payload, {
             headers: { Authorization: `Bearer ${this.token}` },
           });
-          this.showSnackbar("Goal updated successfully", "success");
+          this.showSnackbar(
+            this.selectedGoal.completed && progress < 100
+              ? "Goal updated and reopened"
+              : "Goal updated successfully",
+            "success",
+          );
         } else {
-          await api.post("/goals", this.formData, {
+          await api.post("/goals", payload, {
             headers: { Authorization: `Bearer ${this.token}` },
           });
           this.showSnackbar("Goal created successfully", "success");
         }
+        this.savingGoal = false;
         this.closeDialog();
         this.fetchGoals();
       } catch (error) {
         this.showSnackbar("Error saving goal", "error");
         console.error(error);
+      } finally {
+        this.savingGoal = false;
       }
     },
     editGoal(goal) {
       this.editMode = true;
       this.selectedGoal = goal;
       this.formData = {
-        ...goal,
-        targetDate: new Date(goal.targetDate).toISOString().split("T")[0],
+        title: goal.title || "",
+        description: goal.description || "",
+        category: goal.category || "Academic",
+        targetDate: goal.targetDate
+          ? new Date(goal.targetDate).toISOString().split("T")[0]
+          : "",
+        progress: goal.completed ? 100 : goal.progress || 0,
       };
       this.createDialog = true;
     },
@@ -451,6 +539,8 @@ export default {
       this.progressDialog = true;
     },
     async saveProgress() {
+      if (this.savingProgress || !this.selectedGoal) return;
+      this.savingProgress = true;
       try {
         await api.put(
           `/goals/${this.selectedGoal._id}`,
@@ -463,9 +553,13 @@ export default {
       } catch (error) {
         this.showSnackbar("Error updating progress", "error");
         console.error(error);
+      } finally {
+        this.savingProgress = false;
       }
     },
     async markComplete(goal) {
+      if (this.isMutating) return;
+      this.completingId = goal._id;
       try {
         await api.put(
           `/goals/${goal._id}`,
@@ -477,6 +571,8 @@ export default {
       } catch (error) {
         this.showSnackbar("Error completing goal", "error");
         console.error(error);
+      } finally {
+        this.completingId = null;
       }
     },
     confirmDelete(goal) {
@@ -484,6 +580,8 @@ export default {
       this.deleteDialog = true;
     },
     async deleteGoal() {
+      if (this.deletingGoal || !this.selectedGoal) return;
+      this.deletingGoal = true;
       try {
         await api.delete(`/goals/${this.selectedGoal._id}`, {
           headers: { Authorization: `Bearer ${this.token}` },
@@ -494,6 +592,8 @@ export default {
       } catch (error) {
         this.showSnackbar("Error deleting goal", "error");
         console.error(error);
+      } finally {
+        this.deletingGoal = false;
       }
     },
     getCategoryColor(category) {
@@ -503,9 +603,9 @@ export default {
         Career: "warning",
         Personal: "info",
         Fitness: "error",
-        General: "grey",
+        General: "secondary",
       };
-      return colors[category] || "grey";
+      return colors[category] || "secondary";
     },
     getDeadlineColor(targetDate) {
       const now = new Date();
@@ -517,7 +617,10 @@ export default {
       return "success";
     },
     formatDate(date) {
-      return new Date(date).toLocaleDateString();
+      const parsed = new Date(date);
+      return Number.isNaN(parsed.getTime())
+        ? "No date"
+        : parsed.toLocaleDateString();
     },
     showSnackbar(text, color) {
       this.snackbarText = text;
@@ -831,6 +934,8 @@ export default {
   color: var(--ss-text-muted);
 }
 
+.load-error { margin-bottom: var(--ss-space-6); }
+.dialog-hint { margin: var(--ss-space-2) 0 0; color: var(--ss-text-subtle); font-size: var(--ss-font-size-xs); }
 .dialog-actions {
   padding: var(--ss-space-3) var(--ss-space-4) var(--ss-space-4);
 }

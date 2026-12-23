@@ -8,7 +8,7 @@
           variant="text"
           class="brand"
           aria-label="Quest — go to landing page"
-          @click="goToLanding"
+          to="/"
         >
           <span class="brand-mark" aria-hidden="true">
             <v-icon size="22">mdi-school</v-icon>
@@ -102,6 +102,7 @@
           <span class="nav-divider" aria-hidden="true" />
 
           <v-btn
+            v-if="!isAuthenticated"
             variant="text"
             to="/register"
             class="nav-btn"
@@ -124,7 +125,7 @@
             v-if="isAuthenticated"
             variant="text"
             class="nav-btn logout-btn"
-            @click="logout"
+            @click="logoutAndRedirect"
           >
             <v-icon class="nav-icon">mdi-logout</v-icon> Logout
           </v-btn>
@@ -245,6 +246,7 @@
 
       <v-divider class="drawer-divider" />
       <v-list-item
+        v-if="!isAuthenticated"
         to="/register"
         prepend-icon="mdi-account-plus"
         title="Register"
@@ -302,19 +304,21 @@ export default {
     },
   },
   methods: {
-    goToLanding() {
-      this.$router.push("/"); // Navigate to the landing page
-    },
-    ...mapActions(["logout"]), // Vuex action for logging out
+    ...mapActions({ logoutAction: "logout" }), // Vuex action for logging out
     closeDrawer() {
       this.drawer = false; // Close the navigation drawer
     },
-    async logoutAndCloseDrawer() {
-      await this.logout(); // Log out and update state
-      this.drawer = false; // Close the drawer
-      if (this.$route.meta?.requiresAuth) {
+    async logoutAndRedirect() {
+      await this.logoutAction(); // Log out and update state
+      // Always leave for /login so a logged-out user is never left
+      // sitting on a protected page (desktop and drawer behave alike).
+      if (this.$route.path !== "/login") {
         this.$router.replace("/login");
       }
+    },
+    async logoutAndCloseDrawer() {
+      this.drawer = false; // Close the drawer
+      await this.logoutAndRedirect();
     },
   },
 };

@@ -52,20 +52,29 @@ export default createStore({
       commit("SET_USER", response.data.user || response.data);
     },
     async searchProfiles({ commit }, query) {
-      const response = await api.get(`/search?q=${encodeURIComponent(query || "")}`);
+      if (!query || !String(query).trim()) {
+        commit("SET_PROFILES", []);
+        return;
+      }
+      const response = await api.get(
+        `/search?q=${encodeURIComponent(String(query).trim())}`,
+      );
       commit("SET_PROFILES", response.data.profiles || response.data || []);
     },
     async fetchGroups({ commit }) {
       const response = await api.get("/groups");
-      commit("SET_GROUPS", response.data);
+      commit(
+        "SET_GROUPS",
+        response.data.groups || response.data || [],
+      );
     },
     async createGroup({ dispatch }, groupData) {
       await api.post("/groups", groupData);
-      dispatch("fetchGroups");
+      await dispatch("fetchGroups");
     },
     async createStudySession({ dispatch }, { groupId, date, mood }) {
       await api.post(`/groups/${groupId}/sessions`, { date, mood });
-      dispatch("fetchGroups");
+      await dispatch("fetchGroups");
     },
     async logout({ commit }) {
       commit("CLEAR_SESSION");

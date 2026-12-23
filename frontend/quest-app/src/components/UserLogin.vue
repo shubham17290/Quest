@@ -1,5 +1,5 @@
 <template>
-  <main class="auth-page">
+  <div class="auth-page">
     <section class="auth-card" aria-label="Login">
       <div class="auth-brand">
         <span class="auth-logo" aria-hidden="true">
@@ -9,7 +9,7 @@
         <h1 class="auth-title">Login</h1>
         <p class="auth-subtitle">Sign in to continue to your Quest workspace.</p>
       </div>
-      <v-form class="auth-form" @submit.prevent="submitLogin">
+      <v-form class="auth-form" :aria-busy="isLoading" @submit.prevent="submitLogin">
         <v-text-field
           label="Email"
           v-model="email"
@@ -19,6 +19,7 @@
           variant="outlined"
           density="comfortable"
           required
+          :disabled="isLoading"
         />
         <v-text-field
           label="Password"
@@ -29,17 +30,27 @@
           variant="outlined"
           density="comfortable"
           required
-          :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-          @click:append-inner="togglePasswordVisibility"
-        />
+          :disabled="isLoading"
+        >
+          <template #append-inner>
+            <v-btn
+              type="button"
+              icon
+              variant="text"
+              size="small"
+              density="comfortable"
+              :aria-label="showPassword ? 'Hide password' : 'Show password'"
+              :aria-pressed="showPassword"
+              @click="togglePasswordVisibility"
+            >
+              <v-icon>{{ showPassword ? "mdi-eye-off" : "mdi-eye" }}</v-icon>
+            </v-btn>
+          </template>
+        </v-text-field>
         <p class="auth-link-row">
-          <a
-            class="auth-link"
-            href="#"
-            @click.prevent="navigateToForgotPassword"
-          >
+          <router-link class="auth-link" to="/forgot-password">
             Forgot Password?
-          </a>
+          </router-link>
         </p>
         <v-btn
           color="primary"
@@ -69,7 +80,7 @@
         <router-link class="auth-link" to="/register">Create an account</router-link>
       </p>
     </section>
-  </main>
+  </div>
 </template>
 
 <script>
@@ -95,11 +106,21 @@ export default {
       this.showPassword = !this.showPassword;
     },
     async submitLogin() {
+      if (this.isLoading) return; // double-submit guard
+      const email = this.email.trim();
+      if (!email || !this.password.trim()) {
+        this.errorMessage = "Please enter your email and password.";
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        this.errorMessage = "Please enter a valid email address.";
+        return;
+      }
       this.isLoading = true; // Set loading state
       this.errorMessage = null; // Clear previous error
       try {
-        // Call the login action from Vuex
-        await this.login({ email: this.email, password: this.password });
+        // Call the login action from Vuex (password sent exactly as typed)
+        await this.login({ email, password: this.password });
 
         // Redirect to dashboard on successful login
         this.$router.push("/home");
@@ -123,9 +144,6 @@ export default {
       } finally {
         this.isLoading = false; // Reset loading state
       }
-    },
-    navigateToForgotPassword() {
-      this.$router.push("/forgot-password");
     },
   },
 };
@@ -221,6 +239,12 @@ export default {
 
 .auth-submit :deep(.v-btn__content) {
   color: var(--ss-text-on-primary);
+}
+
+/* Keyboard-accessible password visibility toggle inside the field */
+.auth-form :deep(.v-field__append-inner) {
+  align-items: center;
+  padding-top: 0;
 }
 
 .auth-link-row {

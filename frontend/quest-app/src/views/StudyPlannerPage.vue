@@ -12,6 +12,21 @@
         <p class="state-text">Loading your events…</p>
       </div>
 
+      <v-alert
+        v-if="loadError && !loading"
+        type="error"
+        variant="tonal"
+        role="alert"
+        class="load-error"
+      >
+        {{ loadError }}
+        <template v-slot:append>
+          <v-btn variant="text" :loading="loading" @click="fetchEvents">
+            Retry
+          </v-btn>
+        </template>
+      </v-alert>
+
       <v-row>
         <v-col cols="12" lg="8">
           <v-card class="panel-card calendar-panel" elevation="0">
@@ -38,7 +53,7 @@
             </div>
 
             <div class="calendar">
-              <div class="calendar-header">
+              <div class="calendar-header" aria-hidden="true">
                 <div
                   v-for="day in daysOfWeek"
                   :key="day"
@@ -47,7 +62,7 @@
                   {{ day }}
                 </div>
               </div>
-              <div class="calendar-body">
+              <div class="calendar-body" role="grid" :aria-label="`Calendar for ${currentMonthYear}`">
                 <div
                   v-for="(day, index) in calendarDays"
                   :key="index"
@@ -58,7 +73,8 @@
                     'has-events': day.events.length > 0,
                   }"
                   role="button"
-                  tabindex="0"
+                  :tabindex="day.otherMonth ? -1 : 0"
+                  :aria-current="day.isToday ? 'date' : undefined"
                   :aria-label="`${day.fullDate}${day.isToday ? ', today' : ''}, ${day.events.length} event${day.events.length === 1 ? '' : 's'}`"
                   @click="selectDay(day)"
                   @keydown.enter.prevent="selectDay(day)"
@@ -90,13 +106,14 @@
           <v-card class="panel-card" elevation="0">
             <v-card-title class="panel-title">Create Event</v-card-title>
             <v-card-text class="panel-body">
-              <v-form ref="eventForm">
+              <v-form ref="eventForm" @submit.prevent="createEvent">
                 <v-text-field
+                  ref="eventTitle"
                   v-model="newEvent.title"
                   label="Event Title *"
                   variant="outlined"
                   density="comfortable"
-                  :rules="[rules.required]"
+                  :rules="[rules.requiredTrim]"
                 />
                 <v-textarea
                   v-model="newEvent.description"
@@ -127,13 +144,16 @@
                   type="datetime-local"
                   variant="outlined"
                   density="comfortable"
-                  :rules="[rules.required]"
+                  :rules="[rules.required, rules.endAfterStart]"
                 />
                 <v-checkbox
                   v-model="newEvent.allDay"
                   label="All Day Event"
                   density="comfortable"
                   color="primary"
+                  hint="Sets the event to 00:00–23:59 on the chosen day."
+                  persistent-hint
+                  @update:model-value="onAllDayChange"
                 />
                 <v-select
                   v-model="newEvent.color"
@@ -154,8 +174,10 @@
                   color="primary"
                   block
                   size="large"
+                  type="submit"
                   class="create-button"
-                  @click="createEvent"
+                  :loading="creatingEvent"
+                  :disabled="creatingEvent"
                 >
                   Create Event
                 </v-btn>
@@ -170,16 +192,28 @@
                 <span class="state-icon">
                   <v-icon size="32">mdi-calendar-blank-outline</v-icon>
                 </span>
-                <p class="state-title">No upcoming events</p>
+                <p class="state-title">
+                  {{ loadError ? "Couldn't load events" : "No upcoming events" }}
+                </p>
                 <p class="state-text">
-                  Events you schedule will appear here.
+                  {{
+                    loadError
+                      ? "Use Retry above to load your events."
+                      : "Events you schedule will appear here."
+                  }}
                 </p>
               </div>
               <div v-else class="upcoming-events">
                 <div
                   v-for="event in upcomingEvents"
                   :key="event._id"
-                  class="upcoming-event"
+                  class="upcoming-event upcoming-event--clickable"
+                  role="button"
+                  tabindex="0"
+                  :aria-label="`View ${event.title}${isOngoing(event) ? ', ongoing now' : ''}, starts ${formatDateTime(event.startDate)}`"
+                  @click="openEventDay(event)"
+                  @keydown.enter.prevent="openEventDay(event)"
+                  @keydown.space.prevent="openEventDay(event)"
                 >
                   <span
                     class="event-color-bar"
@@ -188,7 +222,7 @@
                   <div class="upcoming-event-text">
                     <div class="upcoming-event-title">{{ event.title }}</div>
                     <div class="upcoming-event-time">
-                      {{ formatDateTime(event.startDate) }}
+                      {{ isOngoing(event) ? "Ongoing · ends " : "" }}{{ formatDateTime(isOngoing(event) ? event.endDate : event.startDate) }}
                     </div>
                   </div>
                   <v-btn
@@ -197,7 +231,8 @@
                     variant="text"
                     color="error"
                     :aria-label="`Delete ${event.title}`"
-                    @click="confirmDeleteEvent(event)"
+                    :disabled="deletingEvent"
+                    @click.stop="confirmDeleteEvent(event)"
                   >
                     <v-icon size="small">mdi-delete</v-icon>
                   </v-btn>
@@ -209,7 +244,7 @@
       </v-row>
     </v-container>
 
-    <v-dialog v-model="dayDialog" max-width="600px">
+    <v-dialog v-model="dayDialog" max-width="600px" :aria-label="selectedDay ? `Events on ${selectedDay.fullDate}` : 'Events'">
       <v-card v-if="selectedDay" class="dialog-card">
         <v-card-title class="dialog-title">
           Events on {{ selectedDay.fullDate }}
@@ -220,7 +255,10 @@
               <v-icon size="32">mdi-calendar-blank</v-icon>
             </span>
             <p class="state-title">No events scheduled</p>
-            <p class="state-text">Nothing is planned for this day yet.</p>
+            <p class="state-text">
+              Nothing is planned for this day yet. Add an event for
+              {{ selectedDay.fullDate }} below.
+            </p>
           </div>
           <div v-else class="day-event-list">
             <div
@@ -248,7 +286,7 @@
                 variant="text"
                 color="error"
                 :aria-label="`Delete ${event.title}`"
-                @click="confirmDeleteEvent(event)"
+                @click.stop="confirmDeleteEvent(event)"
               >
                 <v-icon>mdi-delete</v-icon>
               </v-btn>
@@ -256,6 +294,9 @@
           </div>
         </v-card-text>
         <v-card-actions class="dialog-actions">
+          <v-btn color="primary" variant="elevated" @click="addEventForSelectedDay">
+            Add Event
+          </v-btn>
           <v-spacer />
           <v-btn color="primary" variant="text" @click="dayDialog = false">
             Close
@@ -264,25 +305,28 @@
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="deleteDialog" max-width="400px">
+    <v-dialog v-model="deleteDialog" max-width="400px" :aria-label="selectedEvent ? `Confirm delete ${selectedEvent.title}` : 'Confirm delete'">
       <v-card class="dialog-card">
         <v-card-title class="dialog-title">Confirm Delete</v-card-title>
+        <v-form @submit.prevent="deleteEvent">
         <v-card-text class="dialog-body">
-          Are you sure you want to delete this event?
+          Are you sure you want to delete
+          {{ selectedEvent ? `“${selectedEvent.title}”` : "this event" }}?
         </v-card-text>
         <v-card-actions class="dialog-actions">
           <v-spacer />
-          <v-btn color="grey" variant="text" @click="deleteDialog = false">
+          <v-btn color="secondary" variant="text" :disabled="deletingEvent" @click="deleteDialog = false">
             Cancel
           </v-btn>
-          <v-btn color="error" variant="elevated" @click="deleteEvent">
+          <v-btn color="error" variant="elevated" type="submit" :loading="deletingEvent" :disabled="deletingEvent">
             Delete
           </v-btn>
         </v-card-actions>
+        </v-form>
       </v-card>
     </v-dialog>
 
-    <v-snackbar v-model="snackbar" :color="snackbarColor" timeout="3000">
+    <v-snackbar v-model="snackbar" :color="snackbarColor" :timeout="snackbarColor === 'error' ? 6000 : 3000">
       {{ snackbarText }}
     </v-snackbar>
   </div>
@@ -300,6 +344,9 @@ export default {
       currentYear: new Date().getFullYear(),
       events: [],
       loading: false,
+      loadError: null,
+      creatingEvent: false,
+      deletingEvent: false,
       daysOfWeek: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
       categories: [
         "Study",
@@ -310,9 +357,10 @@ export default {
         "Other",
       ],
       colors: [
+        { title: "Emerald", value: "#047857" },
         { title: "Blue", value: "#3949ab" },
-        { title: "Red", value: "#e53935" },
-        { title: "Green", value: "#43a047" },
+        { title: "Red", value: "#c62828" },
+        { title: "Green", value: "#2e7d32" },
         { title: "Orange", value: "#fb8c00" },
         { title: "Purple", value: "#8e24aa" },
         { title: "Teal", value: "#00897b" },
@@ -323,7 +371,7 @@ export default {
         startDate: "",
         endDate: "",
         category: "Study",
-        color: "#3949ab",
+        color: "#047857",
         allDay: false,
       },
       dayDialog: false,
@@ -332,6 +380,15 @@ export default {
       selectedEvent: null,
       rules: {
         required: (value) => !!value || "Required.",
+        requiredTrim: (value) =>
+          !!(value && String(value).trim()) || "Required.",
+        endAfterStart: (value) => {
+          if (!value || !this.newEvent.startDate) return true;
+          return (
+            new Date(value) > new Date(this.newEvent.startDate) ||
+            "End must be after start."
+          );
+        },
       },
       snackbar: false,
       snackbarText: "",
@@ -400,7 +457,7 @@ export default {
     upcomingEvents() {
       const now = new Date();
       return this.events
-        .filter((e) => new Date(e.startDate) >= now)
+        .filter((e) => new Date(e.endDate) >= now)
         .sort((a, b) => new Date(a.startDate) - new Date(b.startDate))
         .slice(0, 5);
     },
@@ -411,28 +468,107 @@ export default {
   methods: {
     async fetchEvents() {
       this.loading = true;
+      this.loadError = null;
       try {
         const response = await api.get("/events", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
-        if (response.data.success) {
-          this.events = response.data.events;
+        if (!response.data.success) {
+          throw new Error(response.data.message || "Error fetching events");
         }
+        this.events = response.data.events || [];
       } catch (error) {
+        this.loadError =
+          "We couldn't load your events. Check your connection and try again.";
         this.showSnackbar("Error fetching events", "error");
         console.error(error);
       } finally {
         this.loading = false;
       }
     },
+    toLocalInput(date) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    },
+    onAllDayChange(value) {
+      if (!value) return;
+      const base = this.newEvent.startDate
+        ? new Date(this.newEvent.startDate)
+        : new Date();
+      if (Number.isNaN(base.getTime())) return;
+      const start = new Date(base);
+      start.setHours(0, 0, 0, 0);
+      const endBase = this.newEvent.endDate
+        ? new Date(this.newEvent.endDate)
+        : base;
+      const end = new Date(
+        Number.isNaN(endBase.getTime()) ? base : endBase,
+      );
+      end.setHours(23, 59, 0, 0);
+      if (end <= start) {
+        end.setTime(start.getTime());
+        end.setHours(23, 59, 0, 0);
+      }
+      this.newEvent.startDate = this.toLocalInput(start);
+      this.newEvent.endDate = this.toLocalInput(end);
+    },
+    isOngoing(event) {
+      const now = new Date();
+      return new Date(event.startDate) <= now && new Date(event.endDate) >= now;
+    },
+    openEventDay(event) {
+      const date = new Date(event.startDate);
+      this.selectedDay = {
+        date,
+        fullDate: date.toLocaleDateString(),
+        events: this.getEventsForDate(date),
+      };
+      this.dayDialog = true;
+    },
+    addEventForSelectedDay() {
+      if (!this.selectedDay) return;
+      const start = new Date(this.selectedDay.date);
+      start.setHours(9, 0, 0, 0);
+      const end = new Date(this.selectedDay.date);
+      end.setHours(10, 0, 0, 0);
+      this.newEvent.startDate = this.toLocalInput(start);
+      this.newEvent.endDate = this.toLocalInput(end);
+      this.newEvent.allDay = false;
+      this.dayDialog = false;
+      this.$nextTick(() => {
+        const field = this.$refs.eventTitle;
+        if (field && field.focus) field.focus();
+        if (field && field.$el) {
+          field.$el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    },
     async createEvent() {
+      if (this.creatingEvent) return;
+      if (this.newEvent.allDay) this.onAllDayChange(true);
       const { valid } = await this.$refs.eventForm.validate();
       if (!valid) return;
-
+      if (
+        !(new Date(this.newEvent.endDate) > new Date(this.newEvent.startDate))
+      ) {
+        this.showSnackbar("End must be after start", "error");
+        return;
+      }
+      this.creatingEvent = true;
       try {
-        await api.post("/events", this.newEvent, {
-          headers: { Authorization: `Bearer ${this.token}` },
-        });
+        await api.post(
+          "/events",
+          {
+            title: this.newEvent.title.trim(),
+            description: (this.newEvent.description || "").trim(),
+            startDate: this.newEvent.startDate,
+            endDate: this.newEvent.endDate,
+            category: this.newEvent.category,
+            color: this.newEvent.color,
+            allDay: this.newEvent.allDay,
+          },
+          { headers: { Authorization: `Bearer ${this.token}` } },
+        );
         this.showSnackbar("Event created successfully", "success");
         this.newEvent = {
           title: "",
@@ -440,13 +576,15 @@ export default {
           startDate: "",
           endDate: "",
           category: "Study",
-          color: "#3949ab",
+          color: "#047857",
           allDay: false,
         };
         this.fetchEvents();
       } catch (error) {
         this.showSnackbar("Error creating event", "error");
         console.error(error);
+      } finally {
+        this.creatingEvent = false;
       }
     },
     confirmDeleteEvent(event) {
@@ -454,6 +592,8 @@ export default {
       this.deleteDialog = true;
     },
     async deleteEvent() {
+      if (this.deletingEvent || !this.selectedEvent) return;
+      this.deletingEvent = true;
       try {
         await api.delete(`/events/${this.selectedEvent._id}`, {
           headers: { Authorization: `Bearer ${this.token}` },
@@ -465,6 +605,8 @@ export default {
       } catch (error) {
         this.showSnackbar("Error deleting event", "error");
         console.error(error);
+      } finally {
+        this.deletingEvent = false;
       }
     },
     getEventsForDate(date) {
@@ -504,7 +646,10 @@ export default {
       }
     },
     formatDateTime(date) {
-      return new Date(date).toLocaleString();
+      const parsed = new Date(date);
+      return Number.isNaN(parsed.getTime())
+        ? "No date"
+        : parsed.toLocaleString();
     },
     showSnackbar(text, color) {
       this.snackbarText = text;
@@ -655,7 +800,10 @@ export default {
 }
 
 .calendar-day.other-month {
-  opacity: 0.38;
+  opacity: 0.68;
+}
+.calendar-day.other-month .day-number {
+  color: var(--ss-text-muted);
 }
 
 .calendar-day.today {
@@ -785,6 +933,10 @@ export default {
   text-align: center;
 }
 
+.load-error { margin-bottom: var(--ss-space-6); }
+.upcoming-event--clickable { cursor: pointer; }
+.upcoming-event--clickable:hover { border-color: var(--ss-border-strong); }
+.upcoming-event--clickable:focus-visible { outline: none; box-shadow: var(--ss-shadow-focus); }
 .loading-panel {
   margin-bottom: var(--ss-space-6);
 }

@@ -11,7 +11,16 @@
             <span class="brand-dot"></span>
             <span class="brand-name">Quest</span>
           </div>
-          <button class="text-action" @click="navigateToLogin">Sign In</button>
+          <button
+            v-if="!isAuthenticated"
+            class="text-action"
+            @click="navigateToLogin"
+          >
+            Sign In
+          </button>
+          <button v-else class="text-action" @click="navigateToApp">
+            Go to Dashboard
+          </button>
         </header>
 
         <div class="hero-grid">
@@ -19,11 +28,15 @@
             <p class="hero-eyebrow" data-animate>
               Academic Performance Platform
             </p>
-            <h1 class="hero-title" data-animate>
-              <span class="hero-title-line"
+            <h1
+              class="hero-title"
+              data-animate
+              aria-label="Professional Study Operations for Modern Learners"
+            >
+              <span class="hero-title-line" aria-hidden="true"
                 >Professional Study Operations for</span
               >
-              <span class="typed-line">
+              <span class="typed-line" aria-hidden="true">
                 <span class="typed-word">{{ typedAudience }}</span>
                 <span class="typed-cursor" aria-hidden="true">|</span>
               </span>
@@ -35,36 +48,39 @@
             </p>
             <div class="hero-actions" data-animate>
               <button class="primary-btn" @click="navigateToApp">
-                Go to Workspace
+                {{ isAuthenticated ? "Go to Dashboard" : "Go to Workspace" }}
               </button>
-              <button class="secondary-btn" @click="navigateToRegister">
+              <button
+                v-if="!isAuthenticated"
+                class="secondary-btn"
+                @click="navigateToRegister"
+              >
                 Sign Up for Free
               </button>
             </div>
             <ul class="hero-trust-line" data-animate>
-              <li>No credit card required</li>
-              <li>Setup in under 2 minutes</li>
+              <li>Planner, goals and quizzes in one workspace</li>
+              <li>Flashcards, notes and focus timers built in</li>
               <li>Works on desktop and mobile</li>
             </ul>
           </div>
 
           <aside class="hero-panel" data-animate>
-            <p class="panel-title">Live Platform Snapshot</p>
+            <p class="panel-title">Inside Your Workspace</p>
             <p class="panel-subtitle">
-              High-volume study systems demand clear metrics.
+              The tools you actually get when you sign in — no inflated
+              numbers, just what Quest does.
             </p>
             <div class="hero-stat-grid">
               <article
                 class="hero-stat-card"
-                v-for="(stat, index) in heroStats"
-                :key="stat.id"
+                v-for="(tool, index) in workspaceTools"
+                :key="tool.title"
                 data-animate
                 :style="getStaggerStyle(index, 90, 360)"
               >
-                <strong class="count-up" :data-counter-id="stat.id">
-                  {{ formatCounter(stat) }}
-                </strong>
-                <p>{{ stat.label }}</p>
+                <strong class="tool-name">{{ tool.title }}</strong>
+                <p>{{ tool.description }}</p>
               </article>
             </div>
           </aside>
@@ -76,24 +92,22 @@
       <div class="section-shell">
         <div class="section-heading" data-animate>
           <p class="section-kicker">Platform At A Glance</p>
-          <h2>Big Numbers. Clear Outcomes. No Noise.</h2>
+          <h2>Every Study Tool, One Workspace</h2>
           <p>
-            From daily execution to long-term progress, these numbers show what
-            consistent learners can operate at using structured workflows.
+            From daily execution to long-term progress, each part of Quest
+            covers one job in your study cycle — and they all connect.
           </p>
         </div>
         <div class="platform-stats">
           <article
             class="platform-stat-card"
-            v-for="(stat, index) in platformStats"
-            :key="stat.id"
+            v-for="(tool, index) in platformTools"
+            :key="tool.title"
             data-animate
             :style="getStaggerStyle(index, 70, 350)"
           >
-            <strong class="count-up" :data-counter-id="stat.id">
-              {{ formatCounter(stat) }}
-            </strong>
-            <p>{{ stat.label }}</p>
+            <strong class="tool-name">{{ tool.title }}</strong>
+            <p>{{ tool.description }}</p>
           </article>
         </div>
       </div>
@@ -157,26 +171,12 @@
     <section class="impact-section">
       <div class="section-shell">
         <div class="section-heading" data-animate>
-          <p class="section-kicker">Measured Impact</p>
-          <h2>Performance Indicators That Matter</h2>
+          <p class="section-kicker">Why It Works</p>
+          <h2>Built Around Your Study Cycle</h2>
           <p>
             Quest supports better execution quality, faster review loops,
-            and reliable visibility into progress at every stage.
+            and clear visibility into your own progress at every stage.
           </p>
-        </div>
-        <div class="impact-grid">
-          <article
-            class="impact-stat-card"
-            v-for="(metric, index) in impactStats"
-            :key="metric.id"
-            data-animate
-            :style="getStaggerStyle(index, 85, 340)"
-          >
-            <strong class="count-up" :data-counter-id="metric.id">
-              {{ formatCounter(metric) }}
-            </strong>
-            <p>{{ metric.label }}</p>
-          </article>
         </div>
         <div class="detail-grid">
           <article
@@ -228,10 +228,18 @@
             progress in a system designed for focus and accountability.
           </p>
           <div class="cta-actions">
-            <button class="primary-btn" @click="navigateToApp">
+            <button
+              v-if="!isAuthenticated"
+              class="primary-btn"
+              @click="navigateToRegister"
+            >
               Create Free Account
             </button>
+            <button v-else class="primary-btn" @click="navigateToApp">
+              Go to Dashboard
+            </button>
             <button
+              v-if="!isAuthenticated"
               class="secondary-btn cta-outline-btn"
               @click="navigateToLogin"
             >
@@ -262,10 +270,18 @@
         <div class="footer-grid">
           <div class="footer-column">
             <h3>Platform</h3>
-            <button class="footer-link" @click="navigateToRegister">
+            <button
+              v-if="!isAuthenticated"
+              class="footer-link"
+              @click="navigateToRegister"
+            >
               Create Account
             </button>
-            <button class="footer-link" @click="navigateToLogin">
+            <button
+              v-if="!isAuthenticated"
+              class="footer-link"
+              @click="navigateToLogin"
+            >
               Sign In
             </button>
             <button class="footer-link" @click="navigateToApp">
@@ -294,7 +310,7 @@
 
           <div class="footer-column">
             <h3>Contact</h3>
-            <p>Support: <a class="footer-mail" href="mailto:hoangson091104@gmail.com">hoangson091104@gmail.com</a></p>
+            <p>Support: <a class="footer-mail" href="mailto:smourya1046@gmail.com">smourya1046@gmail.com</a></p>
             <p>Available across desktop and mobile.</p>
             <p>Built for focused, accountable learners.</p>
           </div>
@@ -309,92 +325,55 @@
 
 <script>
 export default {
+  computed: {
+    isAuthenticated() {
+      return this.$store.getters.isAuthenticated;
+    },
+  },
   data() {
     return {
-      heroStats: [
+      workspaceTools: [
         {
-          id: "hero-learners",
-          label: "Learners Onboarded",
-          value: 128000,
-          suffix: "+",
-          duration: 1600,
-          display: 0,
+          title: "Study Planner",
+          description: "Schedule sessions and deadlines on a calendar.",
         },
         {
-          id: "hero-hours",
-          label: "Study Hours Planned",
-          value: 8900000,
-          suffix: "+",
-          duration: 1800,
-          display: 0,
+          title: "Goals & Progress",
+          description: "Set goals and watch completion and streaks grow.",
         },
         {
-          id: "hero-teams",
-          label: "Courses & Cohorts",
-          value: 4200,
-          suffix: "+",
-          duration: 1500,
-          display: 0,
+          title: "Quizzes & Flashcards",
+          description: "Practise with quizzes and active-recall cards.",
         },
         {
-          id: "hero-retention",
-          label: "Weekly Retention",
-          value: 96.2,
-          suffix: "%",
-          decimals: 1,
-          duration: 1700,
-          display: 0,
+          title: "Focus Tools",
+          description: "Pomodoro timer, tasks, notes and an AI assistant.",
         },
       ],
-      platformStats: [
+      platformTools: [
         {
-          id: "platform-sessions",
-          label: "Focused Sessions Completed",
-          value: 2640000,
-          suffix: "+",
-          duration: 1700,
-          display: 0,
+          title: "Planner",
+          description: "Plan study sessions around your deadlines.",
         },
         {
-          id: "platform-goals",
-          label: "Goals Delivered On Time",
-          value: 675000,
-          suffix: "+",
-          duration: 1500,
-          display: 0,
+          title: "Goals",
+          description: "Break big targets into trackable checkpoints.",
         },
         {
-          id: "platform-quizzes",
-          label: "Practice Quizzes Generated",
-          value: 980000,
-          suffix: "+",
-          duration: 1600,
-          display: 0,
+          title: "Quizzes",
+          description: "Test yourself and record every attempt.",
         },
         {
-          id: "platform-reviews",
-          label: "Flashcard Reviews",
-          value: 12300000,
-          suffix: "+",
-          duration: 1800,
-          display: 0,
+          title: "Progress Tracker",
+          description: "See study time, streaks and subject balance.",
         },
         {
-          id: "platform-minutes",
-          label: "Productive Minutes This Month",
-          value: 54800000,
-          suffix: "+",
-          duration: 1900,
-          display: 0,
+          title: "Study Materials",
+          description: "Keep your notes and links organised by subject.",
         },
         {
-          id: "platform-rating",
-          label: "Average Platform Rating",
-          value: 4.9,
-          suffix: "/5",
-          decimals: 1,
-          duration: 1300,
-          display: 0,
+          title: "Resources",
+          description: "Curated learning links, searchable by topic.",
         },
       ],
       featurePillars: [
@@ -443,14 +422,14 @@ export default {
           ],
         },
         {
-          icon: "mdi-account-group-outline",
-          title: "Collaborative Momentum",
+          icon: "mdi-robot-outline",
+          title: "AI Study Assistant",
           description:
-            "Coordinate with peers, share resources, and maintain accountability across study groups.",
+            "Ask questions and get explanations without leaving your workspace.",
           points: [
-            "Shared progress checkpoints",
-            "Resource alignment by topic",
-            "Group study accountability",
+            "In-app AI chat on your dashboard",
+            "Quick notes alongside your sessions",
+            "Bookmarks for links you revisit",
           ],
         },
         {
@@ -459,7 +438,7 @@ export default {
           description:
             "Run your study operations on a stable and well-organized platform with secure defaults.",
           points: [
-            "Role-aware access paths",
+            "Your account, your study data",
             "Persistent history and records",
             "Clean, maintainable interface",
           ],
@@ -489,42 +468,6 @@ export default {
           title: "Review Performance",
           description:
             "Inspect outcomes, close gaps, and adjust the next cycle with data-backed decisions.",
-        },
-      ],
-      impactStats: [
-        {
-          id: "impact-completion",
-          label: "Average Weekly Completion Increase",
-          value: 37,
-          suffix: "%",
-          duration: 1400,
-          display: 0,
-        },
-        {
-          id: "impact-speed",
-          label: "Faster Revision Cycle",
-          value: 2.8,
-          suffix: "x",
-          decimals: 1,
-          duration: 1500,
-          display: 0,
-        },
-        {
-          id: "impact-uptime",
-          label: "Platform Availability",
-          value: 99.95,
-          suffix: "%",
-          decimals: 2,
-          duration: 1600,
-          display: 0,
-        },
-        {
-          id: "impact-focus",
-          label: "Average Focus Sessions per User",
-          value: 146,
-          suffix: "/month",
-          duration: 1400,
-          display: 0,
         },
       ],
       detailHighlights: [
@@ -576,21 +519,30 @@ export default {
       typingTimer: null,
       currentYear: new Date().getFullYear(),
       revealObserver: null,
-      counterObserver: null,
     };
   },
   mounted() {
+    // Only hide [data-animate] content once JS + IntersectionObserver are
+    // known to be available, so no-JS / no-IO visitors still see everything
+    // (including focusable footer and CTA links).
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (!reduceMotion && "IntersectionObserver" in window) {
+      this.$el.classList.add("reveal-ready");
+    }
+    this.$el.addEventListener("focusin", this.onRevealFocusIn);
     this.$nextTick(() => {
       this.initializeAnimations();
       this.startTypedAudienceLoop();
     });
   },
   beforeUnmount() {
+    if (this.$el) {
+      this.$el.removeEventListener("focusin", this.onRevealFocusIn);
+    }
     if (this.revealObserver) {
       this.revealObserver.disconnect();
-    }
-    if (this.counterObserver) {
-      this.counterObserver.disconnect();
     }
     if (this.typingTimer) {
       window.clearTimeout(this.typingTimer);
@@ -598,6 +550,16 @@ export default {
     }
   },
   methods: {
+    onRevealFocusIn(event) {
+      // Keyboard users must never tab into still-hidden reveal content.
+      const target =
+        event.target && event.target.closest
+          ? event.target.closest("[data-animate]")
+          : null;
+      if (target) {
+        target.classList.add("in-view");
+      }
+    },
     navigateToApp() {
       this.$router.push("/home");
     },
@@ -663,64 +625,15 @@ export default {
     getStaggerStyle(index, step = 70, max = 350) {
       return { "--reveal-delay": `${Math.min(index * step, max)}ms` };
     },
-    getAllCounters() {
-      return [...this.heroStats, ...this.platformStats, ...this.impactStats];
-    },
-    findCounter(counterId) {
-      return this.getAllCounters().find((counter) => counter.id === counterId);
-    },
-    formatCounter(counter) {
-      const value = Number(counter.display || 0);
-      const decimals = counter.decimals || 0;
-      const fixed = value.toFixed(decimals);
-      const [integerPart, decimalPart] = fixed.split(".");
-      const formattedInteger = Number(integerPart).toLocaleString("en-US");
-      const formattedDecimal = decimalPart ? `.${decimalPart}` : "";
-      return `${counter.prefix || ""}${formattedInteger}${formattedDecimal}${counter.suffix || ""}`;
-    },
-    animateCounter(counter) {
-      if (!counter || counter._finished || counter._animating) {
-        return;
-      }
-
-      counter._animating = true;
-      const duration = counter.duration || 1600;
-      const targetValue = Number(counter.value);
-      const startValue = 0;
-      const startedAt = performance.now();
-
-      const tick = (now) => {
-        const progress = Math.min((now - startedAt) / duration, 1);
-        const easedProgress = 1 - Math.pow(1 - progress, 3);
-        counter.display =
-          startValue + (targetValue - startValue) * easedProgress;
-
-        if (progress < 1) {
-          window.requestAnimationFrame(tick);
-          return;
-        }
-
-        counter.display = targetValue;
-        counter._animating = false;
-        counter._finished = true;
-      };
-
-      window.requestAnimationFrame(tick);
-    },
     initializeAnimations() {
       const reduceMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
 
       const revealElements = this.$el.querySelectorAll("[data-animate]");
-      const counterElements = this.$el.querySelectorAll(".count-up");
 
       if (reduceMotion || !("IntersectionObserver" in window)) {
         revealElements.forEach((element) => element.classList.add("in-view"));
-        this.getAllCounters().forEach((counter) => {
-          counter.display = counter.value;
-          counter._finished = true;
-        });
         return;
       }
 
@@ -734,34 +647,13 @@ export default {
           });
         },
         {
-          threshold: 0.14,
+          threshold: 0.08,
           rootMargin: "0px 0px -8% 0px",
         },
       );
 
-      this.counterObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (!entry.isIntersecting) {
-              return;
-            }
-            const counterId = entry.target.getAttribute("data-counter-id");
-            if (counterId) {
-              this.animateCounter(this.findCounter(counterId));
-            }
-            this.counterObserver.unobserve(entry.target);
-          });
-        },
-        {
-          threshold: 0.42,
-          rootMargin: "0px 0px -10% 0px",
-        },
-      );
 
       revealElements.forEach((element) => this.revealObserver.observe(element));
-      counterElements.forEach((element) =>
-        this.counterObserver.observe(element),
-      );
     },
   },
 };
@@ -915,7 +807,8 @@ export default {
 
 .hero-title {
   font-family: var(--ss-font-family) !important;
-  font-size: clamp(2rem, 5vw, 4.1rem);
+  font-size: clamp(1.65rem, 4vw + 1rem, 4.1rem);
+  overflow-wrap: break-word;
   line-height: 1.1;
   letter-spacing: -0.02em;
   margin-bottom: 1.15rem;
@@ -928,16 +821,20 @@ export default {
 .typed-line {
   margin-top: 0.2rem;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 0.14rem;
   min-height: 1.2em;
-  text-align: left;
+  text-align: center;
 }
 
 .typed-word {
   display: inline-block;
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: center;
   background: linear-gradient(135deg, var(--ss-mint) 0%, var(--ss-primary) 58%, var(--ss-mint) 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -1045,7 +942,7 @@ export default {
 }
 
 .hero-panel {
-  background: rgba(52, 211, 153, 0.58);
+  background: rgba(11, 16, 14, 0.85);
   border: 1px solid rgba(167, 243, 208, 0.28);
   border-radius: var(--landing-radius-xl);
   padding: clamp(1.2rem, 2.2vw, 1.8rem);
@@ -1057,13 +954,14 @@ export default {
 }
 
 .panel-title {
+  color: var(--ss-text);
   font-size: 1.05rem;
   font-weight: 800;
   margin-bottom: 0.35rem;
 }
 
 .panel-subtitle {
-  color: rgba(167, 243, 208, 0.86);
+  color: var(--ss-text-muted);
   font-size: 0.92rem;
   margin-bottom: 1rem;
 }
@@ -1078,18 +976,18 @@ export default {
   padding: 0.95rem;
   border-radius: 14px;
   border: 1px solid rgba(167, 243, 208, 0.2);
-  background: rgba(167, 243, 208, 0.07);
+  background: rgba(18, 26, 22, 0.92);
 }
 
 .hero-stat-card p {
   font-size: 0.83rem;
-  color: rgba(167, 243, 208, 0.9);
+  color: var(--ss-text-muted);
   margin-bottom: 0.5rem;
 }
 
 .hero-stat-card strong {
   font-family: var(--ss-font-family) !important;
-  font-size: clamp(1.15rem, 2.3vw, 1.9rem);
+  font-size: clamp(1.05rem, 1.8vw, 1.4rem);
   line-height: 1.05;
   color: var(--ss-mint);
 }
@@ -1159,7 +1057,7 @@ export default {
 
 .platform-stat-card strong {
   font-family: var(--ss-font-family) !important;
-  font-size: clamp(1.35rem, 3vw, 2.2rem);
+  font-size: clamp(1.15rem, 2.2vw, 1.6rem);
   line-height: 1.08;
   display: block;
   margin-bottom: 0.4rem;
@@ -1184,7 +1082,7 @@ export default {
 .pillar-card {
   border-radius: var(--landing-radius-lg);
   border: 1px solid var(--landing-line);
-  background: rgba(167, 243, 208, 0.98);
+  background: linear-gradient(180deg, var(--ss-surface-variant) 0%, var(--ss-surface) 100%);
   padding: 1.35rem 1.2rem;
   box-shadow: var(--landing-shadow-soft);
 }
@@ -1204,6 +1102,7 @@ export default {
 
 .pillar-card h3 {
   font-family: var(--ss-font-family) !important;
+  color: var(--ss-text);
   font-size: 1.2rem;
   margin-bottom: 0.45rem;
 }
@@ -1220,7 +1119,7 @@ export default {
   padding-left: 1rem;
   display: grid;
   gap: 0.38rem;
-  color: var(--ss-surface-hover);
+  color: var(--landing-muted);
   font-size: 0.9rem;
 }
 
@@ -1235,7 +1134,7 @@ export default {
 }
 
 .workflow-card {
-  background: linear-gradient(180deg, var(--ss-text) 0%, var(--ss-surface-variant) 100%);
+  background: linear-gradient(180deg, var(--ss-surface-variant) 0%, var(--ss-surface) 100%);
   border: 1px solid var(--ss-border-strong);
   border-radius: var(--landing-radius-lg);
   padding: 1.2rem 1rem;
@@ -1251,6 +1150,7 @@ export default {
 }
 
 .workflow-card h3 {
+  color: var(--ss-text);
   font-size: 1.1rem;
   margin-bottom: 0.45rem;
 }
@@ -1263,35 +1163,6 @@ export default {
 
 .impact-section {
   background: linear-gradient(180deg, var(--ss-surface-variant) 0%, var(--ss-surface) 100%);
-}
-
-.impact-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.impact-stat-card {
-  border-radius: var(--landing-radius-lg);
-  border: 1px solid var(--ss-mint);
-  background: var(--ss-surface);
-  padding: 1.2rem 1rem;
-  text-align: center;
-  box-shadow: var(--landing-shadow-soft);
-}
-
-.impact-stat-card strong {
-  font-family: var(--ss-font-family) !important;
-  font-size: clamp(1.35rem, 3vw, 2.1rem);
-  color: var(--ss-primary-strong);
-  display: block;
-  margin-bottom: 0.45rem;
-}
-
-.impact-stat-card p {
-  color: var(--ss-text-muted);
-  font-size: 0.93rem;
 }
 
 .detail-grid {
@@ -1367,12 +1238,13 @@ export default {
   padding: clamp(1.6rem, 3vw, 2.4rem);
   border-radius: var(--landing-radius-xl);
   border: 1px solid var(--ss-border-strong);
-  background: rgba(167, 243, 208, 0.93);
+  background: linear-gradient(180deg, var(--ss-surface-variant) 0%, var(--ss-surface) 100%);
   box-shadow: var(--landing-shadow-strong);
 }
 
 .cta-panel h2 {
   font-family: var(--ss-font-family) !important;
+  color: var(--ss-text);
   font-size: clamp(1.65rem, 4vw, 2.6rem);
   margin-bottom: 0.8rem;
 }
@@ -1504,17 +1376,17 @@ export default {
 }
 
 .cta-outline-btn {
-  color: var(--ss-text);
-  border: 1.5px solid var(--ss-text);
+  color: var(--ss-mint);
+  border: 1.5px solid var(--ss-border-strong);
   background: transparent;
 }
 
 .cta-outline-btn:hover {
-  color: var(--ss-text);
+  color: var(--ss-mint);
   background: rgba(52, 211, 153, 0.08);
 }
 
-[data-animate] {
+.landing-page.reveal-ready [data-animate] {
   opacity: 0;
   transform: translateY(18px);
   transition:
@@ -1523,9 +1395,11 @@ export default {
   transition-delay: var(--reveal-delay, 0ms);
 }
 
-[data-animate].in-view {
+.landing-page.reveal-ready [data-animate].in-view,
+.landing-page.reveal-ready [data-animate]:focus-within {
   opacity: 1;
   transform: translateY(0);
+  transition-delay: 0ms;
 }
 
 @keyframes orbitA {
@@ -1584,7 +1458,6 @@ export default {
   }
 
   .workflow-grid,
-  .impact-grid,
   .detail-grid,
   .governance-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1627,7 +1500,6 @@ export default {
   .platform-stats,
   .pillars-grid,
   .workflow-grid,
-  .impact-grid,
   .detail-grid,
   .governance-grid {
     grid-template-columns: 1fr;
@@ -1655,7 +1527,6 @@ export default {
 
   .workflow-card,
   .platform-stat-card,
-  .impact-stat-card,
   .detail-card,
   .governance-card,
   .pillar-card {
@@ -1663,7 +1534,20 @@ export default {
   }
 }
 
+@media (max-width: 480px) {
+  /* Reserve two lines so the typed audience can wrap without clipping
+     or pushing the hero actions around at ~320px. */
+  .typed-line {
+    min-height: 2.4em;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .landing-page.reveal-ready [data-animate] {
+    opacity: 1;
+    transform: none;
+  }
+
   .hero-decor,
   [data-animate] {
     animation: none !important;

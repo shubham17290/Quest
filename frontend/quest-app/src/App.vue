@@ -73,6 +73,12 @@ samp {
  * or page content slides underneath the navigation.
  */
 
+/* Programmatic focus target for route changes / skip link: the whole
+   page container should not draw a focus box. */
+.main-content:focus {
+  outline: none;
+}
+
 .main-content {
   padding: 0;
   background: var(--ss-bg);

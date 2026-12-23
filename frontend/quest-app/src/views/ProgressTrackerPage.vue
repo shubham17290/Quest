@@ -69,6 +69,21 @@
         <p class="state-text">Loading your study sessions…</p>
       </div>
 
+      <v-alert
+        v-if="loadError && !loading"
+        type="error"
+        variant="tonal"
+        role="alert"
+        class="load-error"
+      >
+        {{ loadError }}
+        <template v-slot:append>
+          <v-btn variant="text" :loading="loading" @click="fetchSessions">
+            Retry
+          </v-btn>
+        </template>
+      </v-alert>
+
       <v-row>
         <v-col cols="12" lg="8">
           <v-card class="panel-card" elevation="0">
@@ -80,12 +95,31 @@
                 <span class="state-icon">
                   <v-icon size="32">mdi-chart-bar</v-icon>
                 </span>
-                <p class="state-title">No sessions yet</p>
+                <p class="state-title">
+                  {{ loadError ? "Couldn't load sessions" : "No sessions yet" }}
+                </p>
                 <p class="state-text">
-                  Log your first study session to see your activity here.
+                  {{
+                    loadError
+                      ? "Use Retry above to load your activity."
+                      : "Log your first study session to see your activity here."
+                  }}
                 </p>
               </div>
               <div v-else class="chart-container">
+                <div class="chart-legend" aria-label="Bar colour legend: productivity from 1 to 5">
+                  <span
+                    v-for="level in [1, 2, 3, 4, 5]"
+                    :key="level"
+                    class="legend-item"
+                  >
+                    <span
+                      class="legend-swatch"
+                      :style="{ backgroundColor: getProductivityColor(level) }"
+                    />
+                    Productivity {{ level }}/5
+                  </span>
+                </div>
                 <div
                   v-for="(session, index) in recentSessions"
                   :key="index"
@@ -94,18 +128,19 @@
                   <div class="session-info">
                     <span class="session-subject">{{ session.subject }}</span>
                     <span class="session-duration">
-                      {{ session.duration }} min
+                      {{ session.duration }} min · Productivity
+                      {{ session.productivity }}/5
                     </span>
                   </div>
                   <div
                     class="session-bar-container"
                     role="img"
-                    :aria-label="`${session.subject}: ${session.duration} minutes on ${formatDate(session.date)}`"
+                    :aria-label="`${session.subject}: ${session.duration} minutes, productivity ${session.productivity} of 5, on ${formatDate(session.date)}`"
                   >
                     <div
                       class="session-bar"
                       :style="{
-                        width: `${(session.duration / maxDuration) * 100}%`,
+                        width: `${maxDuration > 0 ? Math.min(100, ((session.duration || 0) / maxDuration) * 100) : 0}%`,
                         backgroundColor: getProductivityColor(
                           session.productivity,
                         ),
@@ -125,13 +160,13 @@
           <v-card class="panel-card" elevation="0">
             <v-card-title class="panel-title">Log New Session</v-card-title>
             <v-card-text class="panel-body">
-              <v-form ref="sessionForm">
+              <v-form ref="sessionForm" @submit.prevent="logSession">
                 <v-text-field
                   v-model="newSession.subject"
                   label="Subject *"
                   variant="outlined"
                   density="comfortable"
-                  :rules="[rules.required]"
+                  :rules="[rules.requiredTrim]"
                 />
                 <v-text-field
                   v-model.number="newSession.duration"
@@ -139,7 +174,9 @@
                   type="number"
                   variant="outlined"
                   density="comfortable"
-                  :rules="[rules.required]"
+                  min="1"
+                  max="1440"
+                  :rules="[rules.required, rules.positiveDuration]"
                 />
                 <v-textarea
                   v-model="newSession.notes"
@@ -163,8 +200,10 @@
                   color="primary"
                   block
                   size="large"
+                  type="submit"
                   class="log-button"
-                  @click="logSession"
+                  :loading="savingSession"
+                  :disabled="savingSession"
                 >
                   Log Session
                 </v-btn>
@@ -181,9 +220,15 @@
                 <span class="state-icon">
                   <v-icon size="32">mdi-chart-donut</v-icon>
                 </span>
-                <p class="state-title">Nothing to show yet</p>
+                <p class="state-title">
+                  {{ loadError ? "Couldn't load sessions" : "Nothing to show yet" }}
+                </p>
                 <p class="state-text">
-                  Your subject breakdown will appear after you log a session.
+                  {{
+                    loadError
+                      ? "Use Retry above to load your subject breakdown."
+                      : "Your subject breakdown will appear after you log a session."
+                  }}
                 </p>
               </div>
               <div v-else class="subject-list">
@@ -194,10 +239,11 @@
                 >
                   <div class="subject-header">
                     <span class="subject-name">{{ subject.name }}</span>
-                    <span class="subject-hours">{{ subject.hours }}h</span>
+                    <span class="subject-hours">{{ subject.hours }}h ({{ subjectPercent(subject) }}%)</span>
                   </div>
                   <v-progress-linear
-                    :model-value="(subject.hours / totalHours) * 100"
+                    :model-value="subjectPercent(subject)"
+                    :aria-label="`${subject.name}: ${subject.hours} hours, ${subjectPercent(subject)} percent of total study time`"
                     color="primary"
                     bg-color="surface-variant"
                     height="8"
@@ -221,6 +267,9 @@
                 variant="outlined"
                 size="small"
                 prepend-icon="mdi-refresh"
+                :loading="loading"
+                :disabled="loading"
+                aria-label="Refresh study sessions"
                 @click="fetchSessions"
               >
                 Refresh
@@ -233,7 +282,7 @@
                 :items-per-page="10"
                 :loading="loading"
                 class="sessions-table"
-                no-data-text="No study sessions logged yet."
+                :no-data-text="loadError ? `Could not load sessions — use Retry above.` : `No study sessions logged yet.`"
               >
                 <template v-slot:[`item.date`]="{ item }">
                   {{ formatDateTime(item.date) }}
@@ -241,6 +290,7 @@
                 <template v-slot:[`item.productivity`]="{ item }">
                   <v-rating
                     :model-value="item.productivity"
+                    :aria-label="`${item.subject} productivity: ${item.productivity} of 5`"
                     readonly
                     density="compact"
                     size="small"
@@ -259,7 +309,7 @@
       </v-row>
     </v-container>
 
-    <v-snackbar v-model="snackbar" :color="snackbarColor" timeout="3000">
+    <v-snackbar v-model="snackbar" :color="snackbarColor" :timeout="snackbarColor === 'error' ? 6000 : 3000">
       {{ snackbarText }}
     </v-snackbar>
   </div>
@@ -275,6 +325,8 @@ export default {
     return {
       sessions: [],
       loading: false,
+      loadError: null,
+      savingSession: false,
       newSession: {
         subject: "",
         duration: null,
@@ -289,7 +341,14 @@ export default {
         { title: "Notes", key: "notes", sortable: false },
       ],
       rules: {
-        required: (value) => !!value || "Required.",
+        required: (value) =>
+          (value !== null && value !== undefined && value !== "") ||
+          "Required.",
+        requiredTrim: (value) =>
+          !!(value && String(value).trim()) || "Required.",
+        positiveDuration: (value) =>
+          (Number(value) > 0 && Number(value) <= 1440) ||
+          "Enter a duration between 1 and 1440 minutes.",
       },
       snackbar: false,
       snackbarText: "",
@@ -303,7 +362,7 @@ export default {
     },
     totalHours() {
       const totalMinutes = this.sessions.reduce(
-        (sum, s) => sum + s.duration,
+        (sum, s) => sum + (Number(s.duration) || 0),
         0,
       );
       return Math.round((totalMinutes / 60) * 10) / 10;
@@ -311,37 +370,34 @@ export default {
     averageProductivity() {
       if (this.sessions.length === 0) return 0;
       const avg =
-        this.sessions.reduce((sum, s) => sum + s.productivity, 0) /
+        this.sessions.reduce((sum, s) => sum + (Number(s.productivity) || 0), 0) /
         this.sessions.length;
       return Math.round(avg * 10) / 10;
     },
     currentStreak() {
-      if (this.sessions.length === 0) return 0;
-
-      const sortedSessions = [...this.sessions].sort(
-        (a, b) => new Date(b.date) - new Date(a.date),
-      );
-
+      const days = [
+        ...new Set(
+          this.sessions
+            .map((s) => {
+              const d = new Date(s.date);
+              if (Number.isNaN(d.getTime())) return null;
+              d.setHours(0, 0, 0, 0);
+              return d.getTime();
+            })
+            .filter((t) => t !== null),
+        ),
+      ].sort((a, b) => b - a);
+      if (days.length === 0) return 0;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const dayMs = 1000 * 60 * 60 * 24;
+      // Streak must end today or yesterday, otherwise it has expired.
+      if (Math.round((today.getTime() - days[0]) / dayMs) > 1) return 0;
       let streak = 1;
-      let currentDate = new Date(sortedSessions[0].date);
-      currentDate.setHours(0, 0, 0, 0);
-
-      for (let i = 1; i < sortedSessions.length; i++) {
-        const sessionDate = new Date(sortedSessions[i].date);
-        sessionDate.setHours(0, 0, 0, 0);
-
-        const dayDiff = Math.floor(
-          (currentDate - sessionDate) / (1000 * 60 * 60 * 24),
-        );
-
-        if (dayDiff === 1) {
-          streak++;
-          currentDate = sessionDate;
-        } else if (dayDiff > 1) {
-          break;
-        }
+      for (let i = 1; i < days.length; i++) {
+        if (Math.round((days[i - 1] - days[i]) / dayMs) === 1) streak++;
+        else break;
       }
-
       return streak;
     },
     recentSessions() {
@@ -350,7 +406,7 @@ export default {
         .slice(0, 10);
     },
     maxDuration() {
-      return Math.max(...this.recentSessions.map((s) => s.duration), 60);
+      return Math.max(...this.recentSessions.map((s) => Number(s.duration) || 0), 60);
     },
     subjectStats() {
       const stats = {};
@@ -359,7 +415,7 @@ export default {
         if (!stats[session.subject]) {
           stats[session.subject] = 0;
         }
-        stats[session.subject] += session.duration;
+        stats[session.subject] += Number(session.duration) || 0;
       });
 
       return Object.entries(stats)
@@ -377,14 +433,18 @@ export default {
   methods: {
     async fetchSessions() {
       this.loading = true;
+      this.loadError = null;
       try {
         const response = await api.get("/study-sessions", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
-        if (response.data.success) {
-          this.sessions = response.data.sessions;
+        if (!response.data.success) {
+          throw new Error(response.data.message || "Error fetching sessions");
         }
+        this.sessions = response.data.sessions || [];
       } catch (error) {
+        this.loadError =
+          "We couldn't load your study sessions. Check your connection and try again.";
         this.showSnackbar("Error fetching sessions", "error");
         console.error(error);
       } finally {
@@ -392,13 +452,23 @@ export default {
       }
     },
     async logSession() {
+      if (this.savingSession) return;
       const { valid } = await this.$refs.sessionForm.validate();
       if (!valid) return;
-
+      this.savingSession = true;
       try {
-        await api.post("/study-sessions", this.newSession, {
-          headers: { Authorization: `Bearer ${this.token}` },
-        });
+        await api.post(
+          "/study-sessions",
+          {
+            subject: this.newSession.subject.trim(),
+            duration: Number(this.newSession.duration),
+            notes: (this.newSession.notes || "").trim(),
+            productivity: this.newSession.productivity,
+          },
+          {
+            headers: { Authorization: `Bearer ${this.token}` },
+          },
+        );
         this.showSnackbar("Session logged successfully", "success");
         this.newSession = {
           subject: "",
@@ -410,7 +480,16 @@ export default {
       } catch (error) {
         this.showSnackbar("Error logging session", "error");
         console.error(error);
+      } finally {
+        this.savingSession = false;
       }
+    },
+    subjectPercent(subject) {
+      if (!this.totalHours || this.totalHours <= 0) return 0;
+      return Math.min(
+        100,
+        Math.max(0, Math.round((subject.hours / this.totalHours) * 100)),
+      );
     },
     formatDate(date) {
       return new Date(date).toLocaleDateString();
@@ -427,17 +506,6 @@ export default {
         5: "#4caf50",
       };
       return colors[productivity] || "#9e9e9e";
-    },
-    getRandomColor() {
-      const colors = [
-        "primary",
-        "success",
-        "warning",
-        "info",
-        "error",
-        "purple",
-      ];
-      return colors[Math.floor(Math.random() * colors.length)];
     },
     showSnackbar(text, color) {
       this.snackbarText = text;
@@ -726,6 +794,10 @@ export default {
   text-align: center;
 }
 
+.load-error { margin-bottom: var(--ss-space-6); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: var(--ss-space-2) var(--ss-space-4); margin-bottom: var(--ss-space-4); color: var(--ss-text-subtle); font-size: var(--ss-font-size-xs); }
+.legend-item { display: inline-flex; align-items: center; gap: var(--ss-space-1); }
+.legend-swatch { width: 12px; height: 12px; border-radius: 3px; }
 .loading-panel {
   margin-bottom: var(--ss-space-6);
 }

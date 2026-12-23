@@ -99,9 +99,10 @@
           <button
             @click="getMusicRecommendations"
             class="action-button music-search"
+            :disabled="isLoadingMusic"
           >
             <v-icon size="18">mdi-magnify</v-icon>
-            Get Recommendations
+            {{ isLoadingMusic ? "Searching…" : "Get Recommendations" }}
           </button>
         </div>
 
@@ -110,6 +111,10 @@
           <span class="loading-spinner" aria-hidden="true"></span>
           <p>Fetching recommendations…</p>
         </div>
+
+        <p v-else-if="musicError" class="tool-error" role="alert">
+          {{ musicError }}
+        </p>
 
         <div
           v-else-if="musicRecommendations.length === 0"
@@ -138,7 +143,8 @@
               :key="index"
             >
               <img
-                :src="track.image_url"
+                v-if="safeHttpUrl(track.image_url)"
+                :src="safeHttpUrl(track.image_url)"
                 :alt="`Cover art for ${track.name}`"
                 class="music-image"
                 loading="lazy"
@@ -147,7 +153,8 @@
                 <h4 class="track-name">{{ track.name }}</h4>
                 <p class="track-artist">{{ track.artist }}</p>
                 <a
-                  :href="track.spotify_url"
+                  v-if="safeHttpUrl(track.spotify_url)"
+                  :href="safeHttpUrl(track.spotify_url)"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="spotify-button"
@@ -175,16 +182,18 @@
             {{
               isTimerRunning
                 ? "Focusing"
-                : timeLeft === "25:00"
-                  ? "Ready to focus"
-                  : "Paused"
+                : pomodoroComplete
+                  ? "Complete"
+                  : timeLeft === "25:00"
+                    ? "Ready to focus"
+                    : "Paused"
             }}
             <span class="pomodoro-session">25 min session</span>
           </p>
           <div
             class="timer-circle"
             role="timer"
-            :aria-label="`Pomodoro timer, ${timeLeft} remaining`"
+            :aria-label="`Pomodoro timer, ${timeLeft} remaining, ${Math.round((1 - progress / 339.292) * 100)} percent complete`"
           >
             <!-- SVG Progress Circle -->
             <svg
@@ -215,13 +224,27 @@
               <v-icon size="18">
                 {{ isTimerRunning ? "mdi-pause" : "mdi-play" }}
               </v-icon>
-              {{ isTimerRunning ? "Pause" : "Start" }}
+              {{
+                isTimerRunning
+                  ? "Pause"
+                  : pomodoroComplete
+                    ? "Start again"
+                    : "Start"
+              }}
             </button>
             <button class="pomodoro-reset" @click="resetTimer">
               <v-icon size="18">mdi-restart</v-icon>
               Reset
             </button>
           </div>
+          <p
+            v-if="pomodoroComplete"
+            class="pomodoro-complete"
+            role="status"
+            aria-live="polite"
+          >
+            Pomodoro session complete. Take a break!
+          </p>
         </div>
       </div>
 
@@ -231,7 +254,10 @@
           <v-icon color="primary">mdi-format-list-checks</v-icon>
           <h3>To-Do List</h3>
         </div>
-        <p class="tool-description">Capture and clear today’s study tasks.</p>
+        <p class="tool-description">
+          Capture and clear today’s study tasks. Kept in this tab only — not
+          saved.
+        </p>
         <div class="todo-composer">
           <input
             @keyup.enter="addTask"
@@ -283,7 +309,10 @@
           <v-icon color="primary">mdi-cards</v-icon>
           <h3>Flashcards</h3>
         </div>
-        <p class="tool-description">Create cards and tap to reveal answers.</p>
+        <p class="tool-description">
+          Create cards and tap to reveal answers. Cards are kept in this tab
+          only — not saved.
+        </p>
         <p v-if="flashcards.length > 0" class="flashcard-count">
           {{ flashcards.length }}
           {{ flashcards.length === 1 ? "card" : "cards" }} in your deck
@@ -307,11 +336,16 @@
           :aria-pressed="flashcard.revealed ? 'true' : 'false'"
           @click="toggleFlashcard(index)"
           @keyup.enter="toggleFlashcard(index)"
+          @keydown.space.prevent
+          @keyup.space.prevent="toggleFlashcard(index)"
         >
           <div
             :class="['flashcard-inner', flashcard.revealed ? 'revealed' : '']"
           >
-            <div class="flashcard-front">
+            <div
+              class="flashcard-front"
+              :aria-hidden="flashcard.revealed ? 'true' : 'false'"
+            >
               <span class="flashcard-face-label">
                 Question · {{ index + 1 }}/{{ flashcards.length }}
               </span>
@@ -321,7 +355,10 @@
                 Tap to reveal
               </span>
             </div>
-            <div class="flashcard-back">
+            <div
+              class="flashcard-back"
+              :aria-hidden="flashcard.revealed ? 'false' : 'true'"
+            >
               <span class="flashcard-face-label flashcard-face-label--back">
                 Answer · {{ index + 1 }}/{{ flashcards.length }}
               </span>
@@ -479,9 +516,12 @@
           <v-icon color="primary">mdi-robot</v-icon>
           <h3>AI Assistant</h3>
         </div>
-        <p class="tool-description">Ask questions and get study help.</p>
+        <p class="tool-description">
+          Ask questions and get study help. Chat is kept in this tab only —
+          not saved.
+        </p>
         <div class="card-content">
-          <div class="chat-box" aria-live="polite">
+          <div ref="chatBox" class="chat-box" aria-live="polite">
             <div
               v-if="chatMessages.length === 0 && !isLoadingAI"
               class="chat-empty"
@@ -514,7 +554,12 @@
                 ]"
               >
                 <p v-if="message.isUser">{{ message.text }}</p>
-                <div v-else class="ai-markdown" v-html="message.htmlText"></div>
+                <div
+                  v-else-if="message.htmlText"
+                  class="ai-markdown"
+                  v-html="message.htmlText"
+                ></div>
+                <p v-else>{{ message.text }}</p>
               </div>
             </div>
 
@@ -538,9 +583,13 @@
             aria-label="Type your message"
             class="chat-input"
           />
-          <button @click="sendMessage" class="action-button chat-send">
+          <button
+            @click="sendMessage"
+            class="action-button chat-send"
+            :disabled="isLoadingAI"
+          >
             <v-icon size="18">mdi-send</v-icon>
-            Send
+            {{ isLoadingAI ? "Sending…" : "Send" }}
           </button>
         </div>
       </div>
@@ -558,7 +607,7 @@
             v-model="city"
             type="text"
             placeholder="Enter city" aria-label="Enter city"
-            @input="fetchCitySuggestions"
+            @input="onCityInput"
             @keyup.enter="getWeather"
             required
           />
@@ -579,9 +628,13 @@
             </li>
           </ul>
         </div>
-        <button @click="getWeather" class="action-button weather-check">
+        <button
+          @click="getWeather"
+          class="action-button weather-check"
+          :disabled="isLoadingWeather"
+        >
           <v-icon size="18">mdi-weather-partly-cloudy</v-icon>
-          Check Weather
+          {{ isLoadingWeather ? "Checking…" : "Check Weather" }}
         </button>
         </div>
 
@@ -590,6 +643,14 @@
           <span class="loading-spinner" aria-hidden="true"></span>
           <p>Loading weather data…</p>
         </div>
+
+        <p
+          v-if="weatherError && !isLoadingWeather"
+          class="tool-error"
+          role="alert"
+        >
+          {{ weatherError }}
+        </p>
 
         <!-- Display weather details -->
         <div
@@ -615,7 +676,10 @@
           <v-icon color="primary">mdi-note-text</v-icon>
           <h3>Quick Notes</h3>
         </div>
-        <p class="tool-description">Jot down thoughts and save them here.</p>
+        <p class="tool-description">
+          Jot down thoughts for this session. Notes are kept in this tab only
+          — not saved after you leave.
+        </p>
         <div class="notes-composer">
           <textarea
             v-model="noteContent"
@@ -625,8 +689,8 @@
             @keyup.enter="saveNote"
           ></textarea>
           <button @click="saveNote" class="action-button notes-save">
-            <v-icon size="18">mdi-content-save-outline</v-icon>
-            Save Note
+            <v-icon size="18">mdi-plus</v-icon>
+            Add Note
           </button>
         </div>
         <div v-if="savedNotes.length === 0" class="notes-empty">
@@ -635,12 +699,12 @@
           </span>
           <p class="notes-empty-title">No notes yet</p>
           <p class="notes-empty-text">
-            Write something above and save it to see it here.
+            Write something above and add it to see it here.
           </p>
         </div>
         <div class="saved-notes" v-else>
           <h4 class="saved-notes-heading">
-            Saved Notes
+            Notes this session
             <span class="saved-notes-count">{{ savedNotes.length }}</span>
           </h4>
           <div class="notes-list">
@@ -654,7 +718,7 @@
               <button
                 @click="deleteNote(index)"
                 class="delete-note-button"
-                :aria-label="`Delete note ${index + 1}`"
+                :aria-label="`Delete note ${index + 1}: ${note}`"
               >
                 <v-icon size="16">mdi-trash-can-outline</v-icon>
                 Delete
@@ -714,7 +778,11 @@
               <span class="tracker-dot" aria-hidden="true" />
               Tracking now
             </p>
-            <div class="tracked-time" role="timer" aria-label="Elapsed study time">
+            <div
+              class="tracked-time"
+              role="timer"
+              :aria-label="`Elapsed study time: ${trackedTime}`"
+            >
               {{ trackedTime }}
             </div>
             <button
@@ -739,7 +807,10 @@
           <v-icon color="primary">mdi-bookmark-multiple</v-icon>
           <h3>Quick Bookmarks</h3>
         </div>
-        <p class="tool-description">Save links you return to often.</p>
+        <p class="tool-description">
+          Save links you return to often. Bookmarks are stored in this
+          browser.
+        </p>
         <div class="card-content">
           <div class="bookmark-input">
             <input
@@ -750,8 +821,10 @@
             />
             <input
               v-model="newBookmarkUrl"
-              placeholder="URL"
-              aria-label="URL"
+              placeholder="URL (https://…)"
+              aria-label="Bookmark URL"
+              :aria-invalid="bookmarkError ? 'true' : 'false'"
+              aria-describedby="bookmark-error"
               @keyup.enter="addBookmark"
             />
             <button @click="addBookmark" class="action-button bookmark-add">
@@ -759,6 +832,14 @@
               Add Bookmark
             </button>
           </div>
+          <p
+            v-if="bookmarkError"
+            id="bookmark-error"
+            class="tool-error"
+            role="alert"
+          >
+            {{ bookmarkError }}
+          </p>
           <p v-if="bookmarks.length > 0" class="bookmarks-count">
             {{ bookmarks.length }}
             {{ bookmarks.length === 1 ? "saved link" : "saved links" }}
@@ -778,10 +859,15 @@
               :key="index"
               class="bookmark-item"
             >
-              <a
-                :href="bookmark.url"
-                target="_blank"
-                rel="noopener noreferrer"
+              <component
+                :is="safeHttpUrl(bookmark.url) ? 'a' : 'span'"
+                :href="safeHttpUrl(bookmark.url) || undefined"
+                :target="safeHttpUrl(bookmark.url) ? '_blank' : undefined"
+                :rel="
+                  safeHttpUrl(bookmark.url)
+                    ? 'noopener noreferrer'
+                    : undefined
+                "
                 class="bookmark-link"
               >
                 <span class="bookmark-icon" aria-hidden="true">
@@ -789,12 +875,22 @@
                 </span>
                 <span class="bookmark-meta">
                   <span class="bookmark-name">{{ bookmark.name }}</span>
-                  <span class="bookmark-url">{{ bookmark.url }}</span>
+                  <span class="bookmark-url">
+                    {{ bookmark.url }}
+                    <template v-if="!safeHttpUrl(bookmark.url)">
+                      (blocked: not a valid http(s) link)
+                    </template>
+                  </span>
                 </span>
-                <v-icon size="16" class="bookmark-open" aria-hidden="true">
+                <v-icon
+                  v-if="safeHttpUrl(bookmark.url)"
+                  size="16"
+                  class="bookmark-open"
+                  aria-hidden="true"
+                >
                   mdi-open-in-new
                 </v-icon>
-              </a>
+              </component>
               <button
                 @click="deleteBookmark(index)"
                 class="delete-btn"
@@ -813,6 +909,8 @@
 import api from "../api";
 import { mapState } from "vuex";
 import { marked } from "marked";
+import DOMPurify from "dompurify";
+import { safeHttpUrl, httpUrlRule } from "../utils/url";
 import {
   mdiWeatherSunny,
   mdiWeatherRainy,
@@ -849,7 +947,7 @@ export default {
       studyTip: "",
       userMessage: "",
       chatMessages: [], // Initialize chatMessages as an empty array
-      sessionId: "1", // Use a unique session ID if needed
+      sessionId: `quest-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
       motivationalQuote: "",
       weather: null,
       savedNotes: [],
@@ -866,6 +964,12 @@ export default {
       newBookmarkUrl: "",
       bookmarks: [],
       isLoadingWeather: false,
+      musicError: "",
+      weatherError: "",
+      bookmarkError: "",
+      pomodoroComplete: false,
+      citySuggestionTimer: null,
+      citySuggestionSeq: 0,
     };
   },
   computed: {
@@ -883,26 +987,13 @@ export default {
     this.getMotivation(); // Load initial quote
     this.loadBookmarks();
     this.loadTotalStudyTime();
-    if (!this.token) {
-      alert("You need to log in first!");
-      this.$router.push("/login");
-    }
-  },
-  beforeRouteEnter(to, from, next) {
-    // Use the next callback with a function to ensure the alert is shown before the redirect
-    next((vm) => {
-      if (!vm.token) {
-        alert("You need to log in first!"); // Show alert
-        vm.$router.push("/login"); // Then redirect
-      } else {
-        next(); // Proceed to the route if authenticated
-      }
-    });
+    // Auth is enforced by the router guard (requiresAuth on /home).
   },
   beforeUnmount() {
     clearInterval(this.timerInterval); // Clear interval on component destruction
     clearInterval(this.interval); // Pomodoro timer
     clearInterval(this.trackingInterval); // Study-time tracker
+    clearTimeout(this.citySuggestionTimer);
   },
   methods: {
     updateDateTime() {
@@ -943,24 +1034,35 @@ export default {
       // Format the full date and time string
       this.currentDateTime = `${dayOfWeek}, ${month} ${getOrdinalSuffix(day)}, ${year} - ${formattedTime}`;
     },
+    onCityInput() {
+      clearTimeout(this.citySuggestionTimer);
+      this.citySuggestionTimer = setTimeout(this.fetchCitySuggestions, 300);
+    },
     async fetchCitySuggestions() {
-      if (this.city.length < 2) {
+      const query = this.city.trim();
+      const seq = ++this.citySuggestionSeq;
+      if (query.length < 2) {
         this.citySuggestions = [];
         return;
       }
       try {
         const response = await api.get(
-          `/cities?query=${this.city}`,
+          `/cities?query=${encodeURIComponent(query)}`,
         );
-        this.citySuggestions = response.data.cities.map((city) => ({
+        if (seq !== this.citySuggestionSeq) return; // Stale response
+        this.citySuggestions = (response.data.cities || []).map((city) => ({
           displayName: `${city.name}, ${city.state ? city.state + ", " : ""}${city.country}`,
           fullCity: city,
         }));
       } catch (error) {
+        if (seq !== this.citySuggestionSeq) return;
         console.error("Error fetching city suggestions:", error);
+        this.citySuggestions = [];
       }
     },
     selectCity(suggestion) {
+      clearTimeout(this.citySuggestionTimer);
+      this.citySuggestionSeq++; // Ignore any in-flight suggestions
       this.city = suggestion.fullCity.name; // Set the input value to just the city name
       this.citySuggestions = []; // Clear suggestions after selection
       this.getWeather(); // Fetch the weather data based on the selected city
@@ -997,23 +1099,26 @@ export default {
       }
     },
     async sendMessage() {
-      if (this.userMessage.trim()) {
+      const message = this.userMessage.trim();
+      if (message && !this.isLoadingAI) {
         // Add the user's message to the chat history
-        this.chatMessages.push({ text: this.userMessage, isUser: true });
+        this.chatMessages.push({ text: message, isUser: true });
+        this.userMessage = "";
         this.isLoadingAI = true;
+        this.scrollChatToBottom();
 
         try {
           // Make the API call to get the AI's response
           const response = await api.post(
             "/ai-chat",
-            { sessionId: this.sessionId, message: this.userMessage },
+            { sessionId: this.sessionId, message },
             { headers: { Authorization: `Bearer ${this.token}` } },
           );
 
           // If the API response is successful, parse the response as markdown
           if (response.data.success && response.data.response) {
             const markdownText = response.data.response;
-            const htmlText = marked(markdownText); // Parse markdown to HTML
+            const htmlText = DOMPurify.sanitize(marked(markdownText));
 
             this.chatMessages.push({
               text: markdownText,
@@ -1021,24 +1126,28 @@ export default {
               isUser: false,
             }); // Store both raw and HTML formats
           } else {
-            this.chatMessages.push({
-              text: "I'm sorry, I couldn't get a response from the AI.",
-              isUser: false,
-            });
+            const text =
+              "I'm sorry, I couldn't get a response from the AI. Please try again.";
+            this.chatMessages.push({ text, htmlText: text, isUser: false });
           }
         } catch (error) {
           console.error("Error fetching AI response:", error.message);
-          this.chatMessages.push({
-            text: "Error: Could not connect to the AI service.",
-            isUser: false,
-          });
+          const text =
+            "Error: Could not connect to the AI service. Please try again.";
+          this.chatMessages.push({ text, htmlText: text, isUser: false });
         } finally {
           this.isLoadingAI = false; // Reset loading state
+          this.scrollChatToBottom();
         }
-
-        this.userMessage = ""; // Clear input after sending
       }
     },
+    scrollChatToBottom() {
+      this.$nextTick(() => {
+        const box = this.$refs.chatBox;
+        if (box) box.scrollTop = box.scrollHeight;
+      });
+    },
+    safeHttpUrl,
     toggleTimer() {
       if (this.isTimerRunning) {
         clearInterval(this.interval);
@@ -1048,12 +1157,16 @@ export default {
       }
     },
     startTimer() {
+      if (this.isTimerRunning) return;
+      if (this.pomodoroComplete || (this.minutes === 0 && this.seconds === 0)) {
+        this.resetTimer();
+      }
       this.isTimerRunning = true;
       this.interval = setInterval(() => {
         if (this.seconds === 0 && this.minutes === 0) {
           clearInterval(this.interval);
           this.isTimerRunning = false;
-          alert("Pomodoro session is complete!");
+          this.pomodoroComplete = true;
         } else {
           if (this.seconds === 0) {
             this.seconds = 59;
@@ -1074,6 +1187,7 @@ export default {
     resetTimer() {
       clearInterval(this.interval);
       this.isTimerRunning = false;
+      this.pomodoroComplete = false;
       this.minutes = 25;
       this.seconds = 0;
       this.timeLeft = "25:00";
@@ -1082,7 +1196,7 @@ export default {
     },
     addTask() {
       if (this.newTask.trim()) {
-        this.tasks.push(this.newTask);
+        this.tasks.push(this.newTask.trim());
         this.newTask = "";
       }
     },
@@ -1092,8 +1206,8 @@ export default {
     addFlashcard() {
       if (this.flashcardQuestion.trim() && this.flashcardAnswer.trim()) {
         this.flashcards.push({
-          question: this.flashcardQuestion,
-          answer: this.flashcardAnswer,
+          question: this.flashcardQuestion.trim(),
+          answer: this.flashcardAnswer.trim(),
           revealed: false,
         });
         this.flashcardQuestion = "";
@@ -1104,27 +1218,41 @@ export default {
       this.flashcards[index].revealed = !this.flashcards[index].revealed;
     },
     async getMusicRecommendations() {
+      if (this.isLoadingMusic) return;
+      const mood = this.mood.trim();
+      if (!mood) {
+        this.musicError = "Enter a mood or song first.";
+        return;
+      }
+      this.musicError = "";
       try {
         this.isLoadingMusic = true;
 
         const token = localStorage.getItem("token");
         if (!token) {
-          console.error("No token found");
+          this.musicError =
+            "You need to be signed in to get music recommendations.";
           return;
         }
         const response = await api.get(
-          `/music?searchTerm=${this.mood}`,
+          `/music?searchTerm=${encodeURIComponent(mood)}`,
           {
             headers: { Authorization: `Bearer ${token}` },
           },
         );
         if (response.data.success) {
-          this.musicRecommendations = response.data.recommendations;
+          this.musicRecommendations = response.data.recommendations || [];
+          if (this.musicRecommendations.length === 0) {
+            this.musicError = `No tracks found for "${mood}". Try another mood or song.`;
+          }
         } else {
-          console.error("Failed to fetch recommendations");
+          this.musicError =
+            "Music recommendations could not be loaded. Please try again.";
         }
       } catch (error) {
         console.error("Error fetching music recommendations:", error);
+        this.musicError =
+          "Music recommendations could not be loaded. Please try again.";
       } finally {
         this.isLoadingMusic = false;
       }
@@ -1144,17 +1272,19 @@ export default {
       return iconMapping[condition] || mdiWeatherPartlyCloudy;
     },
     async getWeather() {
+      if (this.isLoadingWeather) return;
+      const cityQuery = this.city.trim();
+      if (!cityQuery) {
+        this.weatherError = "Please enter a city name.";
+        return;
+      }
+      this.weatherError = "";
       try {
         this.isLoadingWeather = true;
 
-        if (!this.city) {
-          alert("Please enter a city name");
-          return;
-        }
-
         // Call the backend API for weather data
         const response = await api.get(
-          `/weather?city=${this.city}`,
+          `/weather?city=${encodeURIComponent(cityQuery)}`,
         );
 
         // Check if the response was successful and contains data
@@ -1166,20 +1296,20 @@ export default {
             condition,
           };
         } else {
-          alert("Weather data could not be retrieved. Please try again.");
+          this.weatherError =
+            "Weather data could not be retrieved. Please try again.";
         }
       } catch (error) {
         console.error("Error fetching weather data:", error);
-        alert(
-          "Failed to retrieve weather data. Please check your city name and try again.",
-        );
+        this.weatherError =
+          "Failed to retrieve weather data. Please check your city name and try again.";
       } finally {
         this.isLoadingWeather = false;
       }
     },
     saveNote() {
       if (this.noteContent.trim()) {
-        this.savedNotes.push(this.noteContent); // Append the new note
+        this.savedNotes.push(this.noteContent.trim()); // Append the new note
         this.noteContent = ""; // Clear the input
       }
     },
@@ -1359,6 +1489,16 @@ export default {
       this.studyTip = tips[Math.floor(Math.random() * tips.length)];
     },
     pressButton(value) {
+      if (this.calcDisplay === "Error") {
+        // Start fresh after an error instead of appending ("Error7");
+        // an operator has nothing to operate on, so ignore it.
+        if (/^[0-9]$/.test(value)) {
+          this.calcDisplay = value;
+        } else if (value === ".") {
+          this.calcDisplay = "0.";
+        }
+        return;
+      }
       this.calcDisplay += value; // Append the button's value to the display
     },
     calculateResult() {
@@ -1407,6 +1547,7 @@ export default {
       this.$router.push(path);
     },
     startTimeTracking() {
+      if (this.isTrackingTime) return;
       this.isTrackingTime = true;
       this.trackingSeconds = 0;
       this.trackingInterval = setInterval(() => {
@@ -1456,19 +1597,27 @@ export default {
       }
     },
     addBookmark() {
-      if (this.newBookmarkName.trim() && this.newBookmarkUrl.trim()) {
-        let url = this.newBookmarkUrl.trim();
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
-          url = "https://" + url;
-        }
-        this.bookmarks.push({
-          name: this.newBookmarkName.trim(),
-          url: url,
-        });
-        localStorage.setItem("studyBookmarks", JSON.stringify(this.bookmarks));
-        this.newBookmarkName = "";
-        this.newBookmarkUrl = "";
+      const name = this.newBookmarkName.trim();
+      let url = this.newBookmarkUrl.trim();
+      if (!name || !url) {
+        this.bookmarkError = "Enter both a bookmark name and a URL.";
+        return;
       }
+      // Bare domains get https://; any explicit non-http(s) scheme
+      // (javascript:, data:, …) is rejected by httpUrlRule below.
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+        url = "https://" + url;
+      }
+      const ruleResult = httpUrlRule(url);
+      if (ruleResult !== true) {
+        this.bookmarkError = ruleResult;
+        return;
+      }
+      this.bookmarkError = "";
+      this.bookmarks.push({ name, url: safeHttpUrl(url) });
+      localStorage.setItem("studyBookmarks", JSON.stringify(this.bookmarks));
+      this.newBookmarkName = "";
+      this.newBookmarkUrl = "";
     },
     deleteBookmark(index) {
       this.bookmarks.splice(index, 1);
@@ -1479,7 +1628,14 @@ export default {
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
-          this.bookmarks = Array.isArray(parsed) ? parsed : [];
+          this.bookmarks = Array.isArray(parsed)
+            ? parsed.filter(
+                (b) =>
+                  b &&
+                  typeof b.name === "string" &&
+                  typeof b.url === "string",
+              )
+            : [];
         } catch (e) {
           this.bookmarks = [];
         }
@@ -1707,6 +1863,30 @@ export default {
   margin: var(--ss-space-2) 0 var(--ss-space-5);
   color: var(--ss-text-muted);
   font-size: var(--ss-font-size-sm);
+}
+
+.action-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.tool-error {
+  margin: 0 0 var(--ss-space-4);
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: var(--ss-radius-md, var(--ss-radius-lg));
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--ss-error);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-semibold);
+}
+
+.pomodoro-complete {
+  margin: var(--ss-space-4) 0 0;
+  color: var(--ss-primary);
+  font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-semibold);
+  text-align: center;
 }
 
 .tool-output {
@@ -2340,7 +2520,7 @@ export default {
   flex: 0 0 auto;
   align-items: center;
   gap: var(--ss-space-1);
-  min-height: 32px;
+  min-height: 44px;
   padding: var(--ss-space-1) var(--ss-space-3);
   border: 1px solid transparent;
   border-radius: var(--ss-radius-pill);
@@ -3209,7 +3389,7 @@ export default {
   flex: 0 0 auto;
   align-items: center;
   gap: var(--ss-space-1);
-  min-height: 32px;
+  min-height: 44px;
   padding: var(--ss-space-1) var(--ss-space-3);
   border: 1px solid transparent;
   border-radius: var(--ss-radius-pill);
