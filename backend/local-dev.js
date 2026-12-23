@@ -13,7 +13,7 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log("╔════════════════════════════════════════════════════════════╗");
   console.log("║                                                            ║");
-  console.log("║                🚀 StudySync API Server                     ║");
+  console.log("║                🚀 Quest API Server                     ║");
   console.log("║                                                            ║");
   console.log("╠════════════════════════════════════════════════════════════╣");
   console.log(

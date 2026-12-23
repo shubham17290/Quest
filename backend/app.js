@@ -29,7 +29,7 @@ const options = {
     .swagger-ui .topbar { background-color: #3949ab; }
     .swagger-ui .topbar-wrapper .link { color: white !important; }
   `,
-  customSiteTitle: "StudySync API Documentation", // Custom Title for Browser Tab
+  customSiteTitle: "Quest API Documentation", // Custom Title for Browser Tab
 };
 
 // Define Swagger UI route with custom setup

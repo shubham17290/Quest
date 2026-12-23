@@ -63,9 +63,9 @@ async function sendEmail({ to, subject, text, html }) {
 }
 
 async function sendPasswordResetEmail({ to, resetUrl, expiresInMinutes }) {
-  const subject = "Reset your StudySync password";
+  const subject = "Reset your Quest password";
   const text = [
-    "You requested a password reset for your StudySync account.",
+    "You requested a password reset for your Quest account.",
     "",
     `Reset your password using this link (valid for ${expiresInMinutes} minutes):`,
     resetUrl,
@@ -73,7 +73,7 @@ async function sendPasswordResetEmail({ to, resetUrl, expiresInMinutes }) {
     "If you did not request this, you can ignore this email.",
   ].join("\n");
   const html = `
-    <p>You requested a password reset for your StudySync account.</p>
+    <p>You requested a password reset for your Quest account.</p>
     <p><a href="${resetUrl}">Reset your password</a></p>
     <p>This link is valid for ${expiresInMinutes} minutes and can be used only once.</p>
     <p>If you did not request this, you can ignore this email.</p>

@@ -1,17 +1,17 @@
-# StudySync — Project Report
+# Quest — Project Report
 
 **A full-stack productivity and study companion for students**
 
 | | |
 | --- | --- |
-| **Project title** | StudySync — Study Companion Application |
-| **Repository** | github.com/shubham17290/StudySync |
+| **Project title** | Quest — Study Companion Application |
+| **Repository** | github.com/shubham17290/Quest |
 | **Branch / baseline** | `main` · commit `2fb7d97` |
 | **Release** | v1.1.0 |
 | **Report date** | 13 December 2026 |
 | **Stack** | Vue 3.5 · Express 4.21 · MongoDB 8 · Node 18 · Docker |
 
-> This Markdown edition is the editable twin of [`StudySync_Project_Report.pdf`](../StudySync_Project_Report.pdf). All figures are the same artwork; every count in the text is measured from the checkout (31 endpoints, 7 collections, 14 client routes, ~12,400 lines of application code).
+> This Markdown edition is the editable twin of [`Quest_Project_Report.pdf`](../Quest_Project_Report.pdf). All figures are the same artwork; every count in the text is measured from the checkout (31 endpoints, 7 collections, 14 client routes, ~12,400 lines of application code).
 
 ---
 
@@ -33,7 +33,7 @@
 
 ## 1. Executive summary
 
-StudySync is a full-stack study companion that gathers the loose ends of student life — timers, task lists, flashcards, quizzes, notes, goals, a planner and a study-group finder — into a single web workspace. The product targets the everyday failure mode of self-directed study: attention and material scattering across a dozen disconnected apps, with no shared record of what was actually done.
+Quest is a full-stack study companion that gathers the loose ends of student life — timers, task lists, flashcards, quizzes, notes, goals, a planner and a study-group finder — into a single web workspace. The product targets the everyday failure mode of self-directed study: attention and material scattering across a dozen disconnected apps, with no shared record of what was actually done.
 
 The implementation is a Vue 3 single-page application served independently of an Express 4 REST API. The API owns identity, authorisation and all durable academic records in MongoDB, while cheap, high-frequency instruments such as the Pomodoro timer and the scientific calculator run entirely in the browser. Three external services are wrapped behind the API: Spotify for mood-matched study music, OpenWeatherMap for local conditions, and Google Gemini for a conversational study assistant. The repository contains **31 documented endpoints**, **7 Mongoose collections** and roughly **12,400 lines of application code**.
 
@@ -57,7 +57,7 @@ The implementation is a Vue 3 single-page application served independently of an
 
 ### 2.1 Context and motivation
 
-A typical student juggles a notes app, a to-do app, a timer, a flashcard tool, a calendar and at least three PDF folders. Each app is individually competent and collectively exhausting: every switch costs a little attention, and none of them know what the others did. StudySync starts from the observation that the tools share a single object — the student's study session — and that if that object lives in one place, the surrounding tools become features rather than products.
+A typical student juggles a notes app, a to-do app, a timer, a flashcard tool, a calendar and at least three PDF folders. Each app is individually competent and collectively exhausting: every switch costs a little attention, and none of them know what the others did. Quest starts from the observation that the tools share a single object — the student's study session — and that if that object lives in one place, the surrounding tools become features rather than products.
 
 The project therefore optimises for continuity rather than depth in any single tool. A quiz attempt, a logged study session and a completed goal all feed the same progress view; a study group is simply a set of users with a shared calendar; the AI assistant has access to the same conversational context the student is already in.
 
@@ -193,7 +193,7 @@ The stack favours boring, well-documented components. Every service is JavaScrip
 The monorepo holds two deployable services plus delivery assets. It contains 28 backend files and 55 frontend files (excluding dependencies).
 
 ```text
-StudySync/
+Quest/
 ├── backend/                 Express API
 │   ├── src/server.js        app assembly: CORS, Swagger, /api router
 │   ├── routes/routes.js     31 route definitions
@@ -203,7 +203,7 @@ StudySync/
 │   ├── middleware/          JWT verification
 │   ├── swagger/             OpenAPI 3 specification
 │   └── vercel.json          serverless build + routes
-├── frontend/study-sync-app/ Vue 3 SPA
+├── frontend/quest-app/ Vue 3 SPA
 │   ├── src/views/           8 page-level screens
 │   ├── src/components/      12 reusable components
 │   ├── src/api.js           Axios instance + interceptors
@@ -504,7 +504,7 @@ cp .env.example .env          # set MONGO_URI, JWT_SECRET, provider keys
 npm start                     # node local-dev.js
 
 # terminal 2 — SPA on :8081
-cd frontend/study-sync-app && npm install
+cd frontend/quest-app && npm install
 echo "VUE_APP_API_URL=http://localhost:5000/api" > .env
 npm run serve
 ```
@@ -657,7 +657,7 @@ The `kubernetes/` directory holds a deployment and a service for each tier plus 
 
 ### 11.1 What the project demonstrates
 
-StudySync is a complete, coherent student product rather than a collection of demos. It demonstrates a working authenticated REST API, a documented contract, a MongoDB model that matches how students actually organise study, three external integrations isolated behind services, and a delivery pipeline that runs on free infrastructure. The frontend is broad without being incoherent: twelve functional areas share one visual language and one API client.
+Quest is a complete, coherent student product rather than a collection of demos. It demonstrates a working authenticated REST API, a documented contract, a MongoDB model that matches how students actually organise study, three external integrations isolated behind services, and a delivery pipeline that runs on free infrastructure. The frontend is broad without being incoherent: twelve functional areas share one visual language and one API client.
 
 The strongest engineering decisions are the ones that constrain the system: putting all provider credentials behind the API, making `userId` part of every query filter, and keeping high-frequency instruments client-side. Each removes a category of bug rather than fixing an instance of one.
 
@@ -699,11 +699,11 @@ The PDF and the figures are generated from source, so they can be refreshed afte
 ```bash
 pip install fpdf2 pillow pypdfium2     # or: pip install -r report/requirements.txt
 python report/assets/make_diagrams.py  # redraws Figures 1–3, 11–13
-python report/build_report.py          # measures the repo, writes StudySync_Project_Report.pdf
+python report/build_report.py          # measures the repo, writes Quest_Project_Report.pdf
 ```
 
 `build_report.py` reads `backend/routes/routes.js`, `backend/controllers/controllers.js`, `backend/models/models.js`, the package manifests and the client router, so the endpoint, handler, model, route and line counts in this document always describe the commit they were built from.
 
 ---
 
-*Report generated from the StudySync repository at commit `2fb7d97`. Released under the MIT licence.*
+*Report generated from the Quest repository at commit `2fb7d97`. Released under the MIT licence.*

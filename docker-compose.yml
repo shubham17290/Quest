@@ -6,12 +6,12 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: studysync-backend
+    container_name: quest-backend
     ports:
       - "5000:5000" # Expose backend API on port 5000
     environment:
       - NODE_ENV=production
-      - MONGO_URI=mongodb://mongo:27017/studysync # MongoDB connection (update as needed)
+      - MONGO_URI=mongodb://mongo:27017/quest # MongoDB connection (update as needed)
       - JWT_SECRET=your-jwt-secret
     depends_on:
       - mongo # Wait for MongoDB to be ready
@@ -19,9 +19,9 @@ services:
   # Frontend service
   frontend:
     build:
-      context: ./frontend/study-sync-app
+      context: ./frontend/quest-app
       dockerfile: Dockerfile
-    container_name: studysync-frontend
+    container_name: quest-frontend
     ports:
       - "8080:80" # Expose frontend app on port 8080
     depends_on:
@@ -30,7 +30,7 @@ services:
   # MongoDB service for backend
   mongo:
     image: mongo:latest
-    container_name: studysync-mongo
+    container_name: quest-mongo
     volumes:
       - mongo-data:/data/db # Persist MongoDB data
     ports:

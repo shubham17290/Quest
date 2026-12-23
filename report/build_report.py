@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build the StudySync project report PDF.
+Build the Quest project report PDF.
 
     PYTHONPATH=/tmp/pylibs python3 report/build_report.py
 
@@ -23,7 +23,7 @@ ROOT = os.path.dirname(HERE)
 ASSETS = os.path.join(HERE, "assets")
 FIGS = os.path.join(ASSETS, "figs")
 SHOTS = os.path.join(ASSETS, "shots")
-OUT = os.path.join(ROOT, "StudySync_Project_Report.pdf")
+OUT = os.path.join(ROOT, "Quest_Project_Report.pdf")
 
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 REG, BOLD, MONO = "DejaVu", "DejaVu-Bold", "DejaVuMono"
@@ -62,19 +62,19 @@ def loc(pattern, base):
 
 FACTS = {}
 FACTS["back_files"] = count_files("", "backend")
-FACTS["fe_files"] = count_files("", "frontend/study-sync-app")
+FACTS["fe_files"] = count_files("", "frontend/quest-app")
 FACTS["back_loc"] = loc("-name '*.js'", "backend")
-FACTS["fe_loc"] = loc("\\( -name '*.vue' -o -name '*.js' \\)", "frontend/study-sync-app/src")
+FACTS["fe_loc"] = loc("\\( -name '*.vue' -o -name '*.js' \\)", "frontend/quest-app/src")
 FACTS["endpoints"] = int(sh("grep -c '^router\\.' backend/routes/routes.js"))
 FACTS["controllers"] = int(sh("grep -c '^exports\\.' backend/controllers/controllers.js"))
 FACTS["models"] = int(sh("grep -c 'mongoose.model(' backend/models/models.js"))
 FACTS["swagger_blocks"] = int(sh("grep -c '@swagger' backend/controllers/controllers.js"))
-FACTS["routes"] = len(re.findall(r"path: \"", open(os.path.join(ROOT, "frontend/study-sync-app/src/router/index.js")).read()))
-FACTS["views"] = count_files("-path '*/src/views/*'", "frontend/study-sync-app")
-FACTS["components"] = count_files("-path '*/src/components/*'", "frontend/study-sync-app")
+FACTS["routes"] = len(re.findall(r"path: \"", open(os.path.join(ROOT, "frontend/quest-app/src/router/index.js")).read()))
+FACTS["views"] = count_files("-path '*/src/views/*'", "frontend/quest-app")
+FACTS["components"] = count_files("-path '*/src/components/*'", "frontend/quest-app")
 FACTS["deps_back"] = int(sh("python3 - <<'EOF'\nimport json\nprint(len(json.load(open('backend/package.json'))['dependencies']))\nEOF"))
-FACTS["deps_fe"] = int(sh("python3 - <<'EOF'\nimport json\np=json.load(open('frontend/study-sync-app/package.json'))\nprint(len(p['dependencies'])+len(p['devDependencies']))\nEOF"))
-_home = open(os.path.join(ROOT, "frontend/study-sync-app/src/views/HomePage.vue")).read()
+FACTS["deps_fe"] = int(sh("python3 - <<'EOF'\nimport json\np=json.load(open('frontend/quest-app/package.json'))\nprint(len(p['dependencies'])+len(p['devDependencies']))\nEOF"))
+_home = open(os.path.join(ROOT, "frontend/quest-app/src/views/HomePage.vue")).read()
 FACTS["tools"] = _home.count('<div class="tool-card')
 
 DOC_DATE = date(2026, 12, 13)
@@ -107,7 +107,7 @@ class Doc(FPDF):
         self.set_y(10)
         self.set_font(BOLD, "", 7.6)
         self.set_text_color(*MUT)
-        self.cell(0, 5, "STUDYSYNC  ·  PROJECT REPORT", align="L")
+        self.cell(0, 5, "QUEST  ·  PROJECT REPORT", align="L")
         self.set_font(REG, "", 7.6)
         if self.section_title:
             self.cell(0, 5, self.section_title.upper(), align="R")
@@ -126,7 +126,7 @@ class Doc(FPDF):
         self.set_y(-11)
         self.set_font(REG, "", 7.6)
         self.set_text_color(*MUT)
-        self.cell(120, 5, "StudySync — Study Companion Platform  ·  v1.1.0", align="L")
+        self.cell(120, 5, "Quest — Study Companion Platform  ·  v1.1.0", align="L")
         self.cell(50, 5, f"Page {self.page_no()} of {{nb}}", align="R")
 
     # ---- primitives
@@ -427,7 +427,7 @@ def cover(d: Doc):
     d.set_xy(20, 38)
     d.set_font(BOLD, "", 34)
     d.set_text_color(*WHITE)
-    d.cell(0, 13, "StudySync")
+    d.cell(0, 13, "Quest")
     d.set_xy(20, 53)
     d.set_font(REG, "", 13.6)
     d.set_text_color(206, 214, 250)
@@ -459,8 +459,8 @@ def cover(d: Doc):
     d.set_text_color(*PR)
     d.cell(0, 5, "SUBMITTED BY")
     rows = [
-        ("Project title", "StudySync — Study Companion Application"),
-        ("Repository", "github.com/shubham17290/StudySync"),
+        ("Project title", "Quest — Study Companion Application"),
+        ("Repository", "github.com/shubham17290/Quest"),
         ("Branch", "main (baseline commit 2fb7d97)"),
         ("Release", "v1.1.0"),
         ("Report date", DOC_DATE.strftime("%d %B %Y")),
@@ -497,7 +497,7 @@ def cover(d: Doc):
     d.set_text_color(*MUT)
     d.cell(0, 4, "Generated from source: file, endpoint and schema counts in this report are measured from the repository.")
     d.set_xy(20, 266)
-    d.cell(0, 4, "Screenshots © the StudySync contributors. Internal document.")
+    d.cell(0, 4, "Screenshots © the Quest contributors. Internal document.")
     d.cover_mode = False
 
 
@@ -562,7 +562,7 @@ def section_toc(d: Doc):
 def s_exec(d: Doc):
     d.h1_num(1, "Executive summary")
     d.para(
-        "StudySync is a full-stack study companion that gathers the loose ends of student life — timers, task "
+        "Quest is a full-stack study companion that gathers the loose ends of student life — timers, task "
         "lists, flashcards, quizzes, notes, goals, a planner and a study-group finder — into a single web "
         "workspace. The product targets the everyday failure mode of self-directed study: attention and "
         "material scattering across a dozen disconnected apps, with no shared record of what was actually "
@@ -615,7 +615,7 @@ def s_intro(d: Doc):
     d.para(
         "A typical student juggles a notes app, a to-do app, a timer, a flashcard tool, a calendar and at "
         "least three PDF folders. Each app is individually competent and collectively exhausting: every switch "
-        "costs a little attention, and none of them know what the others did. StudySync starts from the "
+        "costs a little attention, and none of them know what the others did. Quest starts from the "
         "observation that the tools share a single object — the student's study session — and that if that "
         "object lives in one place, the surrounding tools become features rather than products."
     )
@@ -822,7 +822,7 @@ def s_tech(d: Doc):
         f"{FACTS['back_files']} backend files and {FACTS['fe_files']} frontend files (excluding dependencies)."
     )
     d.code("""
-StudySync/
+Quest/
 ├── backend/                 Express API
 │   ├── src/server.js        app assembly: CORS, Swagger, /api router
 │   ├── routes/routes.js     31 route definitions
@@ -832,7 +832,7 @@ StudySync/
 │   ├── middleware/          JWT verification
 │   ├── swagger/             OpenAPI 3 specification
 │   └── vercel.json          serverless build + routes
-├── frontend/study-sync-app/ Vue 3 SPA
+├── frontend/quest-app/ Vue 3 SPA
 │   ├── src/views/           7 page-level screens
 │   ├── src/components/      14 reusable components
 │   ├── src/api.js           Axios instance + interceptors
@@ -1207,7 +1207,7 @@ cp .env.example .env          # set MONGO_URI, JWT_SECRET, provider keys
 npm start                     # node local-dev.js
 
 # terminal 2 — SPA on :8081
-cd frontend/study-sync-app && npm install
+cd frontend/quest-app && npm install
 echo "VUE_APP_API_URL=http://localhost:5000/api" > .env
 npm run serve
 """)
@@ -1411,7 +1411,7 @@ def s_conclusion(d: Doc):
     d.h1_num(11, "Conclusion, limitations and roadmap")
     d.h2("11.1  What the project demonstrates", space_before=0)
     d.para(
-        "StudySync is a complete, coherent student product rather than a collection of demos. It demonstrates "
+        "Quest is a complete, coherent student product rather than a collection of demos. It demonstrates "
         "a working authenticated REST API, a documented contract, a MongoDB model that matches how students "
         "actually organise study, three external integrations isolated behind services, and a delivery "
         "pipeline that runs on free infrastructure. The frontend is broad without being incoherent: twelve "
@@ -1470,7 +1470,7 @@ def s_conclusion(d: Doc):
     d.set_font(REG, "", 8)
     d.set_text_color(*MUT)
     d.multi_cell(0, 4.4,
-                 "Report generated from the StudySync repository at commit 2fb7d97. File, line, endpoint and "
+                 "Report generated from the Quest repository at commit 2fb7d97. File, line, endpoint and "
                  "schema counts were measured at build time; screenshots are taken from the running "
                  "application. Licensed MIT.", align="L")
 
@@ -1490,7 +1490,7 @@ def closing_page(d: Doc):
     d.line(20, d.get_y(), 34, d.get_y())
     d.ln(7)
     d.para(
-        "StudySync was built on a simple observation: the tools a student needs are not complicated, but "
+        "Quest was built on a simple observation: the tools a student needs are not complicated, but "
         "keeping them in one place is. A timer that ticks, a list that remembers, a quiz that scores, and a "
         "screen that can show the week at a glance — that is the product. Everything else in this report "
         "exists to keep that promise: authentication, ownership checks and consistent error envelopes are what "
@@ -1510,12 +1510,12 @@ def closing_page(d: Doc):
     d.data_table(
         ["Resource", "Location"],
         [
-            ["Source code", "github.com/shubham17290/StudySync"],
+            ["Source code", "github.com/shubham17290/Quest"],
             ["Local API", "http://localhost:5000  ·  docs at /api-docs"],
             ["Local SPA", "http://localhost:8081"],
             ["Health probe", "http://localhost:5000/health"],
             ["API contract", "openapi.yaml  ·  backend/swagger/swaggerConfig.js"],
-            ["Environments", "backend/.env.example  ·  frontend/study-sync-app/.env.example"],
+            ["Environments", "backend/.env.example  ·  frontend/quest-app/.env.example"],
         ],
         widths=[1.0, 3.2], num=None, cap=None,
         align=["L", "L"], mono_cols=(1,), size=8.6,
@@ -1528,7 +1528,7 @@ def closing_page(d: Doc):
     d.set_xy(30, y + 6.5)
     d.set_font(BOLD, "", 10.5)
     d.set_text_color(*WHITE)
-    d.cell(0, 5, "StudySync — Study Companion Platform")
+    d.cell(0, 5, "Quest — Study Companion Platform")
     d.set_xy(30, y + 15.5)
     d.set_font(REG, "", 8.4)
     d.set_text_color(186, 196, 246)
@@ -1540,11 +1540,11 @@ def build():
     build_shot_sheet([["404_ui.jpg"], ["footer_ui.jpg"]], "sheet_c.jpg", width_px=2440)
     d = Doc()
     d.setup_fonts()
-    d.set_title("StudySync — Project Report")
-    d.set_author("StudySync contributors")
+    d.set_title("Quest — Project Report")
+    d.set_author("Quest contributors")
     d.set_subject("Full-stack productivity and study companion")
     d.set_keywords("Vue 3, Express, MongoDB, Gemini, Docker, project report")
-    d.set_creator("StudySync report builder")
+    d.set_creator("Quest report builder")
 
     # contents needs page numbers, so build sections first to collect them, then re-render
     sections = [s_exec, s_intro, s_requirements, s_tech, s_arch, s_api, s_security, s_impl, s_testing, s_deploy, s_conclusion]
@@ -1559,8 +1559,8 @@ def build():
     # pass 2 — final render with the measured page numbers baked into the contents page
     d2 = Doc()
     d2.setup_fonts()
-    d2.set_title("StudySync — Project Report")
-    d2.set_author("StudySync contributors")
+    d2.set_title("Quest — Project Report")
+    d2.set_author("Quest contributors")
     d2.set_subject("Full-stack productivity and study companion")
     d2.set_keywords("Vue 3, Express, MongoDB, Gemini, Docker, project report")
     d2.toc_entries = entries

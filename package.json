@@ -1,22 +1,22 @@
 {
-  "name": "studysync-app",
+  "name": "quest-app",
   "version": "1.1.0",
-  "description": "StudySync is a suite of tools that help students study more effectively.",
+  "description": "Quest is a suite of tools that help students study more effectively.",
   "scripts": {
-    "start": "cd frontend/study-sync-app && npm run serve",
-    "dev": "cd frontend/study-sync-app && npm run serve",
+    "start": "cd frontend/quest-app && npm run serve",
+    "dev": "cd frontend/quest-app && npm run serve",
     "format": "prettier --write .",
-    "test": "cd frontend/study-sync-app && npm run serve",
-    "frontend": "cd frontend/study-sync-app && npm run serve",
+    "test": "cd frontend/quest-app && npm run serve",
+    "frontend": "cd frontend/quest-app && npm run serve",
     "backend": "cd backend && npm start"
   },
   "private": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hoangsonww/StudySync-Study-Buddy-App.git"
+    "url": "git+https://github.com/hoangsonww/Quest-Study-Buddy-App.git"
   },
   "keywords": [
-    "StudySync",
+    "Quest",
     "Study Buddy",
     "Study App",
     "Study Tools"
@@ -24,7 +24,7 @@
   "author": "Son Nguyen",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/hoangsonww/StudySync-Study-Buddy-App.git/issues",
+    "url": "https://github.com/hoangsonww/Quest-Study-Buddy-App.git/issues",
     "email": "hoangson091104@gmail.com"
   },
   "dependencies": {

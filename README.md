@@ -1,12 +1,12 @@
 <div align="center">
 
-# 📚 StudySync — A Productivity & Study Companion App
+# 📚 Quest — A Productivity & Study Companion App
 
 **Stay organized. Stay focused. Study smarter.**
 
 A full-stack productivity and study companion built with **Vue.js** and **Express.js**, featuring Pomodoro timers, flashcards, study planning, AI chat assistance, music recommendations, weather checks, and much more.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-study--sync--app.vercel.app-34D399?logo=vercel&logoColor=white)](https://study-sync-app.vercel.app/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-quest--app.vercel.app-34D399?logo=vercel&logoColor=white)](https://quest-app.vercel.app/)
 ![Version](https://img.shields.io/badge/version-1.1.0-34D399)
 [![License: MIT](https://img.shields.io/badge/License-MIT-D6B25E.svg)](LICENSE)
 ![Vue.js](https://img.shields.io/badge/Vue.js-3.5-4FC08D?logo=vue.js&logoColor=white)
@@ -42,7 +42,7 @@ A full-stack productivity and study companion built with **Vue.js** and **Expres
 
 ## 🚀 Overview
 
-**StudySync** is a productivity and study tool designed to help users stay organized and efficient. It bundles everything a student needs into a single, cohesive dashboard — timers, task tracking, flashcards, quizzes, planning tools, and an AI study assistant.
+**Quest** is a productivity and study tool designed to help users stay organized and efficient. It bundles everything a student needs into a single, cohesive dashboard — timers, task tracking, flashcards, quizzes, planning tools, and an AI study assistant.
 
 The app integrates several third-party services:
 
@@ -94,8 +94,8 @@ The app integrates several third-party services:
 
 | Component | URL |
 | --- | --- |
-| **Frontend** | [https://study-sync-app.vercel.app/](https://study-sync-app.vercel.app/) |
-| **Backend API** | [https://studysync-study-buddy-app.onrender.com](https://studysync-study-buddy-app.onrender.com/) |
+| **Frontend** | [https://quest-app.vercel.app/](https://quest-app.vercel.app/) |
+| **Backend API** | [https://quest-study-buddy-app.onrender.com](https://quest-study-buddy-app.onrender.com/) |
 
 The frontend is hosted on **Vercel** and communicates with the **Render**-hosted backend API for data retrieval and storage.
 
@@ -220,8 +220,8 @@ The project is split into two main parts: the **frontend** (Vue.js + Vuetify) an
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/shubham17290/StudySync.git
-cd StudySync
+git clone https://github.com/shubham17290/Quest.git
+cd Quest
 ```
 
 ### 2. Set Up the Backend
@@ -242,7 +242,7 @@ The backend will run at **`http://localhost:5000`**.
 ### 3. Set Up the Frontend
 
 ```bash
-cd frontend/study-sync-app
+cd frontend/quest-app
 npm install
 ```
 
@@ -298,7 +298,7 @@ The frontend requires a single variable:
 ## 📂 File Structure
 
 ```plaintext
-StudySync-Study-Buddy-App/
+Quest-Study-Buddy-App/
 │
 ├── backend/                            # Backend (Node.js + Express)
 │   ├── config/
@@ -528,10 +528,10 @@ This project is licensed under the [MIT License](LICENSE).
 
 <div align="center">
 
-We hope you enjoy using **StudySync**! For issues or feature requests, open an issue on the repository.
+We hope you enjoy using **Quest**! For issues or feature requests, open an issue on the repository.
 
 **Happy studying!** 📚🚀
 
-[⬆ Back to top](#-studysync--a-productivity--study-companion-app)
+[⬆ Back to top](#-quest--a-productivity--study-companion-app)
 
 </div>

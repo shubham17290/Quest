@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# StudySync API Test Script
+# Quest API Test Script
 # Tests all backend endpoints
 
 # Colors for output
@@ -10,10 +10,10 @@ YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-API_BASE="https://studysync-backend-api.vercel.app"
+API_BASE="https://quest-backend-api.vercel.app"
 
 echo -e "${BLUE}╔════════════════════════════════════════╗${NC}"
-echo -e "${BLUE}║   StudySync API Connection Tests       ║${NC}"
+echo -e "${BLUE}║   Quest API Connection Tests       ║${NC}"
 echo -e "${BLUE}╚════════════════════════════════════════╝${NC}"
 echo ""
 echo -e "${YELLOW}Backend URL: ${API_BASE}${NC}"

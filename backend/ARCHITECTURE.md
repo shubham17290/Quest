@@ -1,11 +1,11 @@
-# 🏗️ StudySync Backend Architecture
+# 🏗️ Quest Backend Architecture
 
 ## 📊 System Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                         Frontend (Vue.js)                       │
-│                    https://studysync.vercel.app                 │
+│                    https://quest.vercel.app                 │
 └─────────────────────────────────────────────────────────────────┘
                                  │
                                  │ HTTPS/REST API

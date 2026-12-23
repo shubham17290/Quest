@@ -1,4 +1,4 @@
-# Contributing to StudySync
+# Contributing to Quest
 
 Thanks for your interest in contributing! Please take a moment to read this guide.
 
@@ -7,8 +7,8 @@ Thanks for your interest in contributing! Please take a moment to read this guid
 1. Fork the repository and clone your fork:
 
    ```bash
-   git clone https://github.com/<your-username>/StudySync.git
-   cd StudySync
+   git clone https://github.com/<your-username>/Quest.git
+   cd Quest
    ```
 
 2. Install dependencies for the part you are working on:

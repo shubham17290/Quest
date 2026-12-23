@@ -1,8 +1,0 @@
-#!/bin/sh
-set -eu
-
-app_dir=frontend/study-sync-app
-build_dir="$app_dir/dist"
-npm --prefix "$app_dir" run build
-test -f "$build_dir/index.html"
-exec figma make deploy-preview --build-dir "$build_dir"

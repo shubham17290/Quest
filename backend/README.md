@@ -1,6 +1,6 @@
-# StudySync Backend API
+# Quest Backend API
 
-A comprehensive RESTful API for the StudySync study management platform, built with Node.js, Express, and MongoDB.
+A comprehensive RESTful API for the Quest study management platform, built with Node.js, Express, and MongoDB.
 
 ## 🚀 Features
 
@@ -330,19 +330,19 @@ MIT License - see LICENSE file for details
 
 ## 👥 Authors
 
-StudySync Team
+Quest Team
 
 ## 🔗 Links
 
-- [Frontend Repository](../frontend/study-sync-app)
+- [Frontend Repository](../frontend/quest-app)
 - [API Documentation](http://localhost:5000/api-docs)
 - [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
 - [Vercel](https://vercel.com)
 
 ## 📞 Support
 
-For support, email support@studysync.com or create an issue in the repository.
+For support, email support@quest.com or create an issue in the repository.
 
 ---
 
-Built with ❤️ by the StudySync Team
+Built with ❤️ by the Quest Team

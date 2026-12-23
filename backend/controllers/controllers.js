@@ -19,6 +19,13 @@ const {
 } = require("../services/emailService");
 const { createRateLimiter } = require("../services/rateLimit");
 const { isValidObjectId, pickAllowedFields } = require("../services/security");
+const {
+  validateRequiredFields,
+  validateStringLengths,
+  validateObjectIdField,
+  validateNumericBounds,
+  validateEnumValues,
+} = require("../middleware/validation");
 
 /**
  * @swagger
@@ -760,6 +767,10 @@ exports.getMusic = async (req, res) => {
  */
 exports.aiChat = async (req, res) => {
   try {
+    const validation = validateRequiredFields(req.body, ['sessionId', 'message']);
+    if (validation) {
+      return res.status(validation[0]).json(validation[1]);
+    }
     const { sessionId, message } = req.body;
     const aiResponse = await chatWithAI(sessionId, message);
 
@@ -1258,6 +1269,10 @@ exports.resetPassword = async (req, res) => {
 
 exports.createStudyMaterial = async (req, res) => {
   try {
+    const validation = validateRequiredFields(req.body, ['title']);
+    if (validation) {
+      return res.status(validation[0]).json(validation[1]);
+    }
     const { title, description, category, content, fileUrl, tags } = req.body;
     const userId = req.user.id;
 
@@ -1375,6 +1390,10 @@ exports.deleteStudyMaterial = async (req, res) => {
 
 exports.createQuiz = async (req, res) => {
   try {
+    const validation = validateRequiredFields(req.body, ['title']);
+    if (validation) {
+      return res.status(validation[0]).json(validation[1]);
+    }
     const { title, description, category, questions } = req.body;
     const userId = req.user.id;
 
@@ -1488,6 +1507,10 @@ exports.deleteQuiz = async (req, res) => {
 
 exports.logStudySession = async (req, res) => {
   try {
+    const validation = validateRequiredFields(req.body, ['subject', 'duration']);
+    if (validation) {
+      return res.status(validation[0]).json(validation[1]);
+    }
     const { subject, duration, notes, productivity } = req.body;
     const userId = req.user.id;
 
@@ -1540,6 +1563,10 @@ exports.getStudySessions = async (req, res) => {
 
 exports.createGoal = async (req, res) => {
   try {
+    const validation = validateRequiredFields(req.body, ['title', 'targetDate']);
+    if (validation) {
+      return res.status(validation[0]).json(validation[1]);
+    }
     const { title, description, targetDate, category } = req.body;
     const userId = req.user.id;
 

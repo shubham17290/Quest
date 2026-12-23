@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate the figures used by the StudySync project report.
+Generate the figures used by the Quest project report.
 Everything is drawn with Pillow so the PDF has crisp, self-contained art.
 """
 import math
@@ -135,7 +135,7 @@ def fig_architecture():
     W, H = 2200, 1500
     im, d = canvas(W, H)
     title_block(d, 90, 58, "Figure 1", "Layered system architecture",
-                "Client, API, persistence and external-service layers of the StudySync platform.")
+                "Client, API, persistence and external-service layers of the Quest platform.")
 
     # ---------------- client column
     cx0, cy0, cx1, cy1 = 90, 320, 610, 1330
@@ -422,7 +422,7 @@ def fig_deploy():
     arrow(d, (452, top + 54), (482, top + 54), (140, 146, 168), 3, 12)
     arrow(d, (820, top + 54), (850, top + 54), (140, 146, 168), 3, 12)
 
-    node(118, top + 146, 480, "Vue SPA on Vercel CDN", "study-sync-app.vercel.app · global edge cache", PRIMARY, 110)
+    node(118, top + 146, 480, "Vue SPA on Vercel CDN", "quest-app.vercel.app · global edge cache", PRIMARY, 110)
     node(632, top + 146, 520, "Express API on Render", "Node 18 serverless · /api router · Swagger UI", TEAL, 110)
     arrow(d, (602, top + 201), (628, top + 201), PRIMARY, 4, 14)
 

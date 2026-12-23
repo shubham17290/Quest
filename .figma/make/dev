@@ -1,5 +1,0 @@
-#!/bin/sh
-set -eu
-
-cd frontend/study-sync-app
-exec node node_modules/@vue/cli-service/bin/vue-cli-service.js serve --host 0.0.0.0 --port "$PORT"

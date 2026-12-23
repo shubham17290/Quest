@@ -21,7 +21,7 @@ const controllers = require(path.join(backendDir, "controllers", "controllers"))
 const middleware = require(path.join(backendDir, "middleware", "middleware"));
 
 test.before(async () => {
-  await connectIsolatedTestDb("studysync_phase06_test");
+  await connectIsolatedTestDb("quest_phase06_test");
   await mongoose.connection.dropDatabase();
 });
 

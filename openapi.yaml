@@ -1,13 +1,13 @@
 openapi: 3.0.0
 info:
-  title: StudySync API
+  title: Quest API
   version: 1.0.0
-  description: API documentation for the StudySync app
+  description: API documentation for the Quest app
   contact:
     name: Son Nguyen
     email: hoangson091104@gmail.com
 servers:
-  - url: https://studysync-study-buddy-app.onrender.com
+  - url: https://quest-study-buddy-app.onrender.com
 paths:
   /api/auth/register:
     post:

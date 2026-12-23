@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a problem with StudySync
+about: Report a problem with Quest
 title: "[Bug]: "
 labels: bug
 ---

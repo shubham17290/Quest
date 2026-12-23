@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an idea for StudySync
+about: Suggest an idea for Quest
 title: "[Feature]: "
 labels: enhancement
 ---

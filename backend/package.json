@@ -1,7 +1,7 @@
 {
-  "name": "studysync",
+  "name": "quest",
   "version": "1.0.0",
-  "description": "StudySync is a suite of tools that help students study more effectively.",
+  "description": "Quest is a suite of tools that help students study more effectively.",
   "main": "src/server.js",
   "scripts": {
     "start": "node local-dev.js",

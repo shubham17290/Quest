@@ -1,4 +1,4 @@
-# StudySync Backend Tests
+# Quest Backend Tests
 
 ## Test layout
 
@@ -20,14 +20,14 @@ npm run test:all           # unit + harness + integration
 
 ## Environment variables
 
-- `MONGO_URI` — required for integration tests. The test helper reads this value, then **overrides the database name** with a unique `studysync_*_test_*` name. It never uses the original DB name.
+- `MONGO_URI` — required for integration tests. The test helper reads this value, then **overrides the database name** with a unique `quest_*_test_*` name. It never uses the original DB name.
 - `JWT_SECRET` — used by app code; tests set a default test secret when needed.
 
 No secrets are printed by tests.
 
 ## Database isolation
 
-- Integration tests connect only to a uniquely named test DB (`studysync_phase06_test_<timestamp>_<random>`).
+- Integration tests connect only to a uniquely named test DB (`quest_phase06_test_<timestamp>_<random>`).
 - The helper refuses unexpected DB names before cleanup.
 - After tests, the suite drops **only that test database** and disconnects Mongoose.
 - No existing dev/prod database or user records are modified.

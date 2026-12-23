@@ -8,7 +8,7 @@ function loadEnv() {
   dotenv.config({ path: path.join(backendDir, ".env") });
 }
 
-function makeIsolatedTestUri(baseUri, label = "studysync_test") {
+function makeIsolatedTestUri(baseUri, label = "quest_test") {
   const u = new URL(baseUri);
   const safeLabel = String(label).replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 40);
   const dbName = `${safeLabel}_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
@@ -18,7 +18,7 @@ function makeIsolatedTestUri(baseUri, label = "studysync_test") {
 
 function assertSafeTestDbName(dbName) {
   const name = String(dbName || "");
-  if (!name || !/^studysync_.*test.*_/i.test(name)) {
+  if (!name || !/^quest_.*test.*_/i.test(name)) {
     throw new Error(`Refusing to use unexpected test DB name: ${name || "<empty>"}`);
   }
   if (["admin", "local", "config", "test"].includes(name.toLowerCase())) {

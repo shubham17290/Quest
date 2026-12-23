@@ -3,13 +3,13 @@ const swaggerJSDoc = require("swagger-jsdoc");
 const swaggerDefinition = {
   openapi: "3.0.0",
   info: {
-    title: "StudySync API",
+    title: "Quest API",
     version: "1.0.0",
     description:
-      "API documentation for the StudySync app - A comprehensive study management platform with materials, quizzes, progress tracking, goals, and planner.",
+      "API documentation for the Quest app - A comprehensive study management platform with materials, quizzes, progress tracking, goals, and planner.",
     contact: {
-      name: "StudySync Team",
-      email: "support@studysync.com",
+      name: "Quest Team",
+      email: "support@quest.com",
     },
     license: {
       name: "MIT",
@@ -22,7 +22,7 @@ const swaggerDefinition = {
         process.env.VERCEL_URL && !process.env.VERCEL_URL.includes("localhost")
           ? `https://${process.env.VERCEL_URL}`
           : process.env.NODE_ENV === "production"
-            ? "https://studysync-backend-l7jev7bwe-hoangsonw.vercel.app"
+            ? "https://quest-backend-l7jev7bwe-hoangsonw.vercel.app"
             : "http://localhost:5000",
       description:
         process.env.NODE_ENV === "production"
