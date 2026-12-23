@@ -64,18 +64,6 @@ app.get("/health", (req, res) => {
   });
 });
 
-app.get("/api/debug", (req, res) => {
-  res.json({
-    environment: process.env.NODE_ENV || "development",
-    vercelUrl: process.env.VERCEL_URL || "not-set",
-    nodeVersion: process.version,
-    platform: process.platform,
-    timestamp: new Date().toISOString(),
-    baseUrl: `${req.protocol}://${req.get("host")}`,
-    swaggerUrl: `${req.protocol}://${req.get("host")}/swagger.json`,
-  });
-});
-
 app.use((err, req, res, next) => {
   console.error(err.stack);
   res.status(500).json({
