@@ -1,5 +1,5 @@
 <template>
-  <main class="auth-page">
+  <div class="auth-page">
     <section class="auth-card" aria-label="Register">
       <div class="auth-brand">
         <span class="auth-logo" aria-hidden="true">
@@ -9,7 +9,7 @@
         <h1 class="auth-title">Register</h1>
         <p class="auth-subtitle">Create your Quest account to plan, track and learn.</p>
       </div>
-      <v-form class="auth-form" @submit.prevent="submitRegister">
+      <v-form class="auth-form" :aria-busy="isLoading" @submit.prevent="submitRegister">
         <v-text-field
           label="Name"
           v-model="name"
@@ -18,6 +18,7 @@
           variant="outlined"
           density="comfortable"
           required
+          :disabled="isLoading"
         />
         <v-text-field
           label="Email"
@@ -28,6 +29,7 @@
           variant="outlined"
           density="comfortable"
           required
+          :disabled="isLoading"
         />
         <v-text-field
           label="Password"
@@ -36,11 +38,27 @@
           autocomplete="new-password"
           prepend-inner-icon="mdi-lock-outline"
           variant="outlined"
+          hint="At least 8 characters"
+          persistent-hint
           density="comfortable"
           required
-          :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-          @click:append-inner="togglePasswordVisibility"
-        />
+          :disabled="isLoading"
+        >
+          <template #append-inner>
+            <v-btn
+              type="button"
+              icon
+              variant="text"
+              size="small"
+              density="comfortable"
+              :aria-label="showPassword ? 'Hide password' : 'Show password'"
+              :aria-pressed="showPassword"
+              @click="togglePasswordVisibility"
+            >
+              <v-icon>{{ showPassword ? "mdi-eye-off" : "mdi-eye" }}</v-icon>
+            </v-btn>
+          </template>
+        </v-text-field>
         <v-text-field
           label="Confirm Password"
           v-model="confirmPassword"
@@ -50,9 +68,23 @@
           variant="outlined"
           density="comfortable"
           required
-          :append-inner-icon="showConfirmPassword ? 'mdi-eye-off' : 'mdi-eye'"
-          @click:append-inner="toggleConfirmPasswordVisibility"
-        />
+          :disabled="isLoading"
+        >
+          <template #append-inner>
+            <v-btn
+              type="button"
+              icon
+              variant="text"
+              size="small"
+              density="comfortable"
+              :aria-label="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
+              :aria-pressed="showConfirmPassword"
+              @click="toggleConfirmPasswordVisibility"
+            >
+              <v-icon>{{ showConfirmPassword ? "mdi-eye-off" : "mdi-eye" }}</v-icon>
+            </v-btn>
+          </template>
+        </v-text-field>
         <v-btn
           color="primary"
           class="auth-submit"
@@ -81,7 +113,7 @@
         <router-link class="auth-link" to="/login">Login</router-link>
       </p>
     </section>
-  </main>
+  </div>
 </template>
 
 <script>
@@ -113,12 +145,15 @@ export default {
       this.showConfirmPassword = !this.showConfirmPassword;
     },
     async submitRegister() {
-      if (!this.name || !this.email || !this.password || !this.confirmPassword) {
+      if (this.isLoading) return; // double-submit guard
+      const name = this.name.trim();
+      const email = this.email.trim();
+      if (!name || !email || !this.password.trim() || !this.confirmPassword) {
         this.errorMessage = "Please fill in all required fields.";
         return;
       }
       const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailPattern.test(this.email)) {
+      if (!emailPattern.test(email)) {
         this.errorMessage = "Please enter a valid email address.";
         return;
       }
@@ -135,8 +170,8 @@ export default {
       try {
         // Send registration request (does not log the user in)
         await this.register({
-          name: this.name,
-          email: this.email,
+          name,
+          email,
           password: this.password,
         });
 
@@ -257,6 +292,12 @@ export default {
 
 .auth-submit :deep(.v-btn__content) {
   color: var(--ss-text-on-primary);
+}
+
+/* Keyboard-accessible password visibility toggle inside the field */
+.auth-form :deep(.v-field__append-inner) {
+  align-items: center;
+  padding-top: 0;
 }
 
 .auth-link-row {

@@ -50,8 +50,19 @@
       </section>
 
       <div v-if="loading" class="state-panel" role="status">
-        <v-progress-circular indeterminate color="primary" size="56" />
+        <v-progress-circular indeterminate color="primary" size="56" aria-label="Loading materials" />
         <p class="state-text">Loading your materials…</p>
+      </div>
+
+      <div v-else-if="loadError" class="state-panel" role="alert">
+        <span class="state-icon">
+          <v-icon size="36">mdi-alert-circle-outline</v-icon>
+        </span>
+        <p class="state-title">Could not load materials</p>
+        <p class="state-text">{{ loadError }}</p>
+        <v-btn color="primary" variant="elevated" @click="fetchMaterials">
+          Retry
+        </v-btn>
       </div>
 
       <template v-else>
@@ -111,6 +122,7 @@
                   size="small"
                   color="primary"
                   variant="text"
+                  :aria-label="`View ${material.title}`"
                   @click="viewMaterial(material)"
                 >
                   View
@@ -119,6 +131,7 @@
                   size="small"
                   color="secondary"
                   variant="text"
+                  :aria-label="`Edit ${material.title}`"
                   @click="editMaterial(material)"
                 >
                   Edit
@@ -128,6 +141,7 @@
                   size="small"
                   color="error"
                   variant="text"
+                  :aria-label="`Delete ${material.title}`"
                   @click="confirmDelete(material)"
                 >
                   Delete
@@ -155,13 +169,18 @@
       </template>
     </v-container>
 
-    <v-dialog v-model="createDialog" max-width="800px" persistent>
+    <v-dialog
+      v-model="createDialog"
+      max-width="800px"
+      persistent
+      :aria-label="editMode ? 'Edit study material' : 'Add new study material'"
+    >
       <v-card class="dialog-card">
         <v-card-title class="dialog-title">
           {{ editMode ? "Edit" : "Add New" }} Study Material
         </v-card-title>
-        <v-card-text class="dialog-body">
-          <v-form ref="materialForm">
+        <v-form ref="materialForm" @submit.prevent="saveMaterial">
+          <v-card-text class="dialog-body">
             <v-text-field
               v-model="formData.title"
               label="Title *"
@@ -193,6 +212,7 @@
               label="File URL (optional)"
               variant="outlined"
               placeholder="https://example.com/file.pdf"
+              :rules="[httpUrlRule]"
             />
             <v-combobox
               v-model="formData.tags"
@@ -202,21 +222,33 @@
               chips
               closable-chips
             />
-          </v-form>
-        </v-card-text>
-        <v-card-actions class="dialog-actions">
-          <v-spacer />
-          <v-btn color="grey" variant="text" @click="closeDialog">
-            Cancel
-          </v-btn>
-          <v-btn color="primary" variant="elevated" @click="saveMaterial">
-            {{ editMode ? "Update" : "Create" }}
-          </v-btn>
-        </v-card-actions>
+          </v-card-text>
+          <v-card-actions class="dialog-actions">
+            <v-spacer />
+            <v-btn
+              color="grey"
+              variant="text"
+              type="button"
+              :disabled="saving"
+              @click="closeDialog"
+            >
+              Cancel
+            </v-btn>
+            <v-btn
+              color="primary"
+              variant="elevated"
+              type="submit"
+              :loading="saving"
+              :disabled="saving"
+            >
+              {{ editMode ? "Update" : "Create" }}
+            </v-btn>
+          </v-card-actions>
+        </v-form>
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="viewDialog" max-width="900px">
+    <v-dialog v-model="viewDialog" max-width="900px" aria-label="View study material">
       <v-card v-if="selectedMaterial" class="dialog-card">
         <v-card-title class="dialog-title material-title">
           <span class="material-icon">
@@ -247,19 +279,22 @@
           <div v-if="selectedMaterial.fileUrl" class="view-file">
             <strong>Attached File:</strong>
             <v-btn
-              :href="selectedMaterial.fileUrl"
+              v-if="safeHttpUrl(selectedMaterial.fileUrl)"
+              :href="safeHttpUrl(selectedMaterial.fileUrl)"
               target="_blank"
               rel="noopener noreferrer"
               color="primary"
               variant="text"
               size="small"
+              :aria-label="`Open attached file for ${selectedMaterial.title}`"
             >
               Open File
             </v-btn>
+            <span v-else>{{ selectedMaterial.fileUrl }}</span>
           </div>
           <div class="tags-container">
             <v-chip
-              v-for="tag in selectedMaterial.tags"
+              v-for="tag in selectedMaterial.tags || []"
               :key="tag"
               size="small"
               variant="outlined"
@@ -278,7 +313,7 @@
       </v-card>
     </v-dialog>
 
-    <v-dialog v-model="deleteDialog" max-width="400px">
+    <v-dialog v-model="deleteDialog" max-width="400px" aria-label="Confirm delete study material">
       <v-card class="dialog-card">
         <v-card-title class="dialog-title">Confirm Delete</v-card-title>
         <v-card-text class="dialog-body">
@@ -287,18 +322,38 @@
         </v-card-text>
         <v-card-actions class="dialog-actions">
           <v-spacer />
-          <v-btn color="grey" variant="text" @click="deleteDialog = false">
+          <v-btn
+            color="grey"
+            variant="text"
+            :disabled="deleting"
+            @click="deleteDialog = false"
+          >
             Cancel
           </v-btn>
-          <v-btn color="error" variant="elevated" @click="deleteMaterial">
+          <v-btn
+            color="error"
+            variant="elevated"
+            :loading="deleting"
+            :disabled="deleting"
+            @click="deleteMaterial"
+          >
             Delete
           </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
-    <v-snackbar v-model="snackbar" :color="snackbarColor" timeout="3000">
+    <v-snackbar
+      v-model="snackbar"
+      :color="snackbarColor"
+      :timeout="snackbarColor === 'error' ? 6000 : 3000"
+    >
       {{ snackbarText }}
+      <template #actions>
+        <v-btn variant="text" aria-label="Close notification" @click="snackbar = false">
+          Close
+        </v-btn>
+      </template>
     </v-snackbar>
   </div>
 </template>
@@ -306,6 +361,7 @@
 <script>
 import api from "../api";
 import { mapState } from "vuex";
+import { safeHttpUrl, httpUrlRule } from "../utils/url";
 
 export default {
   name: "StudyMaterialsPage",
@@ -313,6 +369,10 @@ export default {
     return {
       materials: [],
       loading: false,
+      loadError: "",
+      saving: false,
+      deleting: false,
+      httpUrlRule,
       searchQuery: "",
       selectedCategory: "All",
       categories: [
@@ -338,7 +398,9 @@ export default {
         tags: [],
       },
       rules: {
-        required: (value) => !!value || "Required.",
+        required: (value) =>
+          (typeof value === "string" ? !!value.trim() : !!value) ||
+          "Required.",
       },
       snackbar: false,
       snackbarText: "",
@@ -358,9 +420,11 @@ export default {
         const query = this.searchQuery.toLowerCase();
         filtered = filtered.filter(
           (m) =>
-            m.title.toLowerCase().includes(query) ||
-            m.description.toLowerCase().includes(query) ||
-            m.tags.some((tag) => tag.toLowerCase().includes(query)),
+            (m.title || "").toLowerCase().includes(query) ||
+            (m.description || "").toLowerCase().includes(query) ||
+            (m.tags || []).some((tag) =>
+              String(tag).toLowerCase().includes(query),
+            ),
         );
       }
 
@@ -371,16 +435,24 @@ export default {
     this.fetchMaterials();
   },
   methods: {
+    safeHttpUrl,
     async fetchMaterials() {
       this.loading = true;
+      this.loadError = "";
       try {
         const response = await api.get("/study-materials", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
         if (response.data.success) {
-          this.materials = response.data.materials;
+          this.materials = response.data.materials || [];
+        } else {
+          this.loadError =
+            response.data.message ||
+            "Something went wrong while loading your materials. Please try again.";
         }
       } catch (error) {
+        this.loadError =
+          "Something went wrong while loading your materials. Please try again.";
         this.showSnackbar("Error fetching materials", "error");
         console.error(error);
       } finally {
@@ -400,32 +472,54 @@ export default {
       this.createDialog = true;
     },
     closeDialog() {
+      if (this.saving) return;
       this.createDialog = false;
       this.editMode = false;
     },
     async saveMaterial() {
+      if (this.saving) return;
       const { valid } = await this.$refs.materialForm.validate();
       if (!valid) return;
 
+      // Send only editable fields, trimmed; never round-trip _id/timestamps.
+      const payload = {
+        title: (this.formData.title || "").trim(),
+        description: (this.formData.description || "").trim(),
+        category: this.formData.category,
+        content: (this.formData.content || "").trim(),
+        fileUrl: (this.formData.fileUrl || "").trim(),
+        tags: (this.formData.tags || [])
+          .map((tag) => String(tag).trim())
+          .filter(Boolean),
+      };
+      this.saving = true;
       try {
-        if (this.editMode) {
-          await api.put(
-            `/study-materials/${this.selectedMaterial._id}`,
-            this.formData,
-            { headers: { Authorization: `Bearer ${this.token}` } },
-          );
-          this.showSnackbar("Material updated successfully", "success");
-        } else {
-          await api.post("/study-materials", this.formData, {
-            headers: { Authorization: `Bearer ${this.token}` },
-          });
-          this.showSnackbar("Material created successfully", "success");
+        const response = this.editMode
+          ? await api.put(
+              `/study-materials/${this.selectedMaterial._id}`,
+              payload,
+              { headers: { Authorization: `Bearer ${this.token}` } },
+            )
+          : await api.post("/study-materials", payload, {
+              headers: { Authorization: `Bearer ${this.token}` },
+            });
+        if (response.data && response.data.success === false) {
+          throw new Error(response.data.message || "Save failed");
         }
+        this.showSnackbar(
+          this.editMode
+            ? "Material updated successfully"
+            : "Material created successfully",
+          "success",
+        );
+        this.saving = false;
         this.closeDialog();
         this.fetchMaterials();
       } catch (error) {
         this.showSnackbar("Error saving material", "error");
         console.error(error);
+      } finally {
+        this.saving = false;
       }
     },
     viewMaterial(material) {
@@ -435,7 +529,16 @@ export default {
     editMaterial(material) {
       this.editMode = true;
       this.selectedMaterial = material;
-      this.formData = { ...material };
+      // Copy only editable fields (tags copied too) so edits/cancel
+      // never mutate the listed material.
+      this.formData = {
+        title: material.title || "",
+        description: material.description || "",
+        category: material.category || "General",
+        content: material.content || "",
+        fileUrl: material.fileUrl || "",
+        tags: [...(material.tags || [])],
+      };
       this.createDialog = true;
     },
     confirmDelete(material) {
@@ -443,16 +546,24 @@ export default {
       this.deleteDialog = true;
     },
     async deleteMaterial() {
+      if (this.deleting) return;
+      this.deleting = true;
       try {
-        await api.delete(`/study-materials/${this.selectedMaterial._id}`, {
-          headers: { Authorization: `Bearer ${this.token}` },
-        });
+        const response = await api.delete(
+          `/study-materials/${this.selectedMaterial._id}`,
+          { headers: { Authorization: `Bearer ${this.token}` } },
+        );
+        if (response.data && response.data.success === false) {
+          throw new Error(response.data.message || "Delete failed");
+        }
         this.showSnackbar("Material deleted successfully", "success");
         this.deleteDialog = false;
         this.fetchMaterials();
       } catch (error) {
         this.showSnackbar("Error deleting material", "error");
         console.error(error);
+      } finally {
+        this.deleting = false;
       }
     },
     getCategoryColor(category) {

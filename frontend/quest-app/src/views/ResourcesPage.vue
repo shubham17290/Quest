@@ -41,6 +41,9 @@
         <template v-if="selectedCategory !== 'All'">
           in {{ selectedCategory }}
         </template>
+        <template v-if="searchQuery.trim()">
+          matching &ldquo;{{ searchQuery.trim() }}&rdquo;
+        </template>
       </p>
 
       <v-row ref="resultsSection">
@@ -83,25 +86,18 @@
             </v-card-text>
             <v-card-actions class="resource-actions">
               <v-btn
-                :href="resource.url"
+                :href="safeHttpUrl(resource.url) || undefined"
+                :disabled="!safeHttpUrl(resource.url)"
                 target="_blank"
                 rel="noopener noreferrer"
                 color="primary"
                 variant="elevated"
                 size="small"
                 append-icon="mdi-open-in-new"
+                :aria-label="`Visit ${resource.title} (opens in new tab)`"
               >
                 Visit Site
               </v-btn>
-              <v-spacer />
-              <v-rating
-                :model-value="resource.rating"
-                readonly
-                density="compact"
-                size="small"
-                color="warning"
-                :aria-label="`Rated ${resource.rating} out of 5`"
-              />
             </v-card-actions>
           </v-card>
         </v-col>
@@ -185,6 +181,8 @@
 </template>
 
 <script>
+import { safeHttpUrl } from "../utils/url";
+
 export default {
   name: "ResourcesPage",
   data() {
@@ -210,9 +208,8 @@ export default {
           category: "General",
           url: "https://www.khanacademy.org",
           icon: "mdi-school",
-          color: "green",
+          color: "success",
           free: true,
-          rating: 5,
           tags: ["Math", "Science", "Economics", "Arts"],
         },
         {
@@ -222,9 +219,8 @@ export default {
           category: "General",
           url: "https://www.coursera.org",
           icon: "mdi-certificate",
-          color: "blue",
+          color: "info",
           free: false,
-          rating: 5,
           tags: [
             "Courses",
             "Certificates",
@@ -240,9 +236,8 @@ export default {
           category: "Programming",
           url: "https://www.freecodecamp.org",
           icon: "mdi-code-braces",
-          color: "green",
+          color: "success",
           free: true,
-          rating: 5,
           tags: ["Web Dev", "JavaScript", "Python", "Projects"],
         },
         {
@@ -252,9 +247,8 @@ export default {
           category: "Programming",
           url: "https://developer.mozilla.org",
           icon: "mdi-web",
-          color: "blue",
+          color: "info",
           free: true,
-          rating: 5,
           tags: ["HTML", "CSS", "JavaScript", "Reference"],
         },
         {
@@ -264,9 +258,8 @@ export default {
           category: "Languages",
           url: "https://www.duolingo.com",
           icon: "mdi-translate",
-          color: "green",
+          color: "success",
           free: true,
-          rating: 4,
           tags: ["Spanish", "French", "German", "Multiple Languages"],
         },
         {
@@ -276,9 +269,8 @@ export default {
           category: "General",
           url: "https://www.edx.org",
           icon: "mdi-school-outline",
-          color: "red",
+          color: "error",
           free: false,
-          rating: 5,
           tags: ["MOOCs", "University", "Professional"],
         },
         {
@@ -288,9 +280,8 @@ export default {
           category: "Programming",
           url: "https://leetcode.com",
           icon: "mdi-code-tags",
-          color: "orange",
+          color: "warning",
           free: true,
-          rating: 5,
           tags: ["Algorithms", "Interview Prep", "Coding Challenges"],
         },
         {
@@ -300,9 +291,8 @@ export default {
           category: "Mathematics",
           url: "https://www.wolframalpha.com",
           icon: "mdi-calculator-variant",
-          color: "red",
+          color: "error",
           free: true,
-          rating: 5,
           tags: ["Calculator", "Equations", "Problem Solving"],
         },
         {
@@ -312,9 +302,8 @@ export default {
           category: "Design",
           url: "https://www.figma.com",
           icon: "mdi-palette",
-          color: "purple",
+          color: "#c4b5fd",
           free: true,
-          rating: 5,
           tags: ["UI/UX", "Design", "Prototyping"],
         },
         {
@@ -324,9 +313,8 @@ export default {
           category: "General",
           url: "https://www.youtube.com/education",
           icon: "mdi-youtube",
-          color: "red",
+          color: "error",
           free: true,
-          rating: 4,
           tags: ["Videos", "Tutorials", "Lectures"],
         },
         {
@@ -336,9 +324,8 @@ export default {
           category: "General",
           url: "https://ocw.mit.edu",
           icon: "mdi-book-open-page-variant",
-          color: "red",
+          color: "error",
           free: true,
-          rating: 5,
           tags: ["MIT", "University", "Free Courses"],
         },
         {
@@ -348,9 +335,8 @@ export default {
           category: "Programming",
           url: "https://stackoverflow.com",
           icon: "mdi-stack-overflow",
-          color: "orange",
+          color: "warning",
           free: true,
-          rating: 5,
           tags: ["Q&A", "Community", "Programming Help"],
         },
         {
@@ -360,9 +346,8 @@ export default {
           category: "Programming",
           url: "https://www.codecademy.com",
           icon: "mdi-laptop",
-          color: "blue",
+          color: "info",
           free: false,
-          rating: 4,
           tags: ["Coding", "Interactive", "Projects"],
         },
         {
@@ -372,9 +357,8 @@ export default {
           category: "General",
           url: "https://quizlet.com",
           icon: "mdi-cards",
-          color: "blue",
+          color: "info",
           free: true,
-          rating: 4,
           tags: ["Flashcards", "Study Tools", "Memorization"],
         },
         {
@@ -384,9 +368,8 @@ export default {
           category: "General",
           url: "https://ed.ted.com",
           icon: "mdi-lightbulb-on",
-          color: "red",
+          color: "error",
           free: true,
-          rating: 5,
           tags: ["Videos", "Education", "Ideas"],
         },
         {
@@ -396,9 +379,8 @@ export default {
           category: "Programming",
           url: "https://www.fast.ai",
           icon: "mdi-robot",
-          color: "purple",
+          color: "#c4b5fd",
           free: true,
-          rating: 5,
           tags: ["Machine Learning", "Deep Learning", "AI", "Python"],
         },
         {
@@ -408,9 +390,8 @@ export default {
           category: "Programming",
           url: "https://developers.google.com/machine-learning/crash-course",
           icon: "mdi-google",
-          color: "blue",
+          color: "info",
           free: true,
-          rating: 5,
           tags: ["Machine Learning", "TensorFlow", "Data Science", "AI"],
         },
         {
@@ -420,9 +401,8 @@ export default {
           category: "Programming",
           url: "https://www.kaggle.com/learn",
           icon: "mdi-chart-line",
-          color: "cyan",
+          color: "#67e8f9",
           free: true,
-          rating: 5,
           tags: ["Machine Learning", "Data Science", "Python", "Competitions"],
         },
         {
@@ -432,9 +412,8 @@ export default {
           category: "Programming",
           url: "https://www.udacity.com",
           icon: "mdi-school",
-          color: "blue",
+          color: "info",
           free: false,
-          rating: 4,
           tags: [
             "Web Development",
             "Machine Learning",
@@ -449,9 +428,8 @@ export default {
           category: "Programming",
           url: "https://aws.amazon.com/training",
           icon: "mdi-cloud",
-          color: "orange",
+          color: "warning",
           free: true,
-          rating: 5,
           tags: ["Cloud Computing", "AWS", "DevOps", "Infrastructure"],
         },
         {
@@ -461,9 +439,8 @@ export default {
           category: "Programming",
           url: "https://learn.microsoft.com",
           icon: "mdi-microsoft",
-          color: "blue",
+          color: "info",
           free: true,
-          rating: 5,
           tags: ["Cloud Computing", "Azure", "Cybersecurity", ".NET"],
         },
         {
@@ -473,9 +450,8 @@ export default {
           category: "Programming",
           url: "https://www.cybrary.it",
           icon: "mdi-shield-lock",
-          color: "red",
+          color: "error",
           free: true,
-          rating: 4,
           tags: [
             "Cybersecurity",
             "Ethical Hacking",
@@ -490,9 +466,8 @@ export default {
           category: "Programming",
           url: "https://flutter.dev/learn",
           icon: "mdi-cellphone",
-          color: "blue",
+          color: "info",
           free: true,
-          rating: 5,
           tags: ["Mobile Development", "Flutter", "Dart", "Cross-platform"],
         },
         {
@@ -502,9 +477,8 @@ export default {
           category: "Programming",
           url: "https://reactnative.dev/docs/getting-started",
           icon: "mdi-react",
-          color: "cyan",
+          color: "#67e8f9",
           free: true,
-          rating: 5,
           tags: ["Mobile Development", "React", "JavaScript", "Cross-platform"],
         },
         {
@@ -514,9 +488,8 @@ export default {
           category: "Business",
           url: "https://academy.hubspot.com",
           icon: "mdi-bullhorn",
-          color: "orange",
+          color: "warning",
           free: true,
-          rating: 5,
           tags: [
             "Digital Marketing",
             "SEO",
@@ -531,9 +504,8 @@ export default {
           category: "Business",
           url: "https://analytics.google.com/analytics/academy",
           icon: "mdi-google-analytics",
-          color: "orange",
+          color: "warning",
           free: true,
-          rating: 5,
           tags: [
             "Business Analytics",
             "Data Analysis",
@@ -548,9 +520,8 @@ export default {
           category: "Design",
           url: "https://www.canva.com/designschool",
           icon: "mdi-palette-advanced",
-          color: "purple",
+          color: "#c4b5fd",
           free: true,
-          rating: 4,
           tags: ["Graphic Design", "Visual Design", "Branding", "Social Media"],
         },
         {
@@ -560,9 +531,8 @@ export default {
           category: "Design",
           url: "https://helpx.adobe.com/support.html",
           icon: "mdi-adobe",
-          color: "red",
+          color: "error",
           free: false,
-          rating: 5,
           tags: ["Graphic Design", "Photo Editing", "Video Editing", "UI/UX"],
         },
         {
@@ -572,9 +542,8 @@ export default {
           category: "Programming",
           url: "https://www.datacamp.com",
           icon: "mdi-database",
-          color: "green",
+          color: "success",
           free: false,
-          rating: 4,
           tags: ["Data Science", "Python", "R", "Machine Learning"],
         },
         {
@@ -584,9 +553,8 @@ export default {
           category: "Programming",
           url: "https://www.theodinproject.com",
           icon: "mdi-web",
-          color: "orange",
+          color: "warning",
           free: true,
-          rating: 5,
           tags: ["Web Development", "JavaScript", "Ruby", "Full Stack"],
         },
       ],
@@ -670,26 +638,35 @@ export default {
         filtered = filtered.filter((r) => r.category === this.selectedCategory);
       }
 
-      if (this.searchQuery) {
-        const query = this.searchQuery.toLowerCase();
-        filtered = filtered.filter(
-          (r) =>
-            r.title.toLowerCase().includes(query) ||
-            r.description.toLowerCase().includes(query) ||
-            r.tags.some((tag) => tag.toLowerCase().includes(query)),
-        );
+      const tokens = this.searchQuery
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (tokens.length) {
+        filtered = filtered.filter((r) => {
+          const haystack = [r.title, r.description, r.category, ...r.tags]
+            .join(" ")
+            .toLowerCase();
+          return tokens.every((token) => haystack.includes(token));
+        });
       }
 
       return filtered;
     },
   },
   methods: {
+    safeHttpUrl,
     searchTopic(topic) {
+      this.selectedCategory = "All";
       this.searchQuery = topic;
       this.$nextTick(() => {
         if (this.$refs.resultsSection) {
+          const reduceMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
           this.$refs.resultsSection.$el.scrollIntoView({
-            behavior: "smooth",
+            behavior: reduceMotion ? "auto" : "smooth",
             block: "start",
           });
         }
@@ -758,7 +735,7 @@ export default {
 
 .results-count {
   margin: 0 0 var(--ss-space-4);
-  color: var(--ss-text-subtle);
+  color: var(--ss-text-muted);
   font-size: var(--ss-font-size-sm);
 }
 

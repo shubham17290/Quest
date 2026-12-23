@@ -1,19 +1,31 @@
-﻿<template>
+<template>
   <div class="profile-page">
     <div v-if="isLoading" class="loading-container" role="status">
-      <v-progress-circular indeterminate color="primary" size="56" />
-      <p>Loading profileâ€¦</p>
+      <v-progress-circular indeterminate color="primary" size="56" aria-label="Loading profile" />
+      <p>Loading profile…</p>
+    </div>
+
+    <div v-else-if="loadError" class="loading-container" role="alert">
+      <v-icon size="40" color="error">mdi-alert-circle-outline</v-icon>
+      <p class="profile-error">{{ loadError }}</p>
+      <v-btn color="primary" variant="elevated" @click="fetchUserProfile">
+        Retry
+      </v-btn>
     </div>
 
     <div v-else class="profile-container">
+      <p v-if="errorMessage" class="profile-error" role="alert">
+        {{ errorMessage }}
+      </p>
       <header class="profile-header">
         <div class="avatar-container">
           <img
-            :src="user.avatar || defaultAvatar"
-            alt="Avatar"
+            :src="avatarSrc"
+            :alt="user.name ? `${user.name}'s avatar` : 'Avatar'"
             class="avatar"
           />
           <button
+            ref="avatarEditBtn"
             class="avatar-edit-btn"
             aria-label="Update avatar"
             @click="editAvatar"
@@ -41,6 +53,7 @@
               <input
                 v-if="isEditingName"
                 id="profile-name"
+                ref="nameInput"
                 v-model="newName"
                 type="text"
                 :disabled="isSaving"
@@ -64,6 +77,7 @@
               <input
                 v-if="isEditingMood"
                 id="profile-mood"
+                ref="moodInput"
                 v-model="newMood"
                 type="text"
                 :disabled="isSaving"
@@ -104,6 +118,7 @@
             </div>
             <input
               v-else
+              ref="coursesInput"
               v-model="newCourses"
               type="text"
               placeholder="comma separated"
@@ -112,6 +127,7 @@
             />
             <button
               class="edit-btn edit-btn--wide"
+              :aria-label="isEditingCourses ? 'Save courses' : 'Edit courses'"
               @click="isEditingCourses ? saveCourses() : editCourses()"
               :disabled="isSaving"
             >
@@ -148,6 +164,7 @@
             </div>
             <input
               v-else
+              ref="interestsInput"
               v-model="newInterests"
               type="text"
               placeholder="comma separated"
@@ -156,6 +173,7 @@
             />
             <button
               class="edit-btn edit-btn--wide"
+              :aria-label="isEditingInterests ? 'Save interests' : 'Edit interests'"
               @click="isEditingInterests ? saveInterests() : editInterests()"
               :disabled="isSaving"
             >
@@ -188,6 +206,7 @@
             </div>
             <input
               v-else
+              ref="availableTimesInput"
               v-model="newAvailableTimes"
               type="text"
               placeholder="comma separated"
@@ -196,6 +215,7 @@
             />
             <button
               class="edit-btn edit-btn--wide"
+              :aria-label="isEditingAvailableTimes ? 'Save available times' : 'Edit available times'"
               @click="
                 isEditingAvailableTimes
                   ? saveAvailableTimes()
@@ -215,38 +235,66 @@
 
     <div
       v-if="isEditingAvatar"
+      ref="avatarModal"
       class="modal"
       role="dialog"
       aria-modal="true"
       aria-label="Update avatar"
-      @click.self="isEditingAvatar = false"
+      @click.self="closeAvatarModal"
+      @keydown.esc="closeAvatarModal"
+      @keydown.tab="trapAvatarModalFocus"
     >
-      <div class="modal-content">
+      <form class="modal-content" @submit.prevent="saveAvatar">
         <h2>Update Avatar</h2>
         <label class="modal-label" for="avatar-url">Image URL</label>
         <input
           id="avatar-url"
+          ref="avatarInput"
           v-model="newAvatar"
           type="url"
-          placeholder="Enter image URL"
+          placeholder="https://example.com/avatar.png"
           :disabled="isSaving"
+          :aria-invalid="!!avatarError"
+          aria-describedby="avatar-url-error"
         />
+        <p v-if="avatarError" id="avatar-url-error" class="profile-error" role="alert">
+          {{ avatarError }}
+        </p>
         <div class="modal-actions">
-          <button @click="saveAvatar" :disabled="isSaving" class="save-btn">
-            Save
+          <button type="submit" :disabled="isSaving" class="save-btn">
+            {{ isSaving ? "Saving…" : "Save" }}
           </button>
-          <button @click="isEditingAvatar = false" class="cancel">
+          <button
+            type="button"
+            :disabled="isSaving"
+            class="cancel"
+            @click="closeAvatarModal"
+          >
             Cancel
           </button>
         </div>
-      </div>
+      </form>
     </div>
+
+    <v-snackbar
+      v-model="snackbar"
+      :color="snackbarColor"
+      :timeout="snackbarColor === 'error' ? 6000 : 3000"
+    >
+      {{ snackbarText }}
+      <template #actions>
+        <v-btn variant="text" aria-label="Close notification" @click="snackbar = false">
+          Close
+        </v-btn>
+      </template>
+    </v-snackbar>
   </div>
 </template>
 
 <script>
 import api from "../api";
 import { mapState } from "vuex";
+import { safeHttpUrl, httpUrlRule } from "../utils/url";
 
 export default {
   data() {
@@ -275,8 +323,14 @@ export default {
       newCourses: "",
       isEditingGroups: false,
       newGroups: "",
-      defaultAvatar: "OIP.jpg", // Default avatar file
+      defaultAvatar: "/OIP.jpg",
       isLoading: true,
+      loadError: "",
+      errorMessage: "",
+      avatarError: "",
+      snackbar: false,
+      snackbarText: "",
+      snackbarColor: "success",
       isSaving: false,
       isSavingName: false,
       isSavingAvatar: false,
@@ -285,8 +339,32 @@ export default {
   },
   computed: {
     ...mapState(["token"]),
+    avatarSrc() {
+      return safeHttpUrl(this.user.avatar) || this.defaultAvatar;
+    },
   },
   methods: {
+    showSnackbar(text, color) {
+      this.snackbarText = text;
+      this.snackbarColor = color;
+      this.snackbar = true;
+    },
+    assertSuccess(data) {
+      if (data && data.success === false) {
+        throw new Error(data.message || "Request failed");
+      }
+    },
+    focusRef(name) {
+      this.$nextTick(() => {
+        const el = this.$refs[name];
+        if (el && typeof el.focus === "function") el.focus();
+      });
+    },
+    saveFailed(error, label) {
+      console.error(label, error);
+      this.errorMessage = "Could not save your changes. Please try again.";
+      this.showSnackbar(this.errorMessage, "error");
+    },
     // Redirect to login if no token is available
     redirectToLogin() {
       this.$router.push("/login");
@@ -296,23 +374,38 @@ export default {
     async fetchUserProfile() {
       const token = this.token || localStorage.getItem("token"); // Check token in Vuex or localStorage
       if (!token) {
+        this.isLoading = false;
         this.redirectToLogin(); // If not authenticated, redirect to login
         return;
       }
 
+      this.isLoading = true;
+      this.loadError = "";
+      this.errorMessage = "";
       try {
-        const { data } = await api.get(
-          "/profile",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+        const { data } = await api.get("/profile", {
+          headers: {
+            Authorization: `Bearer ${token}`,
           },
-        );
-        this.user = data.user;
-        this.isLoading = false;
+        });
+        this.assertSuccess(data);
+        if (!data.user) throw new Error("Profile missing from response");
+        const fetched = data.user;
+        this.user = {
+          ...this.user,
+          ...fetched,
+          interests: Array.isArray(fetched.interests) ? fetched.interests : [],
+          availableTimes: Array.isArray(fetched.availableTimes)
+            ? fetched.availableTimes
+            : [],
+          courses: Array.isArray(fetched.courses) ? fetched.courses : [],
+          groups: Array.isArray(fetched.groups) ? fetched.groups : [],
+        };
       } catch (error) {
         console.error("Error fetching user profile:", error);
+        this.loadError =
+          "Could not load your profile. Please check your connection and try again.";
+      } finally {
         this.isLoading = false;
       }
     },
@@ -321,157 +414,242 @@ export default {
     editName() {
       this.isEditingName = true;
       this.newName = this.user.name;
+      this.focusRef("nameInput");
     },
     async saveName() {
+      if (this.isSaving) return;
+      const name = (this.newName || "").trim();
+      if (!name) {
+        this.errorMessage = "Name cannot be blank.";
+        this.showSnackbar(this.errorMessage, "error");
+        this.focusRef("nameInput");
+        return;
+      }
       const token = localStorage.getItem("token");
       this.isSaving = true;
+      this.errorMessage = "";
       try {
-        await api.put(
+        const { data } = await api.put(
           "/profile",
-          { name: this.newName },
+          { name },
           { headers: { Authorization: `Bearer ${token}` } },
         );
-        this.user.name = this.newName;
+        this.assertSuccess(data);
+        this.user.name = name;
         this.isEditingName = false;
+        this.showSnackbar("Name saved", "success");
       } catch (error) {
-        console.error("Error updating name:", error);
+        this.saveFailed(error, "Error updating name:");
       } finally {
         this.isSaving = false;
       }
     },
     editAvatar() {
       this.isEditingAvatar = true;
-      this.newAvatar = this.user.avatar || "";
+      this.avatarError = "";
+      // Only prefill a safe URL; an unsafe stored value is not echoed back.
+      this.newAvatar = safeHttpUrl(this.user.avatar) || "";
+      this.focusRef("avatarInput");
+    },
+    closeAvatarModal() {
+      if (this.isSaving) return;
+      this.isEditingAvatar = false;
+      this.avatarError = "";
+      this.focusRef("avatarEditBtn");
+    },
+    trapAvatarModalFocus(event) {
+      const modal = this.$refs.avatarModal;
+      if (!modal) return;
+      const focusable = modal.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     },
     async saveAvatar() {
+      if (this.isSaving) return;
+      const trimmed = (this.newAvatar || "").trim();
+      const ruleResult = httpUrlRule(trimmed);
+      if (ruleResult !== true) {
+        this.avatarError = ruleResult;
+        this.showSnackbar(ruleResult, "error");
+        this.focusRef("avatarInput");
+        return;
+      }
+      const avatar = trimmed ? safeHttpUrl(trimmed) : "";
       const token = localStorage.getItem("token");
       this.isSaving = true;
+      this.errorMessage = "";
+      this.avatarError = "";
       try {
-        await api.put(
+        const { data } = await api.put(
           "/profile",
-          { avatar: this.newAvatar },
+          { avatar },
           { headers: { Authorization: `Bearer ${token}` } },
         );
-        this.user.avatar = this.newAvatar;
-        this.isEditingAvatar = false;
+        this.assertSuccess(data);
+        this.user.avatar = avatar;
+        this.isSaving = false;
+        this.closeAvatarModal();
+        this.showSnackbar("Avatar saved", "success");
       } catch (error) {
-        console.error("Error updating avatar:", error);
+        this.saveFailed(error, "Error updating avatar:");
       } finally {
         this.isSaving = false;
       }
     },
     editInterests() {
       this.isEditingInterests = true;
-      this.newInterests = this.user.interests.join(", ");
+      this.newInterests = (this.user.interests || []).join(", ");
+      this.focusRef("interestsInput");
     },
     async saveInterests() {
+      if (this.isSaving) return;
       const token = localStorage.getItem("token");
       this.isSaving = true;
+      this.errorMessage = "";
       const updatedInterests = this.newInterests
         .split(",")
-        .map((item) => item.trim());
+        .map((item) => item.trim())
+        .filter(Boolean);
       try {
-        await api.put(
+        const { data } = await api.put(
           "/profile",
           { interests: updatedInterests },
           { headers: { Authorization: `Bearer ${token}` } },
         );
+        this.assertSuccess(data);
         this.user.interests = updatedInterests;
         this.isEditingInterests = false;
+        this.showSnackbar("Interests saved", "success");
       } catch (error) {
-        console.error("Error updating interests:", error);
+        this.saveFailed(error, "Error updating interests:");
       } finally {
         this.isSaving = false;
       }
     },
     editMood() {
       this.isEditingMood = true;
-      this.newMood = this.user.mood;
+      this.newMood = this.user.mood || "";
+      this.focusRef("moodInput");
     },
     async saveMood() {
+      if (this.isSaving) return;
+      const mood = (this.newMood || "").trim();
       const token = localStorage.getItem("token");
       this.isSaving = true;
+      this.errorMessage = "";
       try {
-        await api.put(
+        const { data } = await api.put(
           "/profile",
-          { mood: this.newMood },
+          { mood },
           { headers: { Authorization: `Bearer ${token}` } },
         );
-        this.user.mood = this.newMood;
+        this.assertSuccess(data);
+        this.user.mood = mood;
         this.isEditingMood = false;
+        this.showSnackbar("Mood saved", "success");
       } catch (error) {
-        console.error("Error updating mood:", error);
+        this.saveFailed(error, "Error updating mood:");
       } finally {
         this.isSaving = false;
       }
     },
     editAvailableTimes() {
       this.isEditingAvailableTimes = true;
-      this.newAvailableTimes = this.user.availableTimes.join(", ");
+      this.newAvailableTimes = (this.user.availableTimes || []).join(", ");
+      this.focusRef("availableTimesInput");
     },
     async saveAvailableTimes() {
+      if (this.isSaving) return;
       const token = localStorage.getItem("token");
       this.isSaving = true;
+      this.errorMessage = "";
       const updatedTimes = this.newAvailableTimes
         .split(",")
-        .map((item) => item.trim());
+        .map((item) => item.trim())
+        .filter(Boolean);
       try {
-        await api.put(
+        const { data } = await api.put(
           "/profile",
           { availableTimes: updatedTimes },
           { headers: { Authorization: `Bearer ${token}` } },
         );
+        this.assertSuccess(data);
         this.user.availableTimes = updatedTimes;
         this.isEditingAvailableTimes = false;
+        this.showSnackbar("Available times saved", "success");
       } catch (error) {
-        console.error("Error updating available times:", error);
+        this.saveFailed(error, "Error updating available times:");
       } finally {
         this.isSaving = false;
       }
     },
     editCourses() {
       this.isEditingCourses = true;
-      this.newCourses = this.user.courses.join(", ");
+      this.newCourses = (this.user.courses || []).join(", ");
+      this.focusRef("coursesInput");
     },
     async saveCourses() {
+      if (this.isSaving) return;
       const token = localStorage.getItem("token");
       this.isSaving = true;
+      this.errorMessage = "";
       const updatedCourses = this.newCourses
         .split(",")
-        .map((item) => item.trim());
+        .map((item) => item.trim())
+        .filter(Boolean);
       try {
-        await api.put(
+        const { data } = await api.put(
           "/profile",
           { courses: updatedCourses },
           { headers: { Authorization: `Bearer ${token}` } },
         );
+        this.assertSuccess(data);
         this.user.courses = updatedCourses;
         this.isEditingCourses = false;
+        this.showSnackbar("Courses saved", "success");
       } catch (error) {
-        console.error("Error updating courses:", error);
+        this.saveFailed(error, "Error updating courses:");
       } finally {
         this.isSaving = false;
       }
     },
     editGroups() {
       this.isEditingGroups = true;
-      this.newGroups = this.user.groups.join(", ");
+      this.newGroups = (this.user.groups || []).join(", ");
     },
     async saveGroups() {
+      if (this.isSaving) return;
       const token = localStorage.getItem("token");
+      this.isSaving = true;
+      this.errorMessage = "";
       const updatedGroups = this.newGroups
         .split(",")
-        .map((item) => item.trim());
+        .map((item) => item.trim())
+        .filter(Boolean);
       try {
-        await api.put(
+        const { data } = await api.put(
           "/profile",
           { groups: updatedGroups },
           { headers: { Authorization: `Bearer ${token}` } },
         );
+        this.assertSuccess(data);
         this.user.groups = updatedGroups;
         this.isEditingGroups = false;
+        this.showSnackbar("Groups saved", "success");
       } catch (error) {
-        console.error("Error updating groups:", error);
+        this.saveFailed(error, "Error updating groups:");
+      } finally {
+        this.isSaving = false;
       }
     },
   },
@@ -502,6 +680,17 @@ export default {
   gap: var(--ss-space-4);
   min-height: 60vh;
   color: var(--ss-text-muted);
+}
+
+.profile-error {
+  max-width: 720px;
+  margin: 0 auto var(--ss-space-6);
+  padding: var(--ss-space-3) var(--ss-space-4);
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  border-radius: var(--ss-radius-md);
+  background: rgba(248, 113, 113, 0.12);
+  color: var(--ss-error);
+  text-align: center;
 }
 
 .profile-container {

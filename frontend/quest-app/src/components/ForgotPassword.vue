@@ -1,5 +1,5 @@
-﻿<template>
-  <main class="auth-page">
+<template>
+  <div class="auth-page">
     <section class="auth-card" aria-label="Forgot password">
       <div class="auth-brand">
         <span class="auth-logo" aria-hidden="true">
@@ -13,7 +13,11 @@
             : "Enter your email and we’ll send a password reset link if an account exists." }}
         </p>
       </div>
-      <v-form class="auth-form" @submit.prevent>
+      <v-form
+        class="auth-form"
+        :aria-busy="loading"
+        @submit.prevent="hasToken ? handleResetPassword() : requestReset()"
+      >
         <v-text-field
           v-if="!hasToken"
           label="Email"
@@ -24,15 +28,16 @@
           variant="outlined"
           density="comfortable"
           required
-          @keydown.enter="requestReset"
+          :disabled="loading"
         />
         <v-btn
           v-if="!hasToken"
           color="primary"
           class="auth-submit"
           block
+          type="submit"
           :loading="loading"
-          @click="requestReset"
+          :disabled="loading"
         >
           Send Reset Link
         </v-btn>
@@ -45,31 +50,60 @@
             autocomplete="new-password"
             prepend-inner-icon="mdi-lock-outline"
             variant="outlined"
+            hint="At least 8 characters"
+            persistent-hint
             density="comfortable"
             required
-            :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-            @click:append-inner="togglePasswordVisibility"
-            @keydown.enter="handleResetPassword"
-          />
+            :disabled="loading"
+          >
+            <template #append-inner>
+              <v-btn
+                type="button"
+                icon
+                variant="text"
+                size="small"
+                density="comfortable"
+                :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                :aria-pressed="showPassword"
+                @click="togglePasswordVisibility"
+              >
+                <v-icon>{{ showPassword ? "mdi-eye-off" : "mdi-eye" }}</v-icon>
+              </v-btn>
+            </template>
+          </v-text-field>
           <v-text-field
             label="Confirm Password"
             v-model="confirmPassword"
-            :type="showPassword ? 'text' : 'password'"
+            :type="showConfirmPassword ? 'text' : 'password'"
             autocomplete="new-password"
             prepend-inner-icon="mdi-lock-check-outline"
             variant="outlined"
             density="comfortable"
             required
-            :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-            @click:append-inner="togglePasswordVisibility"
-            @keydown.enter="handleResetPassword"
-          />
+            :disabled="loading"
+          >
+            <template #append-inner>
+              <v-btn
+                type="button"
+                icon
+                variant="text"
+                size="small"
+                density="comfortable"
+                :aria-label="showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'"
+                :aria-pressed="showConfirmPassword"
+                @click="toggleConfirmPasswordVisibility"
+              >
+                <v-icon>{{ showConfirmPassword ? "mdi-eye-off" : "mdi-eye" }}</v-icon>
+              </v-btn>
+            </template>
+          </v-text-field>
           <v-btn
             color="primary"
             class="auth-submit"
             block
+            type="submit"
             :loading="loading"
-            @click="handleResetPassword"
+            :disabled="loading"
           >
             Reset Password
           </v-btn>
@@ -93,7 +127,7 @@
         <router-link class="auth-link" to="/login">Back to login</router-link>
       </p>
     </section>
-  </main>
+  </div>
 </template>
 
 <script>
@@ -108,7 +142,9 @@ export default {
       newPassword: "",
       confirmPassword: "",
       showPassword: false,
+      showConfirmPassword: false,
       loading: false,
+      redirectTimer: null,
       errorMessage: null,
       successMessage: null,
     };
@@ -137,6 +173,10 @@ export default {
     meta.setAttribute("content", "no-referrer");
   },
   beforeUnmount() {
+    if (this.redirectTimer) {
+      window.clearTimeout(this.redirectTimer);
+      this.redirectTimer = null;
+    }
     const meta = document.querySelector('meta[name="referrer"]');
     if (!meta) return;
     if (this._previousReferrerPolicy) {
@@ -149,17 +189,26 @@ export default {
     togglePasswordVisibility() {
       this.showPassword = !this.showPassword;
     },
+    toggleConfirmPasswordVisibility() {
+      this.showConfirmPassword = !this.showConfirmPassword;
+    },
     async requestReset() {
+      if (this.loading) return; // double-submit guard
       this.errorMessage = null;
       this.successMessage = null;
-      if (!this.email) {
+      const email = this.email.trim();
+      if (!email) {
         this.errorMessage = "Email is required.";
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        this.errorMessage = "Please enter a valid email address.";
         return;
       }
       this.loading = true;
       try {
         const response = await axios.post(API_ENDPOINTS.AUTH.VERIFY_EMAIL, {
-          email: this.email,
+          email,
         });
         this.successMessage =
           response.data?.message ||
@@ -174,14 +223,15 @@ export default {
       }
     },
     async handleResetPassword() {
+      if (this.loading) return; // double-submit guard
       this.errorMessage = null;
       this.successMessage = null;
-      if (this.newPassword !== this.confirmPassword) {
-        this.errorMessage = "Passwords do not match!";
+      if (!this.newPassword.trim() || this.newPassword.length < 8) {
+        this.errorMessage = "Password must be at least 8 characters.";
         return;
       }
-      if (!this.newPassword || this.newPassword.length < 8) {
-        this.errorMessage = "Password must be at least 8 characters.";
+      if (this.newPassword !== this.confirmPassword) {
+        this.errorMessage = "Passwords do not match!";
         return;
       }
 
@@ -195,7 +245,11 @@ export default {
         this.successMessage =
           response.data?.message ||
           "Password reset successfully. Redirecting to login...";
-        setTimeout(() => {
+        if (this.redirectTimer) {
+          window.clearTimeout(this.redirectTimer);
+        }
+        this.redirectTimer = window.setTimeout(() => {
+          this.redirectTimer = null;
           this.$router.push("/login");
         }, 2000);
       } catch (error) {
@@ -301,6 +355,12 @@ export default {
 
 .auth-submit :deep(.v-btn__content) {
   color: var(--ss-text-on-primary);
+}
+
+/* Keyboard-accessible password visibility toggle inside the field */
+.auth-form :deep(.v-field__append-inner) {
+  align-items: center;
+  padding-top: 0;
 }
 
 .auth-link {

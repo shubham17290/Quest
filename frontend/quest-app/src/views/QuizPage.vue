@@ -42,8 +42,19 @@
           </section>
 
           <div v-if="loading" class="state-panel" role="status">
-            <v-progress-circular indeterminate color="primary" size="56" />
+            <v-progress-circular indeterminate color="primary" size="56" aria-label="Loading quizzes" />
             <p class="state-text">Loading your quizzes…</p>
+          </div>
+
+          <div v-else-if="loadError" class="state-panel" role="alert">
+            <span class="state-icon">
+              <v-icon size="36">mdi-alert-circle-outline</v-icon>
+            </span>
+            <p class="state-title">Could not load quizzes</p>
+            <p class="state-text">{{ loadError }}</p>
+            <v-btn color="primary" variant="elevated" @click="fetchQuizzes">
+              Retry
+            </v-btn>
           </div>
 
           <template v-else>
@@ -80,11 +91,11 @@
                     <dl class="quiz-stats">
                       <div class="quiz-stat">
                         <dt>Questions</dt>
-                        <dd>{{ quiz.questions.length }}</dd>
+                        <dd>{{ (quiz.questions || []).length }}</dd>
                       </div>
-                      <div v-if="quiz.attempts.length > 0" class="quiz-stat">
+                      <div v-if="(quiz.attempts || []).length > 0" class="quiz-stat">
                         <dt>Attempts</dt>
-                        <dd>{{ quiz.attempts.length }}</dd>
+                        <dd>{{ (quiz.attempts || []).length }}</dd>
                       </div>
                     </dl>
                   </v-card-text>
@@ -93,6 +104,7 @@
                       color="primary"
                       variant="elevated"
                       size="small"
+                      :aria-label="`Take quiz ${quiz.title}`"
                       @click="startQuiz(quiz)"
                     >
                       Take Quiz
@@ -102,6 +114,7 @@
                       color="error"
                       variant="text"
                       size="small"
+                      :aria-label="`Delete quiz ${quiz.title}`"
                       @click="confirmDeleteQuiz(quiz)"
                     >
                       Delete
@@ -133,7 +146,7 @@
           <v-card class="panel-card" elevation="0">
             <v-card-title class="panel-title">Create New Quiz</v-card-title>
             <v-card-text class="panel-body">
-              <v-form ref="quizForm">
+              <v-form ref="quizForm" @submit.prevent="createQuiz">
                 <v-text-field
                   v-model="newQuiz.title"
                   label="Quiz Title *"
@@ -174,6 +187,7 @@
                       color="error"
                       variant="text"
                       :aria-label="`Remove question ${index + 1}`"
+                      :disabled="creating"
                       @click="removeQuestion(index)"
                     >
                       <v-icon>mdi-delete</v-icon>
@@ -225,6 +239,8 @@
                   variant="outlined"
                   block
                   class="add-question-button"
+                  type="button"
+                  :disabled="creating"
                   @click="addQuestion"
                   prepend-icon="mdi-plus"
                 >
@@ -233,10 +249,22 @@
 
                 <v-card-actions class="panel-actions">
                   <v-spacer />
-                  <v-btn color="grey" variant="text" @click="resetQuizForm">
+                  <v-btn
+                    color="grey"
+                    variant="text"
+                    type="button"
+                    :disabled="creating"
+                    @click="resetQuizForm"
+                  >
                     Reset
                   </v-btn>
-                  <v-btn color="primary" variant="elevated" @click="createQuiz">
+                  <v-btn
+                    color="primary"
+                    variant="elevated"
+                    type="submit"
+                    :loading="creating"
+                    :disabled="creating"
+                  >
                     Create Quiz
                   </v-btn>
                 </v-card-actions>
@@ -305,6 +333,7 @@
                 color="primary"
                 height="8"
                 rounded
+                aria-label="Quiz progress"
                 class="question-progress"
               />
 
@@ -313,6 +342,7 @@
               <v-radio-group
                 v-model="userAnswers[currentQuestionIndex]"
                 class="answer-group"
+                aria-label="Answer options"
               >
                 <v-radio
                   v-for="(option, index) in currentQuestion.options"
@@ -333,6 +363,7 @@
                   v-if="currentQuestionIndex > 0"
                   color="grey"
                   variant="text"
+                  :disabled="submitting"
                   @click="previousQuestion"
                 >
                   Previous
@@ -350,6 +381,8 @@
                   v-else
                   color="success"
                   variant="elevated"
+                  :loading="submitting"
+                  :disabled="submitting"
                   @click="submitQuiz"
                 >
                   Submit Quiz
@@ -450,10 +483,10 @@
               </v-card>
 
               <div class="results-actions">
-                <v-btn color="primary" variant="elevated" @click="retakeQuiz">
+                <v-btn color="primary" variant="elevated" :disabled="submitting" @click="retakeQuiz">
                   Retake Quiz
                 </v-btn>
-                <v-btn color="grey" variant="text" @click="exitQuiz">
+                <v-btn color="grey" variant="text" :disabled="submitting" @click="exitQuiz">
                   Back to Browse
                 </v-btn>
               </div>
@@ -463,26 +496,85 @@
       </v-window>
     </v-container>
 
-    <v-dialog v-model="deleteDialog" max-width="400px">
+    <v-dialog v-model="deleteDialog" max-width="400px" aria-label="Confirm delete quiz">
       <v-card class="dialog-card">
         <v-card-title class="dialog-title">Confirm Delete</v-card-title>
         <v-card-text class="dialog-body">
-          Are you sure you want to delete this quiz?
+          Are you sure you want to delete
+          <template v-if="selectedQuizToDelete">
+            "{{ selectedQuizToDelete.title }}"
+          </template>
+          <template v-else>this quiz</template>?
         </v-card-text>
         <v-card-actions class="dialog-actions">
           <v-spacer />
-          <v-btn color="grey" variant="text" @click="deleteDialog = false">
+          <v-btn
+            color="grey"
+            variant="text"
+            :disabled="deleting"
+            @click="deleteDialog = false"
+          >
             Cancel
           </v-btn>
-          <v-btn color="error" variant="elevated" @click="deleteQuiz">
+          <v-btn
+            color="error"
+            variant="elevated"
+            :loading="deleting"
+            :disabled="deleting"
+            @click="deleteQuiz"
+          >
             Delete
           </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
-    <v-snackbar v-model="snackbar" :color="snackbarColor" timeout="3000">
+    <v-dialog
+      v-model="submitConfirmDialog"
+      max-width="440px"
+      aria-label="Confirm submit with unanswered questions"
+    >
+      <v-card class="dialog-card">
+        <v-card-title class="dialog-title">Unanswered questions</v-card-title>
+        <v-card-text class="dialog-body">
+          You have {{ unansweredCount }} unanswered
+          {{ unansweredCount === 1 ? "question" : "questions" }}. Unanswered
+          questions count as incorrect. Submit anyway?
+        </v-card-text>
+        <v-card-actions class="dialog-actions">
+          <v-spacer />
+          <v-btn
+            color="grey"
+            variant="text"
+            :disabled="submitting"
+            @click="submitConfirmDialog = false"
+          >
+            Keep answering
+          </v-btn>
+          <v-btn
+            color="success"
+            variant="elevated"
+            :loading="submitting"
+            :disabled="submitting"
+            @click="doSubmitQuiz"
+          >
+            Submit anyway
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-snackbar
+      v-model="snackbar"
+      :color="snackbarColor"
+      :timeout="snackbarColor === 'error' ? 6000 : 3000"
+    >
       {{ snackbarText }}
+      <template #actions>
+        <v-btn variant="text" aria-label="Close notification" @click="snackbar = false">
+          Close
+        </v-btn>
+      </template>
     </v-snackbar>
   </div>
 </template>
@@ -498,6 +590,12 @@ export default {
       activeTab: "browse",
       quizzes: [],
       loading: false,
+      loadError: "",
+      creating: false,
+      deleting: false,
+      submitting: false,
+      submitConfirmDialog: false,
+      unansweredCount: 0,
       searchQuery: "",
       selectedCategory: "All",
       categories: [
@@ -525,7 +623,9 @@ export default {
       selectedQuizToDelete: null,
       rules: {
         required: (value) =>
-          (value !== null && value !== undefined && value !== "") ||
+          (typeof value === "string"
+            ? !!value.trim()
+            : value !== null && value !== undefined && value !== "") ||
           "Required.",
       },
       snackbar: false,
@@ -546,8 +646,8 @@ export default {
         const query = this.searchQuery.toLowerCase();
         filtered = filtered.filter(
           (q) =>
-            q.title.toLowerCase().includes(query) ||
-            q.description.toLowerCase().includes(query),
+            (q.title || "").toLowerCase().includes(query) ||
+            (q.description || "").toLowerCase().includes(query),
         );
       }
 
@@ -557,9 +657,9 @@ export default {
       return this.currentQuiz?.questions[this.currentQuestionIndex];
     },
     scorePercentage() {
-      return Math.round(
-        (this.quizScore / this.currentQuiz.questions.length) * 100,
-      );
+      const total = this.currentQuiz?.questions?.length || 0;
+      if (!total) return 0;
+      return Math.round((this.quizScore / total) * 100);
     },
   },
   created() {
@@ -568,14 +668,21 @@ export default {
   methods: {
     async fetchQuizzes() {
       this.loading = true;
+      this.loadError = "";
       try {
         const response = await api.get("/quizzes", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
         if (response.data.success) {
-          this.quizzes = response.data.quizzes;
+          this.quizzes = response.data.quizzes || [];
+        } else {
+          this.loadError =
+            response.data.message ||
+            "Something went wrong while loading your quizzes. Please try again.";
         }
       } catch (error) {
+        this.loadError =
+          "Something went wrong while loading your quizzes. Please try again.";
         this.showSnackbar("Error fetching quizzes", "error");
         console.error(error);
       } finally {
@@ -586,7 +693,7 @@ export default {
       this.newQuiz.questions.push({
         question: "",
         options: ["", "", "", ""],
-        correctAnswer: 0,
+        correctAnswer: null,
         explanation: "",
       });
     },
@@ -594,18 +701,35 @@ export default {
       this.newQuiz.questions.splice(index, 1);
     },
     async createQuiz() {
-      const { valid } = await this.$refs.quizForm.validate();
-      if (!valid) return;
-
+      if (this.creating) return;
       if (this.newQuiz.questions.length === 0) {
         this.showSnackbar("Please add at least one question", "error");
         return;
       }
+      const { valid } = await this.$refs.quizForm.validate();
+      if (!valid) return;
 
+      const payload = {
+        title: (this.newQuiz.title || "").trim(),
+        description: (this.newQuiz.description || "").trim(),
+        category: this.newQuiz.category,
+        questions: this.newQuiz.questions.map((question) => ({
+          question: (question.question || "").trim(),
+          options: (question.options || []).map((option) =>
+            String(option).trim(),
+          ),
+          correctAnswer: question.correctAnswer,
+          explanation: (question.explanation || "").trim(),
+        })),
+      };
+      this.creating = true;
       try {
-        await api.post("/quizzes", this.newQuiz, {
+        const response = await api.post("/quizzes", payload, {
           headers: { Authorization: `Bearer ${this.token}` },
         });
+        if (response.data && response.data.success === false) {
+          throw new Error(response.data.message || "Create failed");
+        }
         this.showSnackbar("Quiz created successfully", "success");
         this.resetQuizForm();
         this.fetchQuizzes();
@@ -613,6 +737,8 @@ export default {
       } catch (error) {
         this.showSnackbar("Error creating quiz", "error");
         console.error(error);
+      } finally {
+        this.creating = false;
       }
     },
     resetQuizForm() {
@@ -630,6 +756,7 @@ export default {
       this.activeTab = "take";
     },
     startQuizSession() {
+      if (!this.currentQuiz?.questions?.length) return;
       this.quizStarted = true;
       this.currentQuestionIndex = 0;
       this.userAnswers = new Array(this.currentQuiz.questions.length).fill(
@@ -646,7 +773,23 @@ export default {
         this.currentQuestionIndex--;
       }
     },
-    async submitQuiz() {
+    submitQuiz() {
+      if (this.submitting || !this.currentQuiz?.questions?.length) return;
+      this.unansweredCount = this.currentQuiz.questions.filter(
+        (question, index) =>
+          this.userAnswers[index] === null ||
+          this.userAnswers[index] === undefined,
+      ).length;
+      if (this.unansweredCount > 0) {
+        this.submitConfirmDialog = true;
+        return;
+      }
+      this.doSubmitQuiz();
+    },
+    async doSubmitQuiz() {
+      if (this.submitting || !this.currentQuiz?.questions?.length) return;
+      this.submitConfirmDialog = false;
+      this.submitting = true;
       this.quizScore = 0;
       this.currentQuiz.questions.forEach((question, index) => {
         if (this.userAnswers[index] === question.correctAnswer) {
@@ -657,7 +800,7 @@ export default {
       this.quizCompleted = true;
 
       try {
-        await api.post(
+        const response = await api.post(
           `/quizzes/${this.currentQuiz._id}/attempt`,
           {
             score: this.quizScore,
@@ -665,8 +808,17 @@ export default {
           },
           { headers: { Authorization: `Bearer ${this.token}` } },
         );
+        if (response.data && response.data.success === false) {
+          throw new Error(response.data.message || "Attempt failed");
+        }
       } catch (error) {
         console.error("Error recording quiz attempt:", error);
+        this.showSnackbar(
+          "Score shown, but recording the attempt failed",
+          "error",
+        );
+      } finally {
+        this.submitting = false;
       }
     },
     retakeQuiz() {
@@ -683,16 +835,24 @@ export default {
       this.deleteDialog = true;
     },
     async deleteQuiz() {
+      if (this.deleting || !this.selectedQuizToDelete) return;
+      this.deleting = true;
       try {
-        await api.delete(`/quizzes/${this.selectedQuizToDelete._id}`, {
-          headers: { Authorization: `Bearer ${this.token}` },
-        });
+        const response = await api.delete(
+          `/quizzes/${this.selectedQuizToDelete._id}`,
+          { headers: { Authorization: `Bearer ${this.token}` } },
+        );
+        if (response.data && response.data.success === false) {
+          throw new Error(response.data.message || "Delete failed");
+        }
         this.showSnackbar("Quiz deleted successfully", "success");
         this.deleteDialog = false;
         this.fetchQuizzes();
       } catch (error) {
         this.showSnackbar("Error deleting quiz", "error");
         console.error(error);
+      } finally {
+        this.deleting = false;
       }
     },
     showSnackbar(text, color) {
