@@ -9,10 +9,12 @@
         <h1 class="auth-title">Login</h1>
         <p class="auth-subtitle">Sign in to continue to your Quest workspace.</p>
       </div>
-      <v-form class="auth-form" :aria-busy="isLoading" @submit.prevent="submitLogin">
+      <v-form ref="loginForm" class="auth-form" :aria-busy="isLoading" @submit.prevent="submitLogin">
         <v-text-field
+          id="login-email"
           label="Email"
           v-model="email"
+          :rules="emailRules"
           type="email"
           autocomplete="email"
           prepend-inner-icon="mdi-email-outline"
@@ -22,8 +24,10 @@
           :disabled="isLoading"
         />
         <v-text-field
+          id="login-password"
           label="Password"
           v-model="password"
+          :rules="passwordRules"
           :type="showPassword ? 'text' : 'password'"
           autocomplete="current-password"
           prepend-inner-icon="mdi-lock-outline"
@@ -97,6 +101,23 @@ export default {
       errorMessage: null,
     };
   },
+  computed: {
+    emailRules() {
+      return [
+        (value) =>
+          Boolean(value && value.trim()) || "Email is required.",
+        (value) =>
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((value || "").trim()) ||
+          "Enter a valid email address.",
+      ];
+    },
+    passwordRules() {
+      // Login only requires a non-empty password: an existing password
+      // may legitimately be spaces-only, and it is sent exactly as typed
+      // (never trimmed).
+      return [(value) => Boolean(value) || "Password is required."];
+    },
+  },
   mounted() {
     warmUpBackend();
   },
@@ -105,19 +126,22 @@ export default {
     togglePasswordVisibility() {
       this.showPassword = !this.showPassword;
     },
+    focusFirstInvalid(errors) {
+      const firstId = errors && errors[0] && errors[0].id;
+      if (firstId) {
+        document.getElementById(firstId)?.focus();
+      }
+    },
     async submitLogin() {
       if (this.isLoading) return; // double-submit guard
-      const email = this.email.trim();
-      if (!email || !this.password.trim()) {
-        this.errorMessage = "Please enter your email and password.";
-        return;
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        this.errorMessage = "Please enter a valid email address.";
-        return;
-      }
-      this.isLoading = true; // Set loading state
       this.errorMessage = null; // Clear previous error
+      const { valid, errors } = await this.$refs.loginForm.validate();
+      if (!valid) {
+        this.focusFirstInvalid(errors);
+        return;
+      }
+      const email = this.email.trim();
+      this.isLoading = true; // Set loading state
       try {
         // Call the login action from Vuex (password sent exactly as typed)
         await this.login({ email, password: this.password });
@@ -126,7 +150,9 @@ export default {
         this.$router.push("/home");
       } catch (error) {
         const status = error?.response?.status;
-        const serverMessage = error?.response?.data?.message;
+        const serverMessage =
+          error?.response?.data?.message ||
+          (error?.fromServerPayload ? error.message : null);
         if (status === 429) {
           this.errorMessage =
             serverMessage || "Too many login attempts. Please try again later.";

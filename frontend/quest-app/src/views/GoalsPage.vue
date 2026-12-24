@@ -18,7 +18,7 @@
         </v-btn>
       </header>
 
-      <v-row class="stats-row">
+      <v-row v-if="hasLoaded" class="stats-row">
         <v-col cols="12" sm="4">
           <v-card class="stat-card" elevation="0">
             <v-card-text class="stat-body">
@@ -273,8 +273,11 @@
               thumb-label
               color="primary"
             />
-            <p v-if="editMode && selectedGoal && selectedGoal.completed" class="dialog-hint">
+            <p v-if="editMode && selectedGoal && selectedGoal.completed && formData.progress < 100" class="dialog-hint">
               Lowering progress below 100% will reopen this goal.
+            </p>
+            <p v-else-if="formData.progress >= 100" class="dialog-hint">
+              Saving at 100% will mark this goal complete.
             </p>
         </v-card-text>
         <v-card-actions class="dialog-actions">
@@ -311,6 +314,9 @@
             thumb-label
             color="primary"
           />
+          <p v-if="updateProgressValue >= 100" class="dialog-hint">
+            Saving at 100% will mark this goal complete.
+          </p>
         </v-card-text>
         <v-card-actions class="dialog-actions">
           <v-spacer />
@@ -362,6 +368,7 @@ export default {
   data() {
     return {
       goals: [],
+      hasLoaded: false,
       loading: false,
       loadError: null,
       savingGoal: false,
@@ -442,6 +449,13 @@ export default {
     this.fetchGoals();
   },
   methods: {
+    assertSuccess(data) {
+      // Explicit success:false is a failure; a missing success field with
+      // valid data is treated as success.
+      if (data && data.success === false) {
+        throw new Error(data.message || "Request failed");
+      }
+    },
     async fetchGoals() {
       this.loading = true;
       this.loadError = null;
@@ -449,10 +463,12 @@ export default {
         const response = await api.get("/goals", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
-        if (!response.data.success) {
-          throw new Error(response.data.message || "Error fetching goals");
+        this.assertSuccess(response.data);
+        if (!response.data || !Array.isArray(response.data.goals)) {
+          throw new Error("Error fetching goals");
         }
-        this.goals = response.data.goals || [];
+        this.goals = response.data.goals;
+        this.hasLoaded = true;
       } catch (error) {
         this.loadError =
           "We couldn't load your goals. Check your connection and try again.";
@@ -489,25 +505,38 @@ export default {
         category: this.formData.category,
         targetDate: this.formData.targetDate,
         progress,
-        ...(this.editMode ? { completed: progress >= 100 } : {}),
+        // Reaching 100% completes the goal on every path (create, edit,
+        // progress update, Mark Complete); below 100% it is not completed.
+        completed: progress >= 100,
       };
       this.savingGoal = true;
       try {
         if (this.editMode) {
-          await api.put(`/goals/${this.selectedGoal._id}`, payload, {
-            headers: { Authorization: `Bearer ${this.token}` },
-          });
+          const { data } = await api.put(
+            `/goals/${this.selectedGoal._id}`,
+            payload,
+            { headers: { Authorization: `Bearer ${this.token}` } },
+          );
+          this.assertSuccess(data);
           this.showSnackbar(
             this.selectedGoal.completed && progress < 100
               ? "Goal updated and reopened"
-              : "Goal updated successfully",
+              : progress >= 100
+                ? "Goal updated and marked complete"
+                : "Goal updated successfully",
             "success",
           );
         } else {
-          await api.post("/goals", payload, {
+          const { data } = await api.post("/goals", payload, {
             headers: { Authorization: `Bearer ${this.token}` },
           });
-          this.showSnackbar("Goal created successfully", "success");
+          this.assertSuccess(data);
+          this.showSnackbar(
+            progress >= 100
+              ? "Goal created and marked complete"
+              : "Goal created successfully",
+            "success",
+          );
         }
         this.savingGoal = false;
         this.closeDialog();
@@ -535,19 +564,29 @@ export default {
     },
     updateProgress(goal) {
       this.selectedGoal = goal;
-      this.updateProgressValue = goal.progress;
+      this.updateProgressValue = goal.completed ? 100 : goal.progress || 0;
       this.progressDialog = true;
     },
     async saveProgress() {
       if (this.savingProgress || !this.selectedGoal) return;
+      const progress = Math.min(
+        100,
+        Math.max(0, this.updateProgressValue || 0),
+      );
       this.savingProgress = true;
       try {
-        await api.put(
+        const { data } = await api.put(
           `/goals/${this.selectedGoal._id}`,
-          { progress: this.updateProgressValue },
+          { progress, completed: progress >= 100 },
           { headers: { Authorization: `Bearer ${this.token}` } },
         );
-        this.showSnackbar("Progress updated successfully", "success");
+        this.assertSuccess(data);
+        this.showSnackbar(
+          progress >= 100
+            ? "Progress updated — goal marked complete"
+            : "Progress updated successfully",
+          "success",
+        );
         this.progressDialog = false;
         this.fetchGoals();
       } catch (error) {
@@ -561,11 +600,12 @@ export default {
       if (this.isMutating) return;
       this.completingId = goal._id;
       try {
-        await api.put(
+        const { data } = await api.put(
           `/goals/${goal._id}`,
           { completed: true, progress: 100 },
           { headers: { Authorization: `Bearer ${this.token}` } },
         );
+        this.assertSuccess(data);
         this.showSnackbar("Goal marked as complete! 🎉", "success");
         this.fetchGoals();
       } catch (error) {
@@ -583,9 +623,10 @@ export default {
       if (this.deletingGoal || !this.selectedGoal) return;
       this.deletingGoal = true;
       try {
-        await api.delete(`/goals/${this.selectedGoal._id}`, {
+        const { data } = await api.delete(`/goals/${this.selectedGoal._id}`, {
           headers: { Authorization: `Bearer ${this.token}` },
         });
+        this.assertSuccess(data);
         this.showSnackbar("Goal deleted successfully", "success");
         this.deleteDialog = false;
         this.fetchGoals();

@@ -35,7 +35,12 @@
         </v-row>
       </section>
 
-      <p class="results-count" aria-live="polite">
+      <h2
+        ref="resultsHeading"
+        class="results-count"
+        tabindex="-1"
+        aria-live="polite"
+      >
         {{ filteredResources.length }}
         {{ filteredResources.length === 1 ? "resource" : "resources" }}
         <template v-if="selectedCategory !== 'All'">
@@ -44,9 +49,9 @@
         <template v-if="searchQuery.trim()">
           matching &ldquo;{{ searchQuery.trim() }}&rdquo;
         </template>
-      </p>
+      </h2>
 
-      <v-row ref="resultsSection">
+      <v-row>
         <template v-if="filteredResources.length > 0">
         <v-col
           v-for="resource in filteredResources"
@@ -661,15 +666,19 @@ export default {
       this.selectedCategory = "All";
       this.searchQuery = topic;
       this.$nextTick(() => {
-        if (this.$refs.resultsSection) {
-          const reduceMotion = window.matchMedia(
-            "(prefers-reduced-motion: reduce)",
-          ).matches;
-          this.$refs.resultsSection.$el.scrollIntoView({
-            behavior: reduceMotion ? "auto" : "smooth",
-            block: "start",
-          });
-        }
+        const heading = this.$refs.resultsHeading;
+        if (!heading) return;
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        // Scroll first (scroll-margin-top clears the fixed navbar),
+        // then focus without scrolling so the smooth scroll is not
+        // cancelled by an instant focus jump.
+        heading.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "start",
+        });
+        heading.focus({ preventScroll: true });
       });
     },
   },
@@ -737,6 +746,13 @@ export default {
   margin: 0 0 var(--ss-space-4);
   color: var(--ss-text-muted);
   font-size: var(--ss-font-size-sm);
+  font-weight: var(--ss-font-weight-medium);
+  /* Keep the heading clear of the fixed 72px navbar when scrolled to. */
+  scroll-margin-top: 96px;
+}
+
+.results-count:focus {
+  outline: none;
 }
 
 .resource-card {

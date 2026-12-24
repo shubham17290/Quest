@@ -40,7 +40,9 @@
               >
                 <v-icon>mdi-chevron-left</v-icon>
               </v-btn>
-              <h2 class="calendar-month">{{ currentMonthYear }}</h2>
+              <h2 class="calendar-month" aria-live="polite" aria-atomic="true">
+                {{ currentMonthYear }}
+              </h2>
               <v-btn
                 icon
                 variant="text"
@@ -62,7 +64,18 @@
                   {{ day }}
                 </div>
               </div>
-              <div class="calendar-body" role="grid" :aria-label="`Calendar for ${currentMonthYear}`">
+              <p id="calendar-keyboard-hint" class="d-sr-only">
+                Use the arrow keys to move between days, Home and End to
+                move to the start or end of the week, and Enter to view a
+                day's events.
+              </p>
+              <div
+                ref="calendarBody"
+                class="calendar-body"
+                role="group"
+                :aria-label="`Calendar for ${currentMonthYear}`"
+                aria-describedby="calendar-keyboard-hint"
+              >
                 <div
                   v-for="(day, index) in calendarDays"
                   :key="index"
@@ -73,10 +86,12 @@
                     'has-events': day.events.length > 0,
                   }"
                   role="button"
-                  :tabindex="day.otherMonth ? -1 : 0"
+                  :tabindex="index === rovingDayIndex ? 0 : -1"
                   :aria-current="day.isToday ? 'date' : undefined"
                   :aria-label="`${day.fullDate}${day.isToday ? ', today' : ''}, ${day.events.length} event${day.events.length === 1 ? '' : 's'}`"
                   @click="selectDay(day)"
+                  @focus="focusedDayIndex = index"
+                  @keydown="onCalendarDayKeydown($event, index)"
                   @keydown.enter.prevent="selectDay(day)"
                   @keydown.space.prevent="selectDay(day)"
                 >
@@ -87,7 +102,7 @@
                       :key="event._id"
                       size="x-small"
                       variant="tonal"
-                      :color="event.color"
+                      :color="displayEventColor(event.color)"
                       class="event-chip"
                     >
                       {{ event.title }}
@@ -188,19 +203,41 @@
           <v-card class="panel-card upcoming-panel" elevation="0">
             <v-card-title class="panel-title">Upcoming Events</v-card-title>
             <v-card-text class="panel-body">
-              <div v-if="upcomingEvents.length === 0" class="empty-state">
+              <!-- Empty state only once loading finished without error;
+                   while loading (or after a load error) say so instead of
+                   falsely claiming there are no upcoming events. -->
+              <div
+                v-if="upcomingEvents.length === 0 && loading"
+                class="empty-state"
+                role="status"
+              >
+                <span class="state-icon">
+                  <v-icon size="32">mdi-calendar-clock-outline</v-icon>
+                </span>
+                <p class="state-title">Loading upcoming events…</p>
+              </div>
+              <div
+                v-else-if="upcomingEvents.length === 0 && loadError"
+                class="empty-state"
+              >
                 <span class="state-icon">
                   <v-icon size="32">mdi-calendar-blank-outline</v-icon>
                 </span>
-                <p class="state-title">
-                  {{ loadError ? "Couldn't load events" : "No upcoming events" }}
-                </p>
+                <p class="state-title">Couldn't load events</p>
                 <p class="state-text">
-                  {{
-                    loadError
-                      ? "Use Retry above to load your events."
-                      : "Events you schedule will appear here."
-                  }}
+                  Use Retry above to load your events.
+                </p>
+              </div>
+              <div
+                v-else-if="upcomingEvents.length === 0"
+                class="empty-state"
+              >
+                <span class="state-icon">
+                  <v-icon size="32">mdi-calendar-blank-outline</v-icon>
+                </span>
+                <p class="state-title">No upcoming events</p>
+                <p class="state-text">
+                  Events you schedule will appear here.
                 </p>
               </div>
               <div v-else class="upcoming-events">
@@ -208,23 +245,36 @@
                   v-for="event in upcomingEvents"
                   :key="event._id"
                   class="upcoming-event upcoming-event--clickable"
-                  role="button"
-                  tabindex="0"
-                  :aria-label="`View ${event.title}${isOngoing(event) ? ', ongoing now' : ''}, starts ${formatDateTime(event.startDate)}`"
                   @click="openEventDay(event)"
-                  @keydown.enter.prevent="openEventDay(event)"
-                  @keydown.space.prevent="openEventDay(event)"
                 >
-                  <span
-                    class="event-color-bar"
-                    :style="{ backgroundColor: event.color }"
-                  />
-                  <div class="upcoming-event-text">
-                    <div class="upcoming-event-title">{{ event.title }}</div>
-                    <div class="upcoming-event-time">
-                      {{ isOngoing(event) ? "Ongoing · ends " : "" }}{{ formatDateTime(isOngoing(event) ? event.endDate : event.startDate) }}
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    class="upcoming-event-main"
+                    :aria-label="`View ${event.title}${isOngoing(event) ? ', ongoing now' : ''}, starts ${formatDateTime(event.startDate)}`"
+                    @click.stop="openEventDay(event)"
+                  >
+                    <span
+                      class="event-color-bar"
+                      :style="{
+                        backgroundColor: displayEventColor(event.color),
+                      }"
+                    />
+                    <span class="upcoming-event-text">
+                      <span class="upcoming-event-title">
+                        {{ event.title }}
+                      </span>
+                      <span class="upcoming-event-time">
+                        {{ isOngoing(event) ? "Ongoing · ends " : ""
+                        }}{{
+                          formatDateTime(
+                            isOngoing(event)
+                              ? event.endDate
+                              : event.startDate,
+                          )
+                        }}
+                      </span>
+                    </span>
+                  </button>
                   <v-btn
                     icon
                     size="x-small"
@@ -268,7 +318,7 @@
             >
               <span
                 class="event-color-bar"
-                :style="{ backgroundColor: event.color }"
+                :style="{ backgroundColor: displayEventColor(event.color) }"
               />
               <div class="day-event-text">
                 <div class="day-event-title">{{ event.title }}</div>
@@ -356,14 +406,20 @@ export default {
         "Meeting",
         "Other",
       ],
+      // Light variants for the dark theme: event colours render as
+      // tonal-chip text on --ss-bg-elevated day cells, where the old
+      // saturated values (#047857, #3949ab, …) were ~2.3–4.1:1. Each
+      // value below is >= 7:1 against its tonal-chip background (12% of
+      // the colour over the day cell). Stored events with old values are
+      // mapped to these at render by displayEventColor().
       colors: [
-        { title: "Emerald", value: "#047857" },
-        { title: "Blue", value: "#3949ab" },
-        { title: "Red", value: "#c62828" },
-        { title: "Green", value: "#2e7d32" },
-        { title: "Orange", value: "#fb8c00" },
-        { title: "Purple", value: "#8e24aa" },
-        { title: "Teal", value: "#00897b" },
+        { title: "Emerald", value: "#34D399" },
+        { title: "Blue", value: "#A5B4FC" },
+        { title: "Red", value: "#FCA5A5" },
+        { title: "Green", value: "#86EFAC" },
+        { title: "Orange", value: "#FDBA74" },
+        { title: "Purple", value: "#D8B4FE" },
+        { title: "Teal", value: "#5EEAD4" },
       ],
       newEvent: {
         title: "",
@@ -371,9 +427,12 @@ export default {
         startDate: "",
         endDate: "",
         category: "Study",
-        color: "#047857",
+        color: "#34D399",
         allDay: false,
       },
+      // Roving tabindex for the calendar: index into calendarDays of the
+      // single tab stop, or null to default to today / the 1st.
+      focusedDayIndex: null,
       dayDialog: false,
       deleteDialog: false,
       selectedDay: null,
@@ -453,6 +512,20 @@ export default {
       }
 
       return days;
+    },
+    rovingDayIndex() {
+      const days = this.calendarDays;
+      if (
+        this.focusedDayIndex !== null &&
+        this.focusedDayIndex >= 0 &&
+        this.focusedDayIndex < days.length
+      ) {
+        return this.focusedDayIndex;
+      }
+      const todayIndex = days.findIndex((day) => day.isToday);
+      if (todayIndex !== -1) return todayIndex;
+      const firstIndex = days.findIndex((day) => !day.otherMonth);
+      return firstIndex === -1 ? 0 : firstIndex;
     },
     upcomingEvents() {
       const now = new Date();
@@ -576,7 +649,7 @@ export default {
           startDate: "",
           endDate: "",
           category: "Study",
-          color: "#047857",
+          color: "#34D399",
           allDay: false,
         };
         this.fetchEvents();
@@ -629,6 +702,63 @@ export default {
       this.selectedDay = day;
       this.dayDialog = true;
     },
+    // Map a stored event colour to the AA-passing palette. Events saved
+    // before the palette change carry the old saturated hexes; unknown
+    // or missing values fall back to Emerald so chip text always passes.
+    displayEventColor(color) {
+      const legacy = {
+        "#047857": "#34D399",
+        "#3949ab": "#A5B4FC",
+        "#c62828": "#FCA5A5",
+        "#2e7d32": "#86EFAC",
+        "#fb8c00": "#FDBA74",
+        "#8e24aa": "#D8B4FE",
+        "#00897b": "#5EEAD4",
+      };
+      if (typeof color !== "string") return "#34D399";
+      const normalized = color.trim().toLowerCase();
+      if (legacy[normalized]) return legacy[normalized];
+      const current = this.colors.find(
+        (c) => c.value.toLowerCase() === normalized,
+      );
+      return current ? current.value : "#34D399";
+    },
+    onCalendarDayKeydown(event, index) {
+      const lastIndex = this.calendarDays.length - 1;
+      let target = null;
+      switch (event.key) {
+        case "ArrowRight":
+          target = index + 1;
+          break;
+        case "ArrowLeft":
+          target = index - 1;
+          break;
+        case "ArrowDown":
+          target = index + 7;
+          break;
+        case "ArrowUp":
+          target = index - 7;
+          break;
+        case "Home":
+          target = index - (index % 7);
+          break;
+        case "End":
+          target = index + (6 - (index % 7));
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+      target = Math.min(Math.max(target, 0), lastIndex);
+      this.focusedDayIndex = target;
+      this.$nextTick(() => {
+        const body = this.$refs.calendarBody;
+        const cells = body
+          ? body.querySelectorAll(".calendar-day")
+          : [];
+        if (cells[target]) cells[target].focus();
+      });
+    },
     previousMonth() {
       if (this.currentMonth === 0) {
         this.currentMonth = 11;
@@ -636,6 +766,7 @@ export default {
       } else {
         this.currentMonth--;
       }
+      this.focusedDayIndex = null;
     },
     nextMonth() {
       if (this.currentMonth === 11) {
@@ -644,6 +775,7 @@ export default {
       } else {
         this.currentMonth++;
       }
+      this.focusedDayIndex = null;
     },
     formatDateTime(date) {
       const parsed = new Date(date);
@@ -800,7 +932,9 @@ export default {
 }
 
 .calendar-day.other-month {
-  opacity: 0.68;
+  /* 0.75, not lower: event-chip text in dimmed other-month cells must
+     still clear WCAG AA 4.5:1 (at 0.68 the blue chip was ~4.44:1). */
+  opacity: 0.75;
 }
 .calendar-day.other-month .day-number {
   color: var(--ss-text-muted);
@@ -891,6 +1025,28 @@ export default {
   min-width: 0;
 }
 
+/* Real button for the row's view action, sibling of the delete button
+   (no nested interactive elements). */
+.upcoming-event-main {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--ss-space-3);
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.upcoming-event-main .upcoming-event-title,
+.upcoming-event-main .upcoming-event-time {
+  display: block;
+}
+
 .upcoming-event-title,
 .day-event-title {
   color: var(--ss-text);
@@ -936,7 +1092,7 @@ export default {
 .load-error { margin-bottom: var(--ss-space-6); }
 .upcoming-event--clickable { cursor: pointer; }
 .upcoming-event--clickable:hover { border-color: var(--ss-border-strong); }
-.upcoming-event--clickable:focus-visible { outline: none; box-shadow: var(--ss-shadow-focus); }
+.upcoming-event-main:focus-visible { outline: none; box-shadow: var(--ss-shadow-focus); border-radius: var(--ss-radius-sm); }
 .loading-panel {
   margin-bottom: var(--ss-space-6);
 }

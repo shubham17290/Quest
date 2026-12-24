@@ -9,10 +9,12 @@
         <h1 class="auth-title">Register</h1>
         <p class="auth-subtitle">Create your Quest account to plan, track and learn.</p>
       </div>
-      <v-form class="auth-form" :aria-busy="isLoading" @submit.prevent="submitRegister">
+      <v-form ref="registerForm" class="auth-form" :aria-busy="isLoading" @submit.prevent="submitRegister">
         <v-text-field
+          id="register-name"
           label="Name"
           v-model="name"
+          :rules="nameRules"
           autocomplete="name"
           prepend-inner-icon="mdi-account-outline"
           variant="outlined"
@@ -21,8 +23,10 @@
           :disabled="isLoading"
         />
         <v-text-field
+          id="register-email"
           label="Email"
           v-model="email"
+          :rules="emailRules"
           type="email"
           autocomplete="email"
           prepend-inner-icon="mdi-email-outline"
@@ -32,8 +36,10 @@
           :disabled="isLoading"
         />
         <v-text-field
+          id="register-password"
           label="Password"
           v-model="password"
+          :rules="passwordRules"
           :type="showPassword ? 'text' : 'password'"
           autocomplete="new-password"
           prepend-inner-icon="mdi-lock-outline"
@@ -60,8 +66,10 @@
           </template>
         </v-text-field>
         <v-text-field
+          id="register-confirm-password"
           label="Confirm Password"
           v-model="confirmPassword"
+          :rules="confirmPasswordRules"
           :type="showConfirmPassword ? 'text' : 'password'"
           autocomplete="new-password"
           prepend-inner-icon="mdi-lock-check-outline"
@@ -133,6 +141,40 @@ export default {
       errorMessage: null,
     };
   },
+  computed: {
+    nameRules() {
+      return [
+        (value) => Boolean(value && value.trim()) || "Name is required.",
+      ];
+    },
+    emailRules() {
+      return [
+        (value) =>
+          Boolean(value && value.trim()) || "Email is required.",
+        (value) =>
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((value || "").trim()) ||
+          "Enter a valid email address.",
+      ];
+    },
+    passwordRules() {
+      return [
+        (value) => Boolean(value) || "Password is required.",
+        (value) =>
+          (value || "").length >= 8 ||
+          "Password must be at least 8 characters.",
+        (value) =>
+          Boolean(value && value.trim()) ||
+          "Password cannot be only spaces.",
+      ];
+    },
+    confirmPasswordRules() {
+      return [
+        (value) => Boolean(value) || "Please confirm your password.",
+        // Compared exactly as typed; passwords are never trimmed.
+        (value) => value === this.password || "Passwords do not match.",
+      ];
+    },
+  },
   mounted() {
     warmUpBackend();
   },
@@ -144,29 +186,23 @@ export default {
     toggleConfirmPasswordVisibility() {
       this.showConfirmPassword = !this.showConfirmPassword;
     },
+    focusFirstInvalid(errors) {
+      const firstId = errors && errors[0] && errors[0].id;
+      if (firstId) {
+        document.getElementById(firstId)?.focus();
+      }
+    },
     async submitRegister() {
       if (this.isLoading) return; // double-submit guard
+      this.errorMessage = null; // Clear previous error
+      const { valid, errors } = await this.$refs.registerForm.validate();
+      if (!valid) {
+        this.focusFirstInvalid(errors);
+        return;
+      }
       const name = this.name.trim();
       const email = this.email.trim();
-      if (!name || !email || !this.password.trim() || !this.confirmPassword) {
-        this.errorMessage = "Please fill in all required fields.";
-        return;
-      }
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailPattern.test(email)) {
-        this.errorMessage = "Please enter a valid email address.";
-        return;
-      }
-      if (this.password.length < 8) {
-        this.errorMessage = "Password must be at least 8 characters.";
-        return;
-      }
-      if (this.password !== this.confirmPassword) {
-        this.errorMessage = "Passwords do not match.";
-        return;
-      }
       this.isLoading = true; // Set loading state
-      this.errorMessage = null; // Clear previous error
       try {
         // Send registration request (does not log the user in)
         await this.register({
@@ -180,7 +216,9 @@ export default {
       } catch (error) {
         // Handle error: Display the message from the backend
         const status = error?.response?.status;
-        const serverMessage = error?.response?.data?.message;
+        const serverMessage =
+          error?.response?.data?.message ||
+          (error?.fromServerPayload ? error.message : null);
         if (status === 409) {
           this.errorMessage = serverMessage || "An account with this email already exists.";
         } else if (status === 429) {

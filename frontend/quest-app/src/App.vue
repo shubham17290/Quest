@@ -2,7 +2,11 @@
   <v-app>
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <Navbar v-if="showNavbar" />
-    <v-main class="app-main">
+    <!-- Bare-layout routes (landing) render their own <main> and
+         <footer>; keeping them outside v-main stops the footer from
+         sitting inside the main landmark. -->
+    <router-view v-if="isBareLayout" />
+    <v-main v-else class="app-main">
       <div class="main-content" id="main-content" tabindex="-1">
         <router-view />
       </div>
@@ -26,6 +30,11 @@ export default {
     },
     showFooter() {
       return !this.$route.meta.hideFooter;
+    },
+    isBareLayout() {
+      return Boolean(
+        this.$route.meta.hideNavbar && this.$route.meta.hideFooter,
+      );
     },
   },
 };
