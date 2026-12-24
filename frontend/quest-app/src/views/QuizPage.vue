@@ -3,7 +3,7 @@
     <v-container class="quiz-container">
       <header class="page-header">
         <p class="page-eyebrow">Practice</p>
-        <h1 class="page-title">Quizzes</h1>
+        <h1 ref="pageTitle" class="page-title" tabindex="-1">Quizzes</h1>
         <p class="page-subtitle">Test your knowledge with custom quizzes.</p>
       </header>
 
@@ -174,6 +174,7 @@
                 <v-card
                   v-for="(question, index) in newQuiz.questions"
                   :key="index"
+                  ref="questionEditors"
                   class="question-editor"
                   elevation="0"
                 >
@@ -235,6 +236,7 @@
                 </v-card>
 
                 <v-btn
+                  ref="addQuestionButton"
                   color="primary"
                   variant="outlined"
                   block
@@ -250,7 +252,7 @@
                 <v-card-actions class="panel-actions">
                   <v-spacer />
                   <v-btn
-                    color="grey"
+                    class="neutral-action"
                     variant="text"
                     type="button"
                     :disabled="creating"
@@ -285,7 +287,7 @@
           </div>
 
           <v-card v-else-if="!quizStarted" class="panel-card" elevation="0">
-            <v-card-title class="panel-title take-title">
+            <v-card-title ref="takeHeading" class="panel-title take-title" tabindex="-1">
               {{ currentQuiz.title }}
             </v-card-title>
             <v-card-text class="panel-body">
@@ -312,7 +314,7 @@
           <v-card v-else-if="!quizCompleted" class="panel-card" elevation="0">
             <v-card-text class="panel-body">
               <div class="question-header">
-                <h2 class="question-count">
+                <h2 ref="questionHeading" class="question-count" tabindex="-1">
                   Question {{ currentQuestionIndex + 1 }} of
                   {{ currentQuiz.questions.length }}
                 </h2>
@@ -333,7 +335,7 @@
                 color="primary"
                 height="8"
                 rounded
-                aria-label="Quiz progress"
+                :aria-label="`Quiz progress: question ${currentQuestionIndex + 1} of ${currentQuiz.questions.length}, ${Math.floor((currentQuestionIndex / currentQuiz.questions.length) * 100)}% complete`"
                 class="question-progress"
               />
 
@@ -342,12 +344,13 @@
               <v-radio-group
                 v-model="userAnswers[currentQuestionIndex]"
                 class="answer-group"
-                aria-label="Answer options"
+                :aria-label="`Answer options for question ${currentQuestionIndex + 1}: ${currentQuestion.question}`"
               >
                 <v-radio
                   v-for="(option, index) in currentQuestion.options"
                   :key="index"
                   :label="option"
+                  :aria-label="`Question ${currentQuestionIndex + 1}: ${currentQuestion.question} — option ${index + 1}: ${option}`"
                   :value="index"
                   color="primary"
                   class="answer-option"
@@ -361,7 +364,7 @@
               <v-card-actions class="panel-actions">
                 <v-btn
                   v-if="currentQuestionIndex > 0"
-                  color="grey"
+                  class="neutral-action"
                   variant="text"
                   :disabled="submitting"
                   @click="previousQuestion"
@@ -410,7 +413,7 @@
                     }}
                   </v-icon>
                 </span>
-                <h2 class="results-title">Quiz Completed!</h2>
+                <h2 ref="resultsHeading" class="results-title" tabindex="-1">Quiz Completed!</h2>
                 <p
                   class="results-score"
                   :class="
@@ -486,7 +489,7 @@
                 <v-btn color="primary" variant="elevated" :disabled="submitting" @click="retakeQuiz">
                   Retake Quiz
                 </v-btn>
-                <v-btn color="grey" variant="text" :disabled="submitting" @click="exitQuiz">
+                <v-btn class="neutral-action" variant="text" :disabled="submitting" @click="exitQuiz">
                   Back to Browse
                 </v-btn>
               </div>
@@ -509,7 +512,7 @@
         <v-card-actions class="dialog-actions">
           <v-spacer />
           <v-btn
-            color="grey"
+            class="neutral-action"
             variant="text"
             :disabled="deleting"
             @click="deleteDialog = false"
@@ -544,7 +547,7 @@
         <v-card-actions class="dialog-actions">
           <v-spacer />
           <v-btn
-            color="grey"
+            class="neutral-action"
             variant="text"
             :disabled="submitting"
             @click="submitConfirmDialog = false"
@@ -673,11 +676,16 @@ export default {
         const response = await api.get("/quizzes", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
-        if (response.data.success) {
-          this.quizzes = response.data.quizzes || [];
+        const data = response.data;
+        if (data && data.success !== false) {
+          this.quizzes = Array.isArray(data.quizzes)
+            ? data.quizzes
+            : Array.isArray(data)
+              ? data
+              : [];
         } else {
           this.loadError =
-            response.data.message ||
+            data?.message ||
             "Something went wrong while loading your quizzes. Please try again.";
         }
       } catch (error) {
@@ -689,6 +697,15 @@ export default {
         this.loading = false;
       }
     },
+    focusRef(name) {
+      this.$nextTick(() => {
+        const ref = this.$refs[name];
+        const el = ref?.$el || ref;
+        if (el && typeof el.focus === "function") {
+          el.focus();
+        }
+      });
+    },
     addQuestion() {
       this.newQuiz.questions.push({
         question: "",
@@ -696,9 +713,29 @@ export default {
         correctAnswer: null,
         explanation: "",
       });
+      // Move focus into the new question instead of leaving it on the
+      // (now far-away) Add button.
+      this.$nextTick(() => {
+        const editors = this.$refs.questionEditors || [];
+        const last = editors[editors.length - 1];
+        const el = last?.$el || last;
+        el?.querySelector("textarea")?.focus();
+      });
     },
     removeQuestion(index) {
       this.newQuiz.questions.splice(index, 1);
+      // The clicked remove button is gone; land on the question that
+      // took its place (or the Add button when none remain).
+      this.$nextTick(() => {
+        const editors = this.$refs.questionEditors || [];
+        if (editors.length) {
+          const target = editors[Math.min(index, editors.length - 1)];
+          const el = target?.$el || target;
+          el?.querySelector("textarea")?.focus();
+        } else {
+          this.focusRef("addQuestionButton");
+        }
+      });
     },
     async createQuiz() {
       if (this.creating) return;
@@ -754,6 +791,7 @@ export default {
       this.quizStarted = false;
       this.quizCompleted = false;
       this.activeTab = "take";
+      this.focusRef("takeHeading");
     },
     startQuizSession() {
       if (!this.currentQuiz?.questions?.length) return;
@@ -762,15 +800,18 @@ export default {
       this.userAnswers = new Array(this.currentQuiz.questions.length).fill(
         null,
       );
+      this.focusRef("questionHeading");
     },
     nextQuestion() {
       if (this.currentQuestionIndex < this.currentQuiz.questions.length - 1) {
         this.currentQuestionIndex++;
+        this.focusRef("questionHeading");
       }
     },
     previousQuestion() {
       if (this.currentQuestionIndex > 0) {
         this.currentQuestionIndex--;
+        this.focusRef("questionHeading");
       }
     },
     submitQuiz() {
@@ -798,6 +839,7 @@ export default {
       });
 
       this.quizCompleted = true;
+      this.focusRef("resultsHeading");
 
       try {
         const response = await api.post(
@@ -829,6 +871,7 @@ export default {
       this.quizStarted = false;
       this.quizCompleted = false;
       this.activeTab = "browse";
+      this.focusRef("pageTitle");
     },
     confirmDeleteQuiz(quiz) {
       this.selectedQuizToDelete = quiz;
@@ -892,6 +935,24 @@ export default {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+/* Neutral text actions: --ss-text-muted on the dark surface passes
+   WCAG AA, unlike Vuetify's grey. */
+.neutral-action {
+  color: var(--ss-text-muted) !important;
+}
+
+.neutral-action:hover {
+  color: var(--ss-text) !important;
+}
+
+/* Headings that only receive programmatic focus draw no focus box. */
+.page-title:focus,
+.take-title:focus,
+.question-count:focus,
+.results-title:focus {
+  outline: none;
 }
 
 .page-title {

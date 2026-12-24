@@ -1,5 +1,6 @@
 <template>
   <div class="landing-page">
+    <main id="main-content" class="landing-main" tabindex="-1">
     <section class="hero">
       <div class="hero-decor hero-decor-1"></div>
       <div class="hero-decor hero-decor-2"></div>
@@ -11,16 +12,16 @@
             <span class="brand-dot"></span>
             <span class="brand-name">Quest</span>
           </div>
-          <button
+          <router-link
             v-if="!isAuthenticated"
             class="text-action"
-            @click="navigateToLogin"
+            to="/login"
           >
             Sign In
-          </button>
-          <button v-else class="text-action" @click="navigateToApp">
+          </router-link>
+          <router-link v-else class="text-action" to="/home">
             Go to Dashboard
-          </button>
+          </router-link>
         </header>
 
         <div class="hero-grid">
@@ -47,16 +48,19 @@
               discipline and measurable growth.
             </p>
             <div class="hero-actions" data-animate>
-              <button class="primary-btn" @click="navigateToApp">
-                {{ isAuthenticated ? "Go to Dashboard" : "Go to Workspace" }}
-              </button>
-              <button
+              <router-link v-if="isAuthenticated" class="primary-btn" to="/home">
+                Go to Dashboard
+              </router-link>
+              <router-link v-else class="primary-btn" to="/login">
+                Sign In to Workspace
+              </router-link>
+              <router-link
                 v-if="!isAuthenticated"
                 class="secondary-btn"
-                @click="navigateToRegister"
+                to="/register"
               >
                 Sign Up for Free
-              </button>
+              </router-link>
             </div>
             <ul class="hero-trust-line" data-animate>
               <li>Planner, goals and quizzes in one workspace</li>
@@ -228,23 +232,23 @@
             progress in a system designed for focus and accountability.
           </p>
           <div class="cta-actions">
-            <button
+            <router-link
               v-if="!isAuthenticated"
               class="primary-btn"
-              @click="navigateToRegister"
+              to="/register"
             >
               Create Free Account
-            </button>
-            <button v-else class="primary-btn" @click="navigateToApp">
+            </router-link>
+            <router-link v-else class="primary-btn" to="/home">
               Go to Dashboard
-            </button>
-            <button
+            </router-link>
+            <router-link
               v-if="!isAuthenticated"
               class="secondary-btn cta-outline-btn"
-              @click="navigateToLogin"
+              to="/login"
             >
               Sign In
-            </button>
+            </router-link>
           </div>
           <p class="cta-note">
             No carousel. No clutter. Just clear workflows and measurable
@@ -253,6 +257,8 @@
         </div>
       </div>
     </section>
+
+    </main>
 
     <footer class="landing-footer" data-animate>
       <div class="section-shell landing-footer-shell">
@@ -270,42 +276,45 @@
         <div class="footer-grid">
           <div class="footer-column">
             <h3>Platform</h3>
-            <button
+            <router-link
               v-if="!isAuthenticated"
               class="footer-link"
-              @click="navigateToRegister"
+              to="/register"
             >
               Create Account
-            </button>
-            <button
+            </router-link>
+            <router-link
               v-if="!isAuthenticated"
               class="footer-link"
-              @click="navigateToLogin"
+              to="/login"
             >
               Sign In
-            </button>
-            <button class="footer-link" @click="navigateToApp">
+            </router-link>
+            <router-link
+              class="footer-link"
+              :to="isAuthenticated ? '/home' : '/login'"
+            >
               Workspace
-            </button>
-            <button class="footer-link" @click="$router.push('/resources')">
+            </router-link>
+            <router-link class="footer-link" to="/resources">
               Resources
-            </button>
+            </router-link>
           </div>
 
           <div class="footer-column">
             <h3>Tools</h3>
-            <button class="footer-link" @click="$router.push('/materials')">
+            <router-link class="footer-link" to="/materials">
               Study Materials
-            </button>
-            <button class="footer-link" @click="$router.push('/planner')">
+            </router-link>
+            <router-link class="footer-link" to="/planner">
               Study Planner
-            </button>
-            <button class="footer-link" @click="$router.push('/goals')">
+            </router-link>
+            <router-link class="footer-link" to="/goals">
               Goals
-            </button>
-            <button class="footer-link" @click="$router.push('/progress')">
+            </router-link>
+            <router-link class="footer-link" to="/progress">
               Progress Tracker
-            </button>
+            </router-link>
           </div>
 
           <div class="footer-column">
@@ -560,15 +569,6 @@ export default {
         target.classList.add("in-view");
       }
     },
-    navigateToApp() {
-      this.$router.push("/home");
-    },
-    navigateToRegister() {
-      this.$router.push("/register");
-    },
-    navigateToLogin() {
-      this.$router.push("/login");
-    },
     startTypedAudienceLoop() {
       const reduceMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
@@ -693,6 +693,10 @@ export default {
 .landing-page,
 .landing-page * {
   font-family: var(--ss-font-family) !important;
+}
+
+.landing-main:focus {
+  outline: none;
 }
 
 .hero {
@@ -867,9 +871,13 @@ export default {
 .primary-btn,
 .secondary-btn,
 .text-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   border-radius: 12px;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   transition:
     transform 0.25s ease,
@@ -1335,6 +1343,7 @@ export default {
   text-align: left;
   padding: 0;
   font-size: 0.92rem;
+  text-decoration: none;
   cursor: pointer;
   line-height: 1.5;
 }

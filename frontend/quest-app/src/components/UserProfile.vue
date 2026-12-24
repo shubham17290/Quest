@@ -23,6 +23,7 @@
             :src="avatarSrc"
             :alt="user.name ? `${user.name}'s avatar` : 'Avatar'"
             class="avatar"
+            @error="onAvatarError"
           />
           <button
             ref="avatarEditBtn"
@@ -48,7 +49,7 @@
             <h2>Personal Info</h2>
           </div>
           <div class="info-row">
-            <label for="profile-name">Name</label>
+            <label>Name</label>
             <div class="info-content">
               <input
                 v-if="isEditingName"
@@ -56,10 +57,14 @@
                 ref="nameInput"
                 v-model="newName"
                 type="text"
+                aria-label="Name"
                 :disabled="isSaving"
+                @keydown.enter.prevent="saveName"
+                @keydown.esc.prevent="cancelName"
               />
               <span v-else>{{ user.name }}</span>
               <button
+                ref="nameEditBtn"
                 class="edit-btn"
                 :aria-label="isEditingName ? 'Save name' : 'Edit name'"
                 @click="isEditingName ? saveName() : editName()"
@@ -69,10 +74,19 @@
                   {{ isEditingName ? "mdi-check" : "mdi-pencil" }}
                 </v-icon>
               </button>
+              <button
+                v-if="isEditingName"
+                class="edit-btn"
+                aria-label="Cancel editing name"
+                @click="cancelName"
+                :disabled="isSaving"
+              >
+                <v-icon size="16">mdi-close</v-icon>
+              </button>
             </div>
           </div>
           <div class="info-row">
-            <label for="profile-mood">Mood</label>
+            <label>Mood</label>
             <div class="info-content">
               <input
                 v-if="isEditingMood"
@@ -80,10 +94,14 @@
                 ref="moodInput"
                 v-model="newMood"
                 type="text"
+                aria-label="Mood"
                 :disabled="isSaving"
+                @keydown.enter.prevent="saveMood"
+                @keydown.esc.prevent="cancelMood"
               />
               <span v-else>{{ user.mood || "Not set" }}</span>
               <button
+                ref="moodEditBtn"
                 class="edit-btn"
                 :aria-label="isEditingMood ? 'Save mood' : 'Edit mood'"
                 @click="isEditingMood ? saveMood() : editMood()"
@@ -92,6 +110,15 @@
                 <v-icon size="16">
                   {{ isEditingMood ? "mdi-check" : "mdi-pencil" }}
                 </v-icon>
+              </button>
+              <button
+                v-if="isEditingMood"
+                class="edit-btn"
+                aria-label="Cancel editing mood"
+                @click="cancelMood"
+                :disabled="isSaving"
+              >
+                <v-icon size="16">mdi-close</v-icon>
               </button>
             </div>
           </div>
@@ -106,7 +133,11 @@
           </div>
           <div class="info-row full">
             <div class="tags-container" v-if="!isEditingCourses">
-              <span v-for="course in user.courses" :key="course" class="tag">
+              <span
+                v-for="(course, index) in user.courses"
+                :key="`${course}-${index}`"
+                class="tag"
+              >
                 {{ course }}
               </span>
               <span
@@ -124,18 +155,33 @@
               placeholder="comma separated"
               aria-label="Courses, comma separated"
               :disabled="isSaving"
+              @keydown.enter.prevent="saveCourses"
+              @keydown.esc.prevent="cancelCourses"
             />
-            <button
-              class="edit-btn edit-btn--wide"
-              :aria-label="isEditingCourses ? 'Save courses' : 'Edit courses'"
-              @click="isEditingCourses ? saveCourses() : editCourses()"
-              :disabled="isSaving"
-            >
-              <v-icon size="16">
-                {{ isEditingCourses ? "mdi-check" : "mdi-pencil" }}
-              </v-icon>
-              {{ isEditingCourses ? "Save" : "Edit" }}
-            </button>
+            <div class="edit-actions">
+              <button
+                ref="coursesEditBtn"
+                class="edit-btn edit-btn--wide"
+                :aria-label="isEditingCourses ? 'Save courses' : 'Edit courses'"
+                @click="isEditingCourses ? saveCourses() : editCourses()"
+                :disabled="isSaving"
+              >
+                <v-icon size="16">
+                  {{ isEditingCourses ? "mdi-check" : "mdi-pencil" }}
+                </v-icon>
+                {{ isEditingCourses ? "Save" : "Edit" }}
+              </button>
+              <button
+                v-if="isEditingCourses"
+                class="edit-btn edit-btn--wide"
+                aria-label="Cancel editing courses"
+                @click="cancelCourses"
+                :disabled="isSaving"
+              >
+                <v-icon size="16">mdi-close</v-icon>
+                Cancel
+              </button>
+            </div>
           </div>
         </section>
 
@@ -149,8 +195,8 @@
           <div class="info-row full">
             <div class="tags-container" v-if="!isEditingInterests">
               <span
-                v-for="interest in user.interests"
-                :key="interest"
+                v-for="(interest, index) in user.interests"
+                :key="`${interest}-${index}`"
                 class="tag"
               >
                 {{ interest }}
@@ -170,18 +216,33 @@
               placeholder="comma separated"
               aria-label="Interests, comma separated"
               :disabled="isSaving"
+              @keydown.enter.prevent="saveInterests"
+              @keydown.esc.prevent="cancelInterests"
             />
-            <button
-              class="edit-btn edit-btn--wide"
-              :aria-label="isEditingInterests ? 'Save interests' : 'Edit interests'"
-              @click="isEditingInterests ? saveInterests() : editInterests()"
-              :disabled="isSaving"
-            >
-              <v-icon size="16">
-                {{ isEditingInterests ? "mdi-check" : "mdi-pencil" }}
-              </v-icon>
-              {{ isEditingInterests ? "Save" : "Edit" }}
-            </button>
+            <div class="edit-actions">
+              <button
+                ref="interestsEditBtn"
+                class="edit-btn edit-btn--wide"
+                :aria-label="isEditingInterests ? 'Save interests' : 'Edit interests'"
+                @click="isEditingInterests ? saveInterests() : editInterests()"
+                :disabled="isSaving"
+              >
+                <v-icon size="16">
+                  {{ isEditingInterests ? "mdi-check" : "mdi-pencil" }}
+                </v-icon>
+                {{ isEditingInterests ? "Save" : "Edit" }}
+              </button>
+              <button
+                v-if="isEditingInterests"
+                class="edit-btn edit-btn--wide"
+                aria-label="Cancel editing interests"
+                @click="cancelInterests"
+                :disabled="isSaving"
+              >
+                <v-icon size="16">mdi-close</v-icon>
+                Cancel
+              </button>
+            </div>
           </div>
         </section>
 
@@ -194,7 +255,11 @@
           </div>
           <div class="info-row full">
             <div class="tags-container" v-if="!isEditingAvailableTimes">
-              <span v-for="time in user.availableTimes" :key="time" class="tag">
+              <span
+                v-for="(time, index) in user.availableTimes"
+                :key="`${time}-${index}`"
+                class="tag"
+              >
                 {{ time }}
               </span>
               <span
@@ -212,22 +277,37 @@
               placeholder="comma separated"
               aria-label="Available times, comma separated"
               :disabled="isSaving"
+              @keydown.enter.prevent="saveAvailableTimes"
+              @keydown.esc.prevent="cancelAvailableTimes"
             />
-            <button
-              class="edit-btn edit-btn--wide"
-              :aria-label="isEditingAvailableTimes ? 'Save available times' : 'Edit available times'"
-              @click="
-                isEditingAvailableTimes
-                  ? saveAvailableTimes()
-                  : editAvailableTimes()
-              "
-              :disabled="isSaving"
-            >
-              <v-icon size="16">
-                {{ isEditingAvailableTimes ? "mdi-check" : "mdi-pencil" }}
-              </v-icon>
-              {{ isEditingAvailableTimes ? "Save" : "Edit" }}
-            </button>
+            <div class="edit-actions">
+              <button
+                ref="availableTimesEditBtn"
+                class="edit-btn edit-btn--wide"
+                :aria-label="isEditingAvailableTimes ? 'Save available times' : 'Edit available times'"
+                @click="
+                  isEditingAvailableTimes
+                    ? saveAvailableTimes()
+                    : editAvailableTimes()
+                "
+                :disabled="isSaving"
+              >
+                <v-icon size="16">
+                  {{ isEditingAvailableTimes ? "mdi-check" : "mdi-pencil" }}
+                </v-icon>
+                {{ isEditingAvailableTimes ? "Save" : "Edit" }}
+              </button>
+              <button
+                v-if="isEditingAvailableTimes"
+                class="edit-btn edit-btn--wide"
+                aria-label="Cancel editing available times"
+                @click="cancelAvailableTimes"
+                :disabled="isSaving"
+              >
+                <v-icon size="16">mdi-close</v-icon>
+                Cancel
+              </button>
+            </div>
           </div>
         </section>
       </div>
@@ -252,6 +332,7 @@
           ref="avatarInput"
           v-model="newAvatar"
           type="url"
+          @input="avatarDirty = true"
           placeholder="https://example.com/avatar.png"
           :disabled="isSaving"
           :aria-invalid="!!avatarError"
@@ -324,6 +405,11 @@ export default {
       isEditingGroups: false,
       newGroups: "",
       defaultAvatar: "/OIP.jpg",
+      avatarLoadFailed: false,
+      // Raw stored avatar + whether the user actually touched the field,
+      // so saving an untouched relative/unsafe avatar never overwrites it.
+      originalAvatar: "",
+      avatarDirty: false,
       isLoading: true,
       loadError: "",
       errorMessage: "",
@@ -340,7 +426,15 @@ export default {
   computed: {
     ...mapState(["token"]),
     avatarSrc() {
+      // Relative/unsafe stored values are not rendered; show the default
+      // (the stored value itself is preserved unless the user changes it).
+      if (this.avatarLoadFailed) return this.defaultAvatar;
       return safeHttpUrl(this.user.avatar) || this.defaultAvatar;
+    },
+  },
+  watch: {
+    "user.avatar"() {
+      this.avatarLoadFailed = false;
     },
   },
   methods: {
@@ -355,10 +449,33 @@ export default {
       }
     },
     focusRef(name) {
+      // Double tick: after save/cancel the trigger re-renders (and its
+      // disabled state clears) before focus is returned to it.
       this.$nextTick(() => {
-        const el = this.$refs[name];
-        if (el && typeof el.focus === "function") el.focus();
+        this.$nextTick(() => {
+          const el = this.$refs[name];
+          if (el && typeof el.focus === "function") el.focus();
+        });
       });
+    },
+    onAvatarError() {
+      // Fall back to the default once; if the default itself fails, the
+      // flag keeps src unchanged so there is no error loop.
+      if (this.avatarLoadFailed) return;
+      this.avatarLoadFailed = true;
+    },
+    parseTags(value) {
+      const seen = new Set();
+      return (value || "")
+        .split(",")
+        .map((item) => item.trim())
+        .filter((item) => {
+          if (!item) return false;
+          const key = item.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
     },
     saveFailed(error, label) {
       console.error(label, error);
@@ -401,6 +518,7 @@ export default {
           courses: Array.isArray(fetched.courses) ? fetched.courses : [],
           groups: Array.isArray(fetched.groups) ? fetched.groups : [],
         };
+        this.originalAvatar = this.user.avatar || "";
       } catch (error) {
         console.error("Error fetching user profile:", error);
         this.loadError =
@@ -415,6 +533,12 @@ export default {
       this.isEditingName = true;
       this.newName = this.user.name;
       this.focusRef("nameInput");
+    },
+    cancelName() {
+      if (this.isSaving) return;
+      this.isEditingName = false;
+      this.newName = this.user.name;
+      this.focusRef("nameEditBtn");
     },
     async saveName() {
       if (this.isSaving) return;
@@ -438,6 +562,7 @@ export default {
         this.user.name = name;
         this.isEditingName = false;
         this.showSnackbar("Name saved", "success");
+        this.focusRef("nameEditBtn");
       } catch (error) {
         this.saveFailed(error, "Error updating name:");
       } finally {
@@ -447,7 +572,10 @@ export default {
     editAvatar() {
       this.isEditingAvatar = true;
       this.avatarError = "";
-      // Only prefill a safe URL; an unsafe stored value is not echoed back.
+      this.originalAvatar = this.user.avatar || "";
+      this.avatarDirty = false;
+      // Only prefill a safe URL; a relative/unsafe stored value is not
+      // echoed back, and is preserved untouched on save (see saveAvatar).
       this.newAvatar = safeHttpUrl(this.user.avatar) || "";
       this.focusRef("avatarInput");
     },
@@ -476,6 +604,14 @@ export default {
     },
     async saveAvatar() {
       if (this.isSaving) return;
+      if (!this.avatarDirty) {
+        // Untouched: never overwrite the stored avatar (which may be a
+        // relative/unsafe value shown as the default) with blank/default.
+        this.user.avatar = this.originalAvatar;
+        this.closeAvatarModal();
+        this.showSnackbar("Avatar unchanged", "success");
+        return;
+      }
       const trimmed = (this.newAvatar || "").trim();
       const ruleResult = httpUrlRule(trimmed);
       if (ruleResult !== true) {
@@ -497,6 +633,8 @@ export default {
         );
         this.assertSuccess(data);
         this.user.avatar = avatar;
+        this.originalAvatar = avatar;
+        this.avatarDirty = false;
         this.isSaving = false;
         this.closeAvatarModal();
         this.showSnackbar("Avatar saved", "success");
@@ -511,15 +649,18 @@ export default {
       this.newInterests = (this.user.interests || []).join(", ");
       this.focusRef("interestsInput");
     },
+    cancelInterests() {
+      if (this.isSaving) return;
+      this.isEditingInterests = false;
+      this.newInterests = (this.user.interests || []).join(", ");
+      this.focusRef("interestsEditBtn");
+    },
     async saveInterests() {
       if (this.isSaving) return;
       const token = localStorage.getItem("token");
       this.isSaving = true;
       this.errorMessage = "";
-      const updatedInterests = this.newInterests
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean);
+      const updatedInterests = this.parseTags(this.newInterests);
       try {
         const { data } = await api.put(
           "/profile",
@@ -530,6 +671,7 @@ export default {
         this.user.interests = updatedInterests;
         this.isEditingInterests = false;
         this.showSnackbar("Interests saved", "success");
+        this.focusRef("interestsEditBtn");
       } catch (error) {
         this.saveFailed(error, "Error updating interests:");
       } finally {
@@ -540,6 +682,12 @@ export default {
       this.isEditingMood = true;
       this.newMood = this.user.mood || "";
       this.focusRef("moodInput");
+    },
+    cancelMood() {
+      if (this.isSaving) return;
+      this.isEditingMood = false;
+      this.newMood = this.user.mood || "";
+      this.focusRef("moodEditBtn");
     },
     async saveMood() {
       if (this.isSaving) return;
@@ -557,6 +705,7 @@ export default {
         this.user.mood = mood;
         this.isEditingMood = false;
         this.showSnackbar("Mood saved", "success");
+        this.focusRef("moodEditBtn");
       } catch (error) {
         this.saveFailed(error, "Error updating mood:");
       } finally {
@@ -568,15 +717,18 @@ export default {
       this.newAvailableTimes = (this.user.availableTimes || []).join(", ");
       this.focusRef("availableTimesInput");
     },
+    cancelAvailableTimes() {
+      if (this.isSaving) return;
+      this.isEditingAvailableTimes = false;
+      this.newAvailableTimes = (this.user.availableTimes || []).join(", ");
+      this.focusRef("availableTimesEditBtn");
+    },
     async saveAvailableTimes() {
       if (this.isSaving) return;
       const token = localStorage.getItem("token");
       this.isSaving = true;
       this.errorMessage = "";
-      const updatedTimes = this.newAvailableTimes
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean);
+      const updatedTimes = this.parseTags(this.newAvailableTimes);
       try {
         const { data } = await api.put(
           "/profile",
@@ -587,6 +739,7 @@ export default {
         this.user.availableTimes = updatedTimes;
         this.isEditingAvailableTimes = false;
         this.showSnackbar("Available times saved", "success");
+        this.focusRef("availableTimesEditBtn");
       } catch (error) {
         this.saveFailed(error, "Error updating available times:");
       } finally {
@@ -598,15 +751,18 @@ export default {
       this.newCourses = (this.user.courses || []).join(", ");
       this.focusRef("coursesInput");
     },
+    cancelCourses() {
+      if (this.isSaving) return;
+      this.isEditingCourses = false;
+      this.newCourses = (this.user.courses || []).join(", ");
+      this.focusRef("coursesEditBtn");
+    },
     async saveCourses() {
       if (this.isSaving) return;
       const token = localStorage.getItem("token");
       this.isSaving = true;
       this.errorMessage = "";
-      const updatedCourses = this.newCourses
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean);
+      const updatedCourses = this.parseTags(this.newCourses);
       try {
         const { data } = await api.put(
           "/profile",
@@ -617,6 +773,7 @@ export default {
         this.user.courses = updatedCourses;
         this.isEditingCourses = false;
         this.showSnackbar("Courses saved", "success");
+        this.focusRef("coursesEditBtn");
       } catch (error) {
         this.saveFailed(error, "Error updating courses:");
       } finally {
@@ -632,10 +789,7 @@ export default {
       const token = localStorage.getItem("token");
       this.isSaving = true;
       this.errorMessage = "";
-      const updatedGroups = this.newGroups
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean);
+      const updatedGroups = this.parseTags(this.newGroups);
       try {
         const { data } = await api.put(
           "/profile",
@@ -941,6 +1095,12 @@ export default {
 .edit-btn--wide {
   align-self: flex-start;
   padding: 0 var(--ss-space-4);
+}
+
+.edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ss-space-2);
 }
 
 .tags-container {

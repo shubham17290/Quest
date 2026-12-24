@@ -9,7 +9,7 @@
         </p>
       </header>
 
-      <v-row class="stats-row">
+      <v-row v-if="hasLoaded" class="stats-row">
         <v-col cols="6" lg="3">
           <v-card class="stat-card" elevation="0">
             <v-card-text class="stat-body">
@@ -176,6 +176,9 @@
                   density="comfortable"
                   min="1"
                   max="1440"
+                  hint="1–1440 minutes (24 hours max)"
+                  persistent-hint
+                  validate-on="blur"
                   :rules="[rules.required, rules.positiveDuration]"
                 />
                 <v-textarea
@@ -234,16 +237,16 @@
               <div v-else class="subject-list">
                 <div
                   v-for="subject in subjectStats"
-                  :key="subject.name"
+                  :key="subject.key"
                   class="subject-item"
                 >
                   <div class="subject-header">
                     <span class="subject-name">{{ subject.name }}</span>
-                    <span class="subject-hours">{{ subject.hours }}h ({{ subjectPercent(subject) }}%)</span>
+                    <span class="subject-hours">{{ formatSubjectDuration(subject.minutes) }} ({{ subjectPercent(subject) }}%)</span>
                   </div>
                   <v-progress-linear
                     :model-value="subjectPercent(subject)"
-                    :aria-label="`${subject.name}: ${subject.hours} hours, ${subjectPercent(subject)} percent of total study time`"
+                    :aria-label="`${subject.name}: ${subject.minutes} minutes, ${subjectPercent(subject)} percent of total study time`"
                     color="primary"
                     bg-color="surface-variant"
                     height="8"
@@ -324,6 +327,7 @@ export default {
   data() {
     return {
       sessions: [],
+      hasLoaded: false,
       loading: false,
       loadError: null,
       savingSession: false,
@@ -360,12 +364,14 @@ export default {
     totalSessions() {
       return this.sessions.length;
     },
-    totalHours() {
-      const totalMinutes = this.sessions.reduce(
+    totalMinutes() {
+      return this.sessions.reduce(
         (sum, s) => sum + (Number(s.duration) || 0),
         0,
       );
-      return Math.round((totalMinutes / 60) * 10) / 10;
+    },
+    totalHours() {
+      return Math.round((this.totalMinutes / 60) * 10) / 10;
     },
     averageProductivity() {
       if (this.sessions.length === 0) return 0;
@@ -418,19 +424,36 @@ export default {
         stats[session.subject] += Number(session.duration) || 0;
       });
 
-      return Object.entries(stats)
-        .map(([name, minutes]) => ({
-          name,
-          hours: Math.round((minutes / 60) * 10) / 10,
-        }))
-        .sort((a, b) => b.hours - a.hours)
-        .slice(0, 5);
+      // Keep raw minutes: percentages/display derived from rounded hours
+      // would report a short session (e.g. 2 minutes) as 0%.
+      const sorted = Object.entries(stats)
+        .map(([name, minutes]) => ({ key: name, name, minutes }))
+        .sort(
+          (a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name),
+        );
+      const top = sorted.slice(0, 5);
+      const rest = sorted.slice(5);
+      if (rest.length > 0) {
+        top.push({
+          key: "__other__",
+          name: "Other",
+          minutes: rest.reduce((sum, s) => sum + s.minutes, 0),
+        });
+      }
+      return top;
     },
   },
   created() {
     this.fetchSessions();
   },
   methods: {
+    assertSuccess(data) {
+      // Explicit success:false is a failure; a missing success field with
+      // valid data is treated as success.
+      if (data && data.success === false) {
+        throw new Error(data.message || "Request failed");
+      }
+    },
     async fetchSessions() {
       this.loading = true;
       this.loadError = null;
@@ -438,10 +461,12 @@ export default {
         const response = await api.get("/study-sessions", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
-        if (!response.data.success) {
-          throw new Error(response.data.message || "Error fetching sessions");
+        this.assertSuccess(response.data);
+        if (!response.data || !Array.isArray(response.data.sessions)) {
+          throw new Error("Error fetching sessions");
         }
-        this.sessions = response.data.sessions || [];
+        this.sessions = response.data.sessions;
+        this.hasLoaded = true;
       } catch (error) {
         this.loadError =
           "We couldn't load your study sessions. Check your connection and try again.";
@@ -457,7 +482,7 @@ export default {
       if (!valid) return;
       this.savingSession = true;
       try {
-        await api.post(
+        const { data } = await api.post(
           "/study-sessions",
           {
             subject: this.newSession.subject.trim(),
@@ -469,6 +494,7 @@ export default {
             headers: { Authorization: `Bearer ${this.token}` },
           },
         );
+        this.assertSuccess(data);
         this.showSnackbar("Session logged successfully", "success");
         this.newSession = {
           subject: "",
@@ -485,11 +511,18 @@ export default {
       }
     },
     subjectPercent(subject) {
-      if (!this.totalHours || this.totalHours <= 0) return 0;
-      return Math.min(
-        100,
-        Math.max(0, Math.round((subject.hours / this.totalHours) * 100)),
-      );
+      if (!this.totalMinutes || this.totalMinutes <= 0) return 0;
+      // From raw minutes, to one decimal so a small-but-real share is not
+      // rounded down to a false 0%.
+      const percent = (subject.minutes / this.totalMinutes) * 100;
+      return Math.min(100, Math.max(0, Math.round(percent * 10) / 10));
+    },
+    formatSubjectDuration(minutes) {
+      const total = Math.round(Number(minutes) || 0);
+      if (total < 60) return `${total} min`;
+      const hours = Math.floor(total / 60);
+      const remainder = total % 60;
+      return remainder ? `${hours}h ${remainder}m` : `${hours}h`;
     },
     formatDate(date) {
       return new Date(date).toLocaleDateString();

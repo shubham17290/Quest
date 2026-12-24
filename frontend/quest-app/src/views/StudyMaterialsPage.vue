@@ -226,7 +226,7 @@
           <v-card-actions class="dialog-actions">
             <v-spacer />
             <v-btn
-              color="grey"
+              color="#A8B8AE"
               variant="text"
               type="button"
               :disabled="saving"
@@ -323,7 +323,7 @@
         <v-card-actions class="dialog-actions">
           <v-spacer />
           <v-btn
-            color="grey"
+            color="#A8B8AE"
             variant="text"
             :disabled="deleting"
             @click="deleteDialog = false"
@@ -567,15 +567,20 @@ export default {
       }
     },
     getCategoryColor(category) {
+      // Light variants for the dark theme: these render as tonal-chip
+      // text (and the card icon) on --ss-surface/--ss-bg-elevated, where
+      // Vuetify's named purple/blue/brown/grey fall below WCAG AA 4.5:1.
+      // Each value below is >= 7:1 against its tonal-chip background
+      // (12% of the colour over the card surface).
       const colors = {
-        Mathematics: "purple",
-        Science: "blue",
-        Programming: "green",
-        Languages: "orange",
-        History: "brown",
-        General: "grey",
+        Mathematics: "#C4B5FD",
+        Science: "#93C5FD",
+        Programming: "#6EE7B7",
+        Languages: "#FDBA74",
+        History: "#D6B25E",
+        General: "#CBD5E1",
       };
-      return colors[category] || "grey";
+      return colors[category] || "#CBD5E1";
     },
     formatDate(date) {
       return new Date(date).toLocaleDateString();

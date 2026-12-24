@@ -309,10 +309,16 @@ export default {
       this.drawer = false; // Close the navigation drawer
     },
     async logoutAndRedirect() {
+      // Capture before logout: only a route that requires auth must be
+      // left for /login. On public pages (landing, resources, …) the
+      // user stays where they are. Desktop and drawer share this path.
+      const requiresAuth =
+        Boolean(this.$route.meta?.requiresAuth) ||
+        (this.$route.matched || []).some(
+          (record) => record.meta?.requiresAuth,
+        );
       await this.logoutAction(); // Log out and update state
-      // Always leave for /login so a logged-out user is never left
-      // sitting on a protected page (desktop and drawer behave alike).
-      if (this.$route.path !== "/login") {
+      if (requiresAuth && this.$route.path !== "/login") {
         this.$router.replace("/login");
       }
     },

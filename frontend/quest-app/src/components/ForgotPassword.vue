@@ -14,14 +14,17 @@
         </p>
       </div>
       <v-form
+        ref="authForm"
         class="auth-form"
         :aria-busy="loading"
         @submit.prevent="hasToken ? handleResetPassword() : requestReset()"
       >
         <v-text-field
           v-if="!hasToken"
+          id="forgot-email"
           label="Email"
           v-model="email"
+          :rules="emailRules"
           type="email"
           autocomplete="email"
           prepend-inner-icon="mdi-email-outline"
@@ -44,8 +47,10 @@
 
         <template v-if="hasToken">
           <v-text-field
+            id="reset-new-password"
             label="New Password"
             v-model="newPassword"
+            :rules="passwordRules"
             :type="showPassword ? 'text' : 'password'"
             autocomplete="new-password"
             prepend-inner-icon="mdi-lock-outline"
@@ -72,8 +77,10 @@
             </template>
           </v-text-field>
           <v-text-field
+            id="reset-confirm-password"
             label="Confirm Password"
             v-model="confirmPassword"
+            :rules="confirmPasswordRules"
             :type="showConfirmPassword ? 'text' : 'password'"
             autocomplete="new-password"
             prepend-inner-icon="mdi-lock-check-outline"
@@ -153,6 +160,33 @@ export default {
     hasToken() {
       return Boolean(this.resetToken);
     },
+    emailRules() {
+      return [
+        (value) =>
+          Boolean(value && value.trim()) || "Email is required.",
+        (value) =>
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((value || "").trim()) ||
+          "Enter a valid email address.",
+      ];
+    },
+    passwordRules() {
+      return [
+        (value) => Boolean(value) || "Password is required.",
+        (value) =>
+          (value || "").length >= 8 ||
+          "Password must be at least 8 characters.",
+        (value) =>
+          Boolean(value && value.trim()) ||
+          "Password cannot be only spaces.",
+      ];
+    },
+    confirmPasswordRules() {
+      return [
+        (value) => Boolean(value) || "Please confirm your password.",
+        // Compared exactly as typed; passwords are never trimmed.
+        (value) => value === this.newPassword || "Passwords do not match.",
+      ];
+    },
   },
   mounted() {
     const tokenFromQuery = this.$route?.query?.token;
@@ -192,24 +226,33 @@ export default {
     toggleConfirmPasswordVisibility() {
       this.showConfirmPassword = !this.showConfirmPassword;
     },
+    focusFirstInvalid(errors) {
+      const firstId = errors && errors[0] && errors[0].id;
+      if (firstId) {
+        document.getElementById(firstId)?.focus();
+      }
+    },
     async requestReset() {
       if (this.loading) return; // double-submit guard
       this.errorMessage = null;
       this.successMessage = null;
+      const { valid, errors } = await this.$refs.authForm.validate();
+      if (!valid) {
+        this.focusFirstInvalid(errors);
+        return;
+      }
       const email = this.email.trim();
-      if (!email) {
-        this.errorMessage = "Email is required.";
-        return;
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        this.errorMessage = "Please enter a valid email address.";
-        return;
-      }
       this.loading = true;
       try {
         const response = await axios.post(API_ENDPOINTS.AUTH.VERIFY_EMAIL, {
           email,
         });
+        if (response.data?.success === false) {
+          throw new Error(
+            response.data.message ||
+              "Unable to process password reset request. Please try again.",
+          );
+        }
         this.successMessage =
           response.data?.message ||
           "If an account with that email exists, a password reset link has been sent.";
@@ -217,6 +260,7 @@ export default {
         console.error("Error requesting password reset:", error);
         this.errorMessage =
           error.response?.data?.message ||
+          (error.request || error.response ? null : error.message) ||
           "Unable to process password reset request. Please try again.";
       } finally {
         this.loading = false;
@@ -226,12 +270,9 @@ export default {
       if (this.loading) return; // double-submit guard
       this.errorMessage = null;
       this.successMessage = null;
-      if (!this.newPassword.trim() || this.newPassword.length < 8) {
-        this.errorMessage = "Password must be at least 8 characters.";
-        return;
-      }
-      if (this.newPassword !== this.confirmPassword) {
-        this.errorMessage = "Passwords do not match!";
+      const { valid, errors } = await this.$refs.authForm.validate();
+      if (!valid) {
+        this.focusFirstInvalid(errors);
         return;
       }
 
@@ -241,6 +282,12 @@ export default {
           token: this.resetToken,
           newPassword: this.newPassword,
         });
+        if (response.data?.success === false) {
+          throw new Error(
+            response.data.message ||
+              "Failed to reset password. Please try again.",
+          );
+        }
 
         this.successMessage =
           response.data?.message ||
@@ -256,6 +303,7 @@ export default {
         console.error("Error resetting password:", error);
         this.errorMessage =
           error.response?.data?.message ||
+          (error.request || error.response ? null : error.message) ||
           "Failed to reset password. Please try again.";
       } finally {
         this.loading = false;

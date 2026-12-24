@@ -1,6 +1,23 @@
 import { createStore } from "vuex";
 import api from "../api";
 
+// A response counts as failed only when the API explicitly says so
+// (success === false). A missing `success` flag with a valid payload is
+// fine; a null/empty payload must never crash callers.
+function throwIfExplicitFailure(data, fallbackMessage) {
+  if (data && data.success === false) {
+    const error = new Error(data.message || fallbackMessage);
+    // Lets form catch blocks surface the server's message without
+    // leaking raw axios/network error text to the user.
+    error.fromServerPayload = true;
+    throw error;
+  }
+}
+
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
 export default createStore({
   state: {
     user: null,
@@ -37,19 +54,33 @@ export default createStore({
     /* eslint-disable-next-line no-unused-vars */
     async register({ commit }, userData) {
       const { name, email, password } = userData;
-      await api.post("/auth/register", {
+      const response = await api.post("/auth/register", {
         name,
         email,
         password,
       });
+      throwIfExplicitFailure(response.data, "Registration failed");
+      return response.data ?? null;
     },
     async login({ commit }, credentials) {
       const response = await api.post("/auth/login", credentials);
-      commit("SET_TOKEN", response.data.token);
+      throwIfExplicitFailure(response.data, "Login failed");
+      const token = response.data?.token;
+      if (!token) {
+        const error = new Error("Login failed. Please try again.");
+        error.fromServerPayload = true;
+        throw error;
+      }
+      commit("SET_TOKEN", token);
     },
     async fetchUserProfile({ commit }) {
       const response = await api.get("/profile");
-      commit("SET_USER", response.data.user || response.data);
+      const data = response.data;
+      throwIfExplicitFailure(data, "Could not load your profile");
+      commit(
+        "SET_USER",
+        data?.user ?? (data && typeof data === "object" ? data : null),
+      );
     },
     async searchProfiles({ commit }, query) {
       if (!query || !String(query).trim()) {
@@ -59,22 +90,51 @@ export default createStore({
       const response = await api.get(
         `/search?q=${encodeURIComponent(String(query).trim())}`,
       );
-      commit("SET_PROFILES", response.data.profiles || response.data || []);
+      const data = response.data;
+      throwIfExplicitFailure(data, "Search failed");
+      commit(
+        "SET_PROFILES",
+        Array.isArray(data?.profiles) ? data.profiles : asArray(data),
+      );
     },
     async fetchGroups({ commit }) {
       const response = await api.get("/groups");
+      const data = response.data;
+      throwIfExplicitFailure(data, "Could not load groups");
       commit(
         "SET_GROUPS",
-        response.data.groups || response.data || [],
+        Array.isArray(data?.groups) ? data.groups : asArray(data),
       );
     },
     async createGroup({ dispatch }, groupData) {
-      await api.post("/groups", groupData);
-      await dispatch("fetchGroups");
+      const response = await api.post("/groups", groupData);
+      throwIfExplicitFailure(response.data, "Could not create group");
+      // The group exists now; a failed refresh must not be reported as a
+      // failed create (that invites duplicate submissions on retry).
+      try {
+        await dispatch("fetchGroups");
+        return { created: true, refreshFailed: false, data: response.data ?? null };
+      } catch (error) {
+        console.warn("Group created, but refreshing the group list failed", error);
+        return { created: true, refreshFailed: true, data: response.data ?? null };
+      }
     },
     async createStudySession({ dispatch }, { groupId, date, mood }) {
-      await api.post(`/groups/${groupId}/sessions`, { date, mood });
-      await dispatch("fetchGroups");
+      const response = await api.post(`/groups/${groupId}/sessions`, {
+        date,
+        mood,
+      });
+      throwIfExplicitFailure(response.data, "Could not create study session");
+      try {
+        await dispatch("fetchGroups");
+        return { created: true, refreshFailed: false, data: response.data ?? null };
+      } catch (error) {
+        console.warn(
+          "Study session created, but refreshing the group list failed",
+          error,
+        );
+        return { created: true, refreshFailed: true, data: response.data ?? null };
+      }
     },
     async logout({ commit }) {
       commit("CLEAR_SESSION");

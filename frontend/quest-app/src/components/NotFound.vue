@@ -1,5 +1,5 @@
 <template>
-  <main class="not-found">
+  <div class="not-found">
     <section class="content">
       <span class="not-found-icon" aria-hidden="true">
         <v-icon size="30">mdi-compass-off-outline</v-icon>
@@ -13,7 +13,7 @@
       </p>
       <router-link to="/" class="go-home-button">Back to home</router-link>
     </section>
-  </main>
+  </div>
 </template>
 
 <script>

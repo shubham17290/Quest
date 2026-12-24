@@ -193,7 +193,7 @@
           <div
             class="timer-circle"
             role="timer"
-            :aria-label="`Pomodoro timer, ${timeLeft} remaining, ${Math.round((1 - progress / 339.292) * 100)} percent complete`"
+            :aria-label="`Pomodoro timer, ${timeLeft} remaining, ${pomodoroPercentComplete} percent complete`"
           >
             <!-- SVG Progress Circle -->
             <svg
@@ -215,7 +215,7 @@
             <div class="timer-readout">
               <p class="timer-time">{{ timeLeft }}</p>
               <p class="timer-percent">
-                {{ Math.round((1 - progress / 339.292) * 100) }}% complete
+                {{ pomodoroPercentComplete }}% complete
               </p>
             </div>
           </div>
@@ -332,7 +332,7 @@
           class="flashcard"
           role="button"
           tabindex="0"
-          :aria-label="`Flashcard ${index + 1} of ${flashcards.length} — activate to ${flashcard.revealed ? 'hide' : 'reveal'} the answer`"
+          :aria-label="`Flashcard ${index + 1} of ${flashcards.length}. Question: ${flashcard.question}.${flashcard.revealed ? ` Answer: ${flashcard.answer}.` : ''} Activate to ${flashcard.revealed ? 'hide' : 'reveal'} the answer`"
           :aria-pressed="flashcard.revealed ? 'true' : 'false'"
           @click="toggleFlashcard(index)"
           @keyup.enter="toggleFlashcard(index)"
@@ -821,7 +821,7 @@
             />
             <input
               v-model="newBookmarkUrl"
-              placeholder="URL (https://…)"
+              placeholder="URL (https://… or example.com:8080)"
               aria-label="Bookmark URL"
               :aria-invalid="bookmarkError ? 'true' : 'false'"
               aria-describedby="bookmark-error"
@@ -860,11 +860,11 @@
               class="bookmark-item"
             >
               <component
-                :is="safeHttpUrl(bookmark.url) ? 'a' : 'span'"
-                :href="safeHttpUrl(bookmark.url) || undefined"
-                :target="safeHttpUrl(bookmark.url) ? '_blank' : undefined"
+                :is="bookmarkHref(bookmark.url) ? 'a' : 'span'"
+                :href="bookmarkHref(bookmark.url) || undefined"
+                :target="bookmarkHref(bookmark.url) ? '_blank' : undefined"
                 :rel="
-                  safeHttpUrl(bookmark.url)
+                  bookmarkHref(bookmark.url)
                     ? 'noopener noreferrer'
                     : undefined
                 "
@@ -877,13 +877,13 @@
                   <span class="bookmark-name">{{ bookmark.name }}</span>
                   <span class="bookmark-url">
                     {{ bookmark.url }}
-                    <template v-if="!safeHttpUrl(bookmark.url)">
+                    <template v-if="!bookmarkHref(bookmark.url)">
                       (blocked: not a valid http(s) link)
                     </template>
                   </span>
                 </span>
                 <v-icon
-                  v-if="safeHttpUrl(bookmark.url)"
+                  v-if="bookmarkHref(bookmark.url)"
                   size="16"
                   class="bookmark-open"
                   aria-hidden="true"
@@ -910,7 +910,7 @@ import api from "../api";
 import { mapState } from "vuex";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
-import { safeHttpUrl, httpUrlRule } from "../utils/url";
+import { safeHttpUrl } from "../utils/url";
 import {
   mdiWeatherSunny,
   mdiWeatherRainy,
@@ -978,6 +978,19 @@ export default {
       const remainingTime = this.minutes * 60 + this.seconds;
       const progressPercent = remainingTime / this.totalTime;
       return 339.292 * (1 - progressPercent); // 339.292 is the circumference
+    },
+    // Percent of the session elapsed (not remaining). Derived from the
+    // clock values, not the ring's stroke-dashoffset (`progress`), whose
+    // initial/reset value would otherwise invert the readout.
+    pomodoroPercentComplete() {
+      if (!this.totalTime) return 0;
+      const remainingTime = Math.min(
+        Math.max(this.minutes * 60 + this.seconds, 0),
+        this.totalTime,
+      );
+      return Math.round(
+        ((this.totalTime - remainingTime) / this.totalTime) * 100,
+      );
     },
   },
   created() {
@@ -1596,25 +1609,72 @@ export default {
         this.totalStudyTimeToday = `${hours}h ${minutes}m`;
       }
     },
+    // Normalize a user-entered/stored bookmark to a safe http(s) href, or
+    // null. Bare hosts get https:// — including bare host:port values
+    // (example.com:8080, localhost:5173), which look like a scheme to a
+    // naive /^[a-z][\w+.-]*:/ test and were previously rejected. Explicit
+    // non-http(s) schemes (javascript:, data:, …) and relative paths
+    // (/foo, ./foo, docs/page) stay rejected; the final value is always
+    // re-checked through safeHttpUrl.
+    bookmarkHref(value) {
+      if (typeof value !== "string") return null;
+      const url = value.trim();
+      // Whitespace/control chars/backslashes can smuggle a scheme past
+      // checks (the URL parser strips some of them); never accept them.
+      if (
+        !url ||
+        /[\s\\]/.test(url) ||
+        [...url].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
+      ) {
+        return null;
+      }
+      const direct = safeHttpUrl(url);
+      if (direct) return direct;
+      if (url.startsWith("//")) return safeHttpUrl("https:" + url);
+      // host:port[/path] — host must be dotted or localhost so that
+      // scheme-like values (javascript:123) are not treated as hosts.
+      const hostPort = url.match(/^([^/:?#@]+):(\d+)(?:[/?#].*)?$/);
+      if (hostPort) {
+        const host = hostPort[1].toLowerCase();
+        if (host === "localhost" || host.includes(".")) {
+          return safeHttpUrl("https://" + url);
+        }
+        return null;
+      }
+      // Any other explicit scheme is not http(s) (safeHttpUrl failed).
+      if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return null;
+      // Relative paths are not bookmarks.
+      if (/^[/?#.]/.test(url)) return null;
+      const firstSegment = url.split(/[/?#]/)[0].toLowerCase();
+      // Bare userinfo/email-like values are not hosts.
+      if (firstSegment.includes("@")) return null;
+      const hasPath = /[/?#]/.test(url);
+      // A path is only accepted on a dotted host or localhost
+      // (example.com/docs); docs/page is a relative path.
+      if (
+        hasPath &&
+        firstSegment !== "localhost" &&
+        !firstSegment.includes(".")
+      ) {
+        return null;
+      }
+      return safeHttpUrl("https://" + url);
+    },
     addBookmark() {
       const name = this.newBookmarkName.trim();
-      let url = this.newBookmarkUrl.trim();
+      const url = this.newBookmarkUrl.trim();
       if (!name || !url) {
         this.bookmarkError = "Enter both a bookmark name and a URL.";
         return;
       }
-      // Bare domains get https://; any explicit non-http(s) scheme
-      // (javascript:, data:, …) is rejected by httpUrlRule below.
-      if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) {
-        url = "https://" + url;
-      }
-      const ruleResult = httpUrlRule(url);
-      if (ruleResult !== true) {
-        this.bookmarkError = ruleResult;
+      const href = this.bookmarkHref(url);
+      if (!href) {
+        this.bookmarkError =
+          "Enter a valid URL, e.g. https://example.com or example.com:8080.";
         return;
       }
       this.bookmarkError = "";
-      this.bookmarks.push({ name, url: safeHttpUrl(url) });
+      this.bookmarks.push({ name, url: href });
       localStorage.setItem("studyBookmarks", JSON.stringify(this.bookmarks));
       this.newBookmarkName = "";
       this.newBookmarkUrl = "";
