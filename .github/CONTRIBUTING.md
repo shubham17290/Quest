@@ -15,7 +15,7 @@ Thanks for your interest in contributing! Please take a moment to read this guid
 
    ```bash
    # Frontend
-   cd frontend/study-sync-app && npm ci
+   cd frontend/quest-app && npm ci
 
    # Backend
    cd backend && npm install
@@ -31,12 +31,12 @@ Thanks for your interest in contributing! Please take a moment to read this guid
 ## Workflow
 
 - **Code style**: The frontend uses ESLint. Run `npm run lint` in
-  `frontend/study-sync-app` before opening a pull request.
+  `frontend/quest-app` before opening a pull request.
 - **Design system**: Frontend styles use the Luxury Emerald tokens in
-  `frontend/study-sync-app/src/assets/styles.css` and the matching Vuetify
+  `frontend/quest-app/src/assets/styles.css` and the matching Vuetify
   theme in `src/plugins/vuetify.js`. Reuse tokens instead of hard-coding
   colors, spacing, or radii.
-- **Verification**: Run `npm run build` in `frontend/study-sync-app` and
+- **Verification**: Run `npm run build` in `frontend/quest-app` and
   confirm it passes. There is no automated test suite yet, so describe any
   manual verification in your pull request.
 - **Commit messages**: Use [Conventional Commits](https://www.conventionalcommits.org).

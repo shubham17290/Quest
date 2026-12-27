@@ -8,7 +8,7 @@ What does this PR change, and why?
 
 ## Verification
 
-- [ ] Frontend build passes (`npm run build` in `frontend/study-sync-app`)
+- [ ] Frontend build passes (`npm run build` in `frontend/quest-app`)
 - [ ] ESLint passes
 - [ ] Manual checks described below
 
