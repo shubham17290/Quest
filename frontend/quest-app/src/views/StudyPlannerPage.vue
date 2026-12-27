@@ -546,10 +546,10 @@ export default {
         const response = await api.get("/events", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
-        if (!response.data.success) {
+        if (response.data && response.data.success === false) {
           throw new Error(response.data.message || "Error fetching events");
         }
-        this.events = response.data.events || [];
+        this.events = (response.data && response.data.events) || [];
       } catch (error) {
         this.loadError =
           "We couldn't load your events. Check your connection and try again.";
@@ -629,7 +629,7 @@ export default {
       }
       this.creatingEvent = true;
       try {
-        await api.post(
+        const response = await api.post(
           "/events",
           {
             title: this.newEvent.title.trim(),
@@ -642,6 +642,9 @@ export default {
           },
           { headers: { Authorization: `Bearer ${this.token}` } },
         );
+        if (response.data && response.data.success === false) {
+          throw new Error(response.data.message || "Create failed");
+        }
         this.showSnackbar("Event created successfully", "success");
         this.newEvent = {
           title: "",
@@ -668,9 +671,15 @@ export default {
       if (this.deletingEvent || !this.selectedEvent) return;
       this.deletingEvent = true;
       try {
-        await api.delete(`/events/${this.selectedEvent._id}`, {
-          headers: { Authorization: `Bearer ${this.token}` },
-        });
+        const response = await api.delete(
+          `/events/${this.selectedEvent._id}`,
+          {
+            headers: { Authorization: `Bearer ${this.token}` },
+          },
+        );
+        if (response.data && response.data.success === false) {
+          throw new Error(response.data.message || "Delete failed");
+        }
         this.showSnackbar("Event deleted successfully", "success");
         this.deleteDialog = false;
         this.dayDialog = false;

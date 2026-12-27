@@ -443,11 +443,11 @@ export default {
         const response = await api.get("/study-materials", {
           headers: { Authorization: `Bearer ${this.token}` },
         });
-        if (response.data.success) {
+        if (response.data && response.data.success !== false) {
           this.materials = response.data.materials || [];
         } else {
           this.loadError =
-            response.data.message ||
+            (response.data && response.data.message) ||
             "Something went wrong while loading your materials. Please try again.";
         }
       } catch (error) {

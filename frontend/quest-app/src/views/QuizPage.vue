@@ -864,6 +864,7 @@ export default {
       }
     },
     retakeQuiz() {
+      this.quizCompleted = false;
       this.startQuizSession();
     },
     exitQuiz() {
