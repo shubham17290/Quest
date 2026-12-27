@@ -975,9 +975,14 @@ export default {
   computed: {
     ...mapState(["token"]), // Map the token from Vuex store
     progressCircleOffset() {
+      // Ring fills as the session elapses, matching
+      // pomodoroPercentComplete: offset = circumference at 0%
+      // (empty ring), 0 at 100% (full ring).
       const remainingTime = this.minutes * 60 + this.seconds;
-      const progressPercent = remainingTime / this.totalTime;
-      return 339.292 * (1 - progressPercent); // 339.292 is the circumference
+      const remainingFraction = this.totalTime
+        ? remainingTime / this.totalTime
+        : 1;
+      return 339.292 * remainingFraction; // 339.292 is the circumference
     },
     // Percent of the session elapsed (not remaining). Derived from the
     // clock values, not the ring's stroke-dashoffset (`progress`), whose
