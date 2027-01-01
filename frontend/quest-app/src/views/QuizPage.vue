@@ -832,26 +832,33 @@ export default {
       this.submitConfirmDialog = false;
       this.submitting = true;
       this.quizScore = 0;
-      this.currentQuiz.questions.forEach((question, index) => {
-        if (this.userAnswers[index] === question.correctAnswer) {
-          this.quizScore++;
-        }
-      });
-
-      this.quizCompleted = true;
-      this.focusRef("resultsHeading");
 
       try {
+        // Correct answers are not sent with the quiz list; the server
+        // scores the submitted answers and reveals correct answers only
+        // in the attempt result (used by the review screen below).
         const response = await api.post(
           `/quizzes/${this.currentQuiz._id}/attempt`,
           {
-            score: this.quizScore,
-            totalQuestions: this.currentQuiz.questions.length,
+            answers: this.userAnswers.map((a) =>
+              a === undefined ? null : a,
+            ),
           },
           { headers: { Authorization: `Bearer ${this.token}` } },
         );
         if (response.data && response.data.success === false) {
           throw new Error(response.data.message || "Attempt failed");
+        }
+        const result = response.data?.result;
+        if (result && Array.isArray(result.correctAnswers)) {
+          this.quizScore =
+            typeof result.score === "number" ? result.score : 0;
+          result.correctAnswers.forEach((correctAnswer, index) => {
+            if (this.currentQuiz.questions[index]) {
+              this.currentQuiz.questions[index].correctAnswer =
+                correctAnswer;
+            }
+          });
         }
       } catch (error) {
         console.error("Error recording quiz attempt:", error);
@@ -860,6 +867,8 @@ export default {
           "error",
         );
       } finally {
+        this.quizCompleted = true;
+        this.focusRef("resultsHeading");
         this.submitting = false;
       }
     },
