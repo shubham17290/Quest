@@ -7,6 +7,22 @@ mongoose.set("bufferCommands", false);
 // Cache the connection promise across warm serverless invocations.
 let connectionPromise = global.__questMongoConnectionPromise || null;
 
+// Log connection lifecycle without ever printing the URI/credentials.
+// Registered once; after a drop Mongoose auto-reconnects and the next
+// requireDb call retries via connectDB.
+if (!global.__questMongoListenersAttached) {
+  global.__questMongoListenersAttached = true;
+  mongoose.connection.on("disconnected", () => {
+    console.error("MongoDB disconnected");
+  });
+  mongoose.connection.on("reconnected", () => {
+    console.log("MongoDB reconnected");
+  });
+  mongoose.connection.on("error", (error) => {
+    console.error("MongoDB connection error:", error.message);
+  });
+}
+
 const connectDB = () => {
   if (mongoose.connection.readyState === 1) {
     return Promise.resolve(mongoose.connection);
