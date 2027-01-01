@@ -35,6 +35,103 @@ function sendControllerError(res, error, message) {
   return res.status(500).json({ success: false, message });
 }
 
+// Owner id always comes from the authenticated request, never the body.
+function getUserId(req) {
+  return String(req.user?.id || req.user?._id || "");
+}
+
+/**
+ * Opt-in pagination: only applied when the client sends page/limit, so
+ * existing list contracts (bare arrays / full lists) are unchanged.
+ * Returns { paginated, page, limit, skip } or { error } for bad input.
+ */
+function parsePagination(query = {}) {
+  const hasPage = query.page !== undefined;
+  const hasLimit = query.limit !== undefined;
+  if (!hasPage && !hasLimit) {
+    return { paginated: false, page: 1, limit: null, skip: 0 };
+  }
+  const page = hasPage ? Number(query.page) : 1;
+  const limit = hasLimit ? Number(query.limit) : 20;
+  if (
+    !Number.isInteger(page) || page < 1 ||
+    !Number.isInteger(limit) || limit < 1 || limit > 100
+  ) {
+    return { error: "Invalid pagination parameters (page >= 1, 1 <= limit <= 100)" };
+  }
+  return { paginated: true, page, limit, skip: (page - 1) * limit };
+}
+
+function paginationMeta(pagination, total) {
+  return {
+    page: pagination.page,
+    limit: pagination.limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / pagination.limit)),
+    hasNextPage: pagination.page * pagination.limit < total,
+    hasPrevPage: pagination.page > 1,
+  };
+}
+
+// Strip correct answers so they are never exposed before an attempt is
+// submitted (list/get/update/create responses). Attempt submission is the
+// only path that reveals them, after scoring on the server.
+function sanitizeQuiz(quiz) {
+  if (!quiz) return quiz;
+  const plain = typeof quiz.toObject === "function" ? quiz.toObject() : { ...quiz };
+  plain.questions = (plain.questions || []).map((q) => {
+    const { correctAnswer, ...rest } = q;
+    return rest;
+  });
+  return plain;
+}
+
+// Returns an error message string, or null when questions are valid.
+function validateQuestions(questions) {
+  if (questions === undefined) return null;
+  if (!Array.isArray(questions)) return "questions must be an array";
+  for (const q of questions) {
+    if (!q || typeof q !== "object" || Array.isArray(q)) return "Invalid question entry";
+    if (typeof q.question !== "string" || !q.question.trim()) return "Each question needs text";
+    if (q.question.length > 1000) return "Question text is too long";
+    if (
+      !Array.isArray(q.options) || q.options.length < 2 ||
+      q.options.some((o) => typeof o !== "string" || !o.trim())
+    ) {
+      return "Each question needs at least two non-empty options";
+    }
+    if (
+      !Number.isInteger(q.correctAnswer) ||
+      q.correctAnswer < 0 || q.correctAnswer >= q.options.length
+    ) {
+      return "correctAnswer must be a valid option index";
+    }
+    if (q.explanation !== undefined && typeof q.explanation !== "string") {
+      return "Invalid explanation";
+    }
+  }
+  return null;
+}
+
+// Build a date-range filter supporting either bound independently.
+// Returns { filter } or { error: true }.
+function buildDateRangeFilter(query = {}) {
+  const { startDate, endDate } = query;
+  const range = {};
+  if (startDate !== undefined && startDate !== "") {
+    const d = new Date(startDate);
+    if (Number.isNaN(d.getTime())) return { error: true };
+    range.$gte = d;
+  }
+  if (endDate !== undefined && endDate !== "") {
+    const d = new Date(endDate);
+    if (Number.isNaN(d.getTime())) return { error: true };
+    range.$lte = d;
+  }
+  if (range.$gte && range.$lte && range.$lte < range.$gte) return { error: true };
+  return Object.keys(range).length ? { filter: range } : {};
+}
+
 /**
  * @swagger
  * tags:
@@ -547,10 +644,14 @@ exports.searchProfiles = async (req, res) => {
       name: new RegExp(safeQuery, "i"),
     }).select("name avatar courses _id");
 
+    // Cap result size (sliced after fetch so query-chain usage is unchanged).
+    const limitParam = Number(req.query.limit);
+    const limit = Number.isInteger(limitParam) && limitParam >= 1 && limitParam <= 50 ? limitParam : 20;
+
     res.json({
       success: true,
       message: successMessages.searchProfilesSuccess,
-      profiles,
+      profiles: Array.isArray(profiles) ? profiles.slice(0, limit) : profiles,
     });
   } catch (error) {
     console.error("Search profiles error:", error);
@@ -615,14 +716,26 @@ exports.createGroup = async (req, res) => {
     const memberIds = Array.isArray(members) ? members : [];
     const unique = [...new Set(memberIds.map((m) => String(m)))];
     // Ensure creator is included and all IDs are valid.
-    unique.push(String(req.user.id));
+    unique.push(getUserId(req));
     const finalMembers = [...new Set(unique)];
     if (finalMembers.some((id) => !isValidObjectId(id))) {
       return res.status(400).json({ success: false, message: "Invalid member ID" });
     }
 
-    const group = new Group({ members: finalMembers, course: course.trim() });
+    // Referential integrity: every member must be an existing user.
+    const existingCount = await User.countDocuments({ _id: { $in: finalMembers } });
+    if (existingCount !== finalMembers.length) {
+      return res.status(400).json({ success: false, message: "One or more members do not exist" });
+    }
+
+    const group = new Group({ members: finalMembers, course: course.trim(), createdBy: getUserId(req) });
     await group.save();
+
+    // Keep the reverse User.groups references consistent.
+    await User.updateMany(
+      { _id: { $in: finalMembers } },
+      { $addToSet: { groups: group._id } }
+    );
 
     res
       .status(201)
@@ -637,7 +750,20 @@ exports.createGroup = async (req, res) => {
 
 exports.getGroups = async (req, res) => {
   try {
-    const groups = await Group.find({ members: req.user.id });
+    const pagination = parsePagination(req.query || {});
+    if (pagination.error) {
+      return res.status(400).json({ success: false, message: pagination.error });
+    }
+    const filter = { members: getUserId(req) };
+    let groups;
+    if (pagination.paginated) {
+      groups = await Group.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(pagination.skip)
+        .limit(pagination.limit);
+    } else {
+      groups = await Group.find(filter);
+    }
     // The frontend store commits the response body directly as the groups array.
     res.json(groups);
   } catch (error) {
@@ -645,6 +771,125 @@ exports.getGroups = async (req, res) => {
     res
       .status(500)
       .json({ success: false, message: "Failed to fetch groups" });
+  }
+};
+
+function isGroupMember(group, userId) {
+  return (group.members || []).some((m) => String(m) === String(userId));
+}
+
+// Shared loader: validates the id and membership (404 unknown, 403 non-member).
+async function loadMemberGroup(req, res) {
+  const { groupId } = req.params;
+  if (!isValidObjectId(groupId)) {
+    res.status(400).json({ success: false, message: "Invalid group ID" });
+    return null;
+  }
+  const group = await Group.findById(groupId);
+  if (!group) {
+    res.status(404).json({ success: false, message: "Group not found" });
+    return null;
+  }
+  if (!isGroupMember(group, getUserId(req))) {
+    res.status(403).json({ success: false, message: "Forbidden" });
+    return null;
+  }
+  return group;
+}
+
+exports.getGroupById = async (req, res) => {
+  try {
+    const group = await loadMemberGroup(req, res);
+    if (!group) return;
+    res.json({ success: true, group });
+  } catch (error) {
+    console.error("Get group error:", error);
+    sendControllerError(res, error, "Failed to fetch group");
+  }
+};
+
+exports.addGroupMember = async (req, res) => {
+  try {
+    const group = await loadMemberGroup(req, res);
+    if (!group) return;
+
+    const memberId = req.body?.userId || req.body?.memberId;
+    if (!isValidObjectId(memberId)) {
+      return res.status(400).json({ success: false, message: "Invalid member ID" });
+    }
+    if (isGroupMember(group, memberId)) {
+      return res.status(409).json({ success: false, message: "User is already a group member" });
+    }
+    const target = await User.findById(memberId).select("_id");
+    if (!target) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    group.members.push(memberId);
+    await group.save();
+    await User.updateOne({ _id: memberId }, { $addToSet: { groups: group._id } });
+
+    res.status(200).json({ success: true, message: "Member added successfully", group });
+  } catch (error) {
+    console.error("Add group member error:", error);
+    sendControllerError(res, error, "Failed to add group member");
+  }
+};
+
+exports.removeGroupMember = async (req, res) => {
+  try {
+    const group = await loadMemberGroup(req, res);
+    if (!group) return;
+
+    const memberId = req.params.userId;
+    if (!isValidObjectId(memberId)) {
+      return res.status(400).json({ success: false, message: "Invalid member ID" });
+    }
+    if (!isGroupMember(group, memberId)) {
+      return res.status(404).json({ success: false, message: "Member not found in group" });
+    }
+    // The creator cannot leave their own group dangling without an owner;
+    // they may delete the group instead.
+    if (group.createdBy && String(group.createdBy) === String(memberId)) {
+      return res.status(400).json({ success: false, message: "Group creator cannot be removed" });
+    }
+
+    group.members = group.members.filter((m) => String(m) !== String(memberId));
+    await group.save();
+    await User.updateOne({ _id: memberId }, { $pull: { groups: group._id } });
+
+    res.status(200).json({ success: true, message: "Member removed successfully", group });
+  } catch (error) {
+    console.error("Remove group member error:", error);
+    sendControllerError(res, error, "Failed to remove group member");
+  }
+};
+
+exports.deleteGroup = async (req, res) => {
+  try {
+    const group = await loadMemberGroup(req, res);
+    if (!group) return;
+
+    // Only the creator may delete; legacy groups without createdBy may be
+    // deleted by any member.
+    const userId = getUserId(req);
+    if (group.createdBy && String(group.createdBy) !== userId) {
+      return res.status(403).json({ success: false, message: "Only the group creator can delete this group" });
+    }
+
+    const memberIds = [...(group.members || [])];
+    await Group.deleteOne({ _id: group._id });
+    if (memberIds.length) {
+      await User.updateMany(
+        { _id: { $in: memberIds } },
+        { $pull: { groups: group._id } }
+      );
+    }
+
+    res.status(200).json({ success: true, message: "Group deleted successfully" });
+  } catch (error) {
+    console.error("Delete group error:", error);
+    sendControllerError(res, error, "Failed to delete group");
   }
 };
 
@@ -1388,7 +1633,10 @@ exports.createStudyMaterial = async (req, res) => {
       return res.status(validation[0]).json(validation[1]);
     }
     const { title, description, category, content, fileUrl, tags } = req.body;
-    const userId = req.user.id;
+    const userId = getUserId(req);
+    if (tags !== undefined && (!Array.isArray(tags) || tags.some((t) => typeof t !== "string"))) {
+      return res.status(400).json({ success: false, message: "tags must be an array of strings" });
+    }
 
     const material = new StudyMaterial({
       userId,
@@ -1415,24 +1663,50 @@ exports.createStudyMaterial = async (req, res) => {
 
 exports.getStudyMaterials = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = getUserId(req);
     const { category } = req.query;
+    const pagination = parsePagination(req.query || {});
+    if (pagination.error) {
+      return res.status(400).json({ success: false, message: pagination.error });
+    }
 
     const filter = { userId };
     if (category && category !== "All") {
       filter.category = category;
     }
 
-    const materials = await StudyMaterial.find(filter).sort({
-      createdAt: -1,
-    });
+    let query = StudyMaterial.find(filter).sort({ createdAt: -1 });
+    let total;
+    if (pagination.paginated) {
+      total = await StudyMaterial.countDocuments(filter);
+      query = query.skip(pagination.skip).limit(pagination.limit);
+    }
+    const materials = await query;
 
     res.status(200).json({
       success: true,
       materials,
+      ...(pagination.paginated ? { pagination: paginationMeta(pagination, total) } : {}),
     });
   } catch (error) {
     console.error("Error fetching study materials:", error);
+    sendControllerError(res, error, "Server error");
+  }
+};
+
+exports.getStudyMaterialById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid material ID" });
+    }
+    const material = await StudyMaterial.findOne({ _id: id, userId: getUserId(req) });
+    if (!material) {
+      return res.status(404).json({ success: false, message: "Material not found" });
+    }
+    res.status(200).json({ success: true, material });
+  } catch (error) {
+    console.error("Error fetching study material:", error);
     sendControllerError(res, error, "Server error");
   }
 };
@@ -1509,14 +1783,19 @@ exports.createQuiz = async (req, res) => {
       return res.status(validation[0]).json(validation[1]);
     }
     const { title, description, category, questions } = req.body;
-    const userId = req.user.id;
+    const userId = getUserId(req);
+
+    const questionsError = validateQuestions(questions);
+    if (questionsError) {
+      return res.status(400).json({ success: false, message: questionsError });
+    }
 
     const quiz = new Quiz({
       userId,
       title,
       description,
       category,
-      questions,
+      questions: questions || [],
     });
 
     await quiz.save();
@@ -1524,7 +1803,7 @@ exports.createQuiz = async (req, res) => {
     res.status(201).json({
       success: true,
       message: "Quiz created successfully",
-      quiz,
+      quiz: sanitizeQuiz(quiz),
     });
   } catch (error) {
     console.error("Error creating quiz:", error);
@@ -1534,19 +1813,31 @@ exports.createQuiz = async (req, res) => {
 
 exports.getQuizzes = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = getUserId(req);
     const { category } = req.query;
+    const pagination = parsePagination(req.query || {});
+    if (pagination.error) {
+      return res.status(400).json({ success: false, message: pagination.error });
+    }
 
     const filter = { userId };
     if (category && category !== "All") {
       filter.category = category;
     }
 
-    const quizzes = await Quiz.find(filter).sort({ createdAt: -1 });
+    let query = Quiz.find(filter).sort({ createdAt: -1 });
+    let total;
+    if (pagination.paginated) {
+      total = await Quiz.countDocuments(filter);
+      query = query.skip(pagination.skip).limit(pagination.limit);
+    }
+    const quizzes = await query;
 
     res.status(200).json({
       success: true,
-      quizzes,
+      // Correct answers are stripped until an attempt is submitted.
+      quizzes: quizzes.map(sanitizeQuiz),
+      ...(pagination.paginated ? { pagination: paginationMeta(pagination, total) } : {}),
     });
   } catch (error) {
     console.error("Error fetching quizzes:", error);
@@ -1554,19 +1845,88 @@ exports.getQuizzes = async (req, res) => {
   }
 };
 
+exports.getQuizById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid quiz ID" });
+    }
+    const quiz = await Quiz.findOne({ _id: id, userId: getUserId(req) });
+    if (!quiz) {
+      return res.status(404).json({ success: false, message: "Quiz not found" });
+    }
+    res.status(200).json({ success: true, quiz: sanitizeQuiz(quiz) });
+  } catch (error) {
+    console.error("Error fetching quiz:", error);
+    sendControllerError(res, error, "Server error");
+  }
+};
+
+exports.updateQuiz = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid quiz ID" });
+    }
+    const updates = pickAllowedFields(req.body || {}, [
+      "title",
+      "description",
+      "category",
+      "questions",
+    ]);
+    if (updates.questions !== undefined) {
+      const questionsError = validateQuestions(updates.questions);
+      if (questionsError) {
+        return res.status(400).json({ success: false, message: questionsError });
+      }
+    }
+
+    const quiz = await Quiz.findOneAndUpdate(
+      { _id: id, userId: getUserId(req) },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+
+    if (!quiz) {
+      return res.status(404).json({ success: false, message: "Quiz not found" });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Quiz updated successfully",
+      quiz: sanitizeQuiz(quiz),
+    });
+  } catch (error) {
+    console.error("Error updating quiz:", error);
+    sendControllerError(res, error, "Server error");
+  }
+};
+
 exports.submitQuizAttempt = async (req, res) => {
   try {
     const { id } = req.params;
-    const { score, totalQuestions } = req.body || {};
-    const userId = req.user.id;
-    if (
-      !Number.isInteger(score) ||
-      !Number.isInteger(totalQuestions) ||
-      totalQuestions <= 0 ||
-      score < 0 ||
-      score > totalQuestions
+    const { score, totalQuestions, answers } = req.body || {};
+    const userId = getUserId(req);
+
+    // Preferred path: client sends chosen option indexes and the server
+    // scores against stored correct answers (never client-supplied score).
+    const hasAnswers = answers !== undefined;
+    if (!hasAnswers) {
+      // Legacy path: validate the self-reported pair before any DB work.
+      if (
+        !Number.isInteger(score) ||
+        !Number.isInteger(totalQuestions) ||
+        totalQuestions <= 0 ||
+        score < 0 ||
+        score > totalQuestions
+      ) {
+        return res.status(400).json({ success: false, message: "Invalid quiz attempt" });
+      }
+    } else if (
+      !Array.isArray(answers) ||
+      answers.some((a) => a !== null && !Number.isInteger(a))
     ) {
-      return res.status(400).json({ success: false, message: "Invalid quiz attempt" });
+      return res.status(400).json({ success: false, message: "Invalid quiz attempt answers" });
     }
 
     if (!isValidObjectId(id)) {
@@ -1582,11 +1942,46 @@ exports.submitQuizAttempt = async (req, res) => {
         .json({ success: false, message: "Quiz not found" });
     }
 
+    const questions = quiz.questions || [];
+    let finalScore = score;
+    let finalTotal = totalQuestions;
+    let result = null;
+
+    if (hasAnswers) {
+      if (answers.length !== questions.length) {
+        return res.status(400).json({ success: false, message: "answers must match the number of questions" });
+      }
+      finalTotal = questions.length;
+      finalScore = 0;
+      const results = questions.map((q, index) => {
+        const yourAnswer = answers[index];
+        const isCorrect = yourAnswer === q.correctAnswer;
+        if (isCorrect) finalScore += 1;
+        return {
+          index,
+          yourAnswer,
+          correctAnswer: q.correctAnswer,
+          isCorrect,
+          explanation: q.explanation || "",
+        };
+      });
+      result = {
+        score: finalScore,
+        totalQuestions: finalTotal,
+        correctAnswers: questions.map((q) => q.correctAnswer),
+        results,
+      };
+    } else if (questions.length > 0 && totalQuestions !== questions.length) {
+      return res.status(400).json({ success: false, message: "totalQuestions must match the number of questions" });
+    }
+
+    const now = new Date();
     quiz.attempts.push({
       userId,
-      score,
-      totalQuestions,
-      completedAt: new Date(),
+      score: finalScore,
+      totalQuestions: finalTotal,
+      attemptedAt: now,
+      completedAt: now,
     });
 
     await quiz.save();
@@ -1594,7 +1989,12 @@ exports.submitQuizAttempt = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Quiz attempt recorded",
+      // Full quiz (including answers) is returned only here, after the
+      // attempt has been scored and recorded on the server.
       quiz,
+      score: finalScore,
+      totalQuestions: finalTotal,
+      ...(result ? { result } : {}),
     });
   } catch (error) {
     console.error("Error submitting quiz attempt:", error);
@@ -1634,14 +2034,15 @@ exports.logStudySession = async (req, res) => {
     if (validation) {
       return res.status(validation[0]).json(validation[1]);
     }
-    const { subject, duration, notes, productivity } = req.body;
-    const userId = req.user.id;
+    const { subject, duration, notes, productivity, date } = req.body;
+    const userId = getUserId(req);
     if (
       typeof duration !== "number" ||
       !Number.isFinite(duration) ||
       duration <= 0 ||
       (productivity !== undefined &&
-        (typeof productivity !== "number" || productivity < 1 || productivity > 5))
+        (typeof productivity !== "number" || productivity < 1 || productivity > 5)) ||
+      (date !== undefined && Number.isNaN(new Date(date).getTime()))
     ) {
       return res.status(400).json({ success: false, message: "Invalid study session data" });
     }
@@ -1652,6 +2053,7 @@ exports.logStudySession = async (req, res) => {
       duration,
       notes,
       productivity,
+      ...(date !== undefined ? { date: new Date(date) } : {}),
     });
 
     await session.save();
@@ -1669,29 +2071,118 @@ exports.logStudySession = async (req, res) => {
 
 exports.getStudySessions = async (req, res) => {
   try {
-    const userId = req.user.id;
-    const { startDate, endDate } = req.query;
-
-    const filter = { userId };
-
-    if (startDate && endDate) {
-      if (Number.isNaN(new Date(startDate).getTime()) || Number.isNaN(new Date(endDate).getTime())) {
-        return res.status(400).json({ success: false, message: "Invalid date range" });
-      }
-      filter.date = {
-        $gte: new Date(startDate),
-        $lte: new Date(endDate),
-      };
+    const userId = getUserId(req);
+    const pagination = parsePagination(req.query || {});
+    if (pagination.error) {
+      return res.status(400).json({ success: false, message: pagination.error });
     }
 
-    const sessions = await StudySession.find(filter).sort({ date: -1 });
+    const range = buildDateRangeFilter(req.query || {});
+    if (range.error) {
+      return res.status(400).json({ success: false, message: "Invalid date range" });
+    }
+
+    const filter = { userId };
+    if (range.filter) filter.date = range.filter;
+
+    let query = StudySession.find(filter).sort({ date: -1 });
+    let total;
+    let totalDuration;
+    if (pagination.paginated) {
+      total = await StudySession.countDocuments(filter);
+      const agg = await StudySession.aggregate([
+        { $match: filter },
+        { $group: { _id: null, totalDuration: { $sum: "$duration" } } },
+      ]);
+      totalDuration = agg.length ? agg[0].totalDuration : 0;
+      query = query.skip(pagination.skip).limit(pagination.limit);
+    }
+    const sessions = await query;
+    if (!pagination.paginated) {
+      totalDuration = sessions.reduce((sum, s) => sum + (Number(s.duration) || 0), 0);
+    }
 
     res.status(200).json({
       success: true,
       sessions,
+      totalDuration,
+      ...(pagination.paginated ? { pagination: paginationMeta(pagination, total) } : {}),
     });
   } catch (error) {
     console.error("Error fetching study sessions:", error);
+    sendControllerError(res, error, "Server error");
+  }
+};
+
+exports.getStudySessionById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid session ID" });
+    }
+    const session = await StudySession.findOne({ _id: id, userId: getUserId(req) });
+    if (!session) {
+      return res.status(404).json({ success: false, message: "Study session not found" });
+    }
+    res.status(200).json({ success: true, session });
+  } catch (error) {
+    console.error("Error fetching study session:", error);
+    sendControllerError(res, error, "Server error");
+  }
+};
+
+exports.updateStudySession = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid session ID" });
+    }
+    const updates = pickAllowedFields(req.body || {}, [
+      "subject",
+      "duration",
+      "date",
+      "notes",
+      "productivity",
+    ]);
+    if (
+      (updates.duration !== undefined &&
+        (typeof updates.duration !== "number" || !Number.isFinite(updates.duration) || updates.duration <= 0)) ||
+      (updates.productivity !== undefined &&
+        (typeof updates.productivity !== "number" || updates.productivity < 1 || updates.productivity > 5)) ||
+      (updates.date !== undefined && Number.isNaN(new Date(updates.date).getTime()))
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid study session data" });
+    }
+    if (updates.date !== undefined) updates.date = new Date(updates.date);
+
+    const session = await StudySession.findOneAndUpdate(
+      { _id: id, userId: getUserId(req) },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+    if (!session) {
+      return res.status(404).json({ success: false, message: "Study session not found" });
+    }
+    res.status(200).json({ success: true, message: "Study session updated successfully", session });
+  } catch (error) {
+    console.error("Error updating study session:", error);
+    sendControllerError(res, error, "Server error");
+  }
+};
+
+exports.deleteStudySession = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid session ID" });
+    }
+    const session = await StudySession.findOneAndDelete({ _id: id, userId: getUserId(req) });
+    if (!session) {
+      return res.status(404).json({ success: false, message: "Study session not found" });
+    }
+    res.status(200).json({ success: true, message: "Study session deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting study session:", error);
     sendControllerError(res, error, "Server error");
   }
 };
@@ -1702,8 +2193,15 @@ exports.createGoal = async (req, res) => {
     if (validation) {
       return res.status(validation[0]).json(validation[1]);
     }
-    const { title, description, targetDate, category } = req.body;
-    const userId = req.user.id;
+    const { title, description, targetDate, category, progress, completed } = req.body;
+    const userId = getUserId(req);
+    if (
+      (progress !== undefined &&
+        (typeof progress !== "number" || !Number.isFinite(progress) || progress < 0 || progress > 100)) ||
+      (completed !== undefined && typeof completed !== "boolean")
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid goal data" });
+    }
 
     const goal = new Goal({
       userId,
@@ -1711,6 +2209,8 @@ exports.createGoal = async (req, res) => {
       description,
       targetDate,
       category,
+      ...(progress !== undefined ? { progress } : {}),
+      ...(completed !== undefined ? { completed } : {}),
     });
 
     await goal.save();
@@ -1728,15 +2228,45 @@ exports.createGoal = async (req, res) => {
 
 exports.getGoals = async (req, res) => {
   try {
-    const userId = req.user.id;
-    const goals = await Goal.find({ userId }).sort({ createdAt: -1 });
+    const userId = getUserId(req);
+    const pagination = parsePagination(req.query || {});
+    if (pagination.error) {
+      return res.status(400).json({ success: false, message: pagination.error });
+    }
+    const filter = { userId };
+
+    let query = Goal.find(filter).sort({ createdAt: -1 });
+    let total;
+    if (pagination.paginated) {
+      total = await Goal.countDocuments(filter);
+      query = query.skip(pagination.skip).limit(pagination.limit);
+    }
+    const goals = await query;
 
     res.status(200).json({
       success: true,
       goals,
+      ...(pagination.paginated ? { pagination: paginationMeta(pagination, total) } : {}),
     });
   } catch (error) {
     console.error("Error fetching goals:", error);
+    sendControllerError(res, error, "Server error");
+  }
+};
+
+exports.getGoalById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid goal ID" });
+    }
+    const goal = await Goal.findOne({ _id: id, userId: getUserId(req) });
+    if (!goal) {
+      return res.status(404).json({ success: false, message: "Goal not found" });
+    }
+    res.status(200).json({ success: true, goal });
+  } catch (error) {
+    console.error("Error fetching goal:", error);
     sendControllerError(res, error, "Server error");
   }
 };
@@ -1859,29 +2389,52 @@ exports.createEvent = async (req, res) => {
 
 exports.getEvents = async (req, res) => {
   try {
-    const userId = req.user.id;
-    const { startDate, endDate } = req.query;
-
-    const filter = { userId };
-
-    if (startDate && endDate) {
-      if (Number.isNaN(new Date(startDate).getTime()) || Number.isNaN(new Date(endDate).getTime())) {
-        return res.status(400).json({ success: false, message: "Invalid date range" });
-      }
-      filter.startDate = {
-        $gte: new Date(startDate),
-        $lte: new Date(endDate),
-      };
+    const userId = getUserId(req);
+    const pagination = parsePagination(req.query || {});
+    if (pagination.error) {
+      return res.status(400).json({ success: false, message: pagination.error });
     }
 
-    const events = await Event.find(filter).sort({ startDate: 1 });
+    const range = buildDateRangeFilter(req.query || {});
+    if (range.error) {
+      return res.status(400).json({ success: false, message: "Invalid date range" });
+    }
+
+    const filter = { userId };
+    if (range.filter) filter.startDate = range.filter;
+
+    let query = Event.find(filter).sort({ startDate: 1 });
+    let total;
+    if (pagination.paginated) {
+      total = await Event.countDocuments(filter);
+      query = query.skip(pagination.skip).limit(pagination.limit);
+    }
+    const events = await query;
 
     res.status(200).json({
       success: true,
       events,
+      ...(pagination.paginated ? { pagination: paginationMeta(pagination, total) } : {}),
     });
   } catch (error) {
     console.error("Error fetching events:", error);
+    sendControllerError(res, error, "Server error");
+  }
+};
+
+exports.getEventById = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid event ID" });
+    }
+    const event = await Event.findOne({ _id: id, userId: getUserId(req) });
+    if (!event) {
+      return res.status(404).json({ success: false, message: "Event not found" });
+    }
+    res.status(200).json({ success: true, event });
+  } catch (error) {
+    console.error("Error fetching event:", error);
     sendControllerError(res, error, "Server error");
   }
 };
@@ -1903,6 +2456,28 @@ exports.updateEvent = async (req, res) => {
       "allDay",
       "reminders",
     ]);
+
+    // Validate dates, including the merged range with the stored record
+    // (update validators alone cannot check cross-field ranges).
+    const hasStart = updates.startDate !== undefined;
+    const hasEnd = updates.endDate !== undefined;
+    if (
+      (hasStart && Number.isNaN(new Date(updates.startDate).getTime())) ||
+      (hasEnd && Number.isNaN(new Date(updates.endDate).getTime()))
+    ) {
+      return res.status(400).json({ success: false, message: "Invalid event data" });
+    }
+    if (hasStart || hasEnd) {
+      const existing = await Event.findOne({ _id: id, userId: getUserId(req) }).select("startDate endDate");
+      if (!existing) {
+        return res.status(404).json({ success: false, message: "Event not found" });
+      }
+      const mergedStart = hasStart ? new Date(updates.startDate) : existing.startDate;
+      const mergedEnd = hasEnd ? new Date(updates.endDate) : existing.endDate;
+      if (new Date(mergedEnd) < new Date(mergedStart)) {
+        return res.status(400).json({ success: false, message: "Invalid event data" });
+      }
+    }
 
     const event = await Event.findOneAndUpdate(
       { _id: id, userId },
